@@ -49640,3 +49640,329 @@ Both fixed:
 The pattern is not carelessness about the product — it is **trusting an exit status instead of reading what ran**. Every one of the three was caught by looking at the file or deliberately breaking the thing under test, and none by the test suite being green.
 
 **Noted in A37**, with the part that is cheap and available today: golangci-lint v2.13.2, the version both jobs pin, is already installed on this machine and needs none of A37's blockers — it runs no tests, writes nothing, touches no registry and opens no window. A local windows-view lint would have caught this in seconds. It is not the whole check, and the linux view cannot run whole here; and anything used as a gate must pass `--max-same-issues=0`, or it under-reports exactly the mechanical fault that caused this.
+
+## D-511 — The night of 2026-11-16: 311 real documents in 12 batches, read back from the machine a month later. The frame every entry below rests on, and **one PIN for all 311**
+
+**Date of the run:** 2026-11-16, 01:06–02:25 local (CET). **Date read:** 2026-12-20. **Phase:** F12, the worklist (session 37). **Predictions:** P14 (`07262ab`), committed before any measurement.
+
+**Nothing here was established by asking the owner, at their instruction: they remember none of it.** Every line is from the audit chain, `bridge.log`, file modification times, Windows' own event logs, the shell's dialog history, or the code.
+
+### The machine, read before anything (D-501's rule, D-502's trap)
+
+- **Display scale 100 %, text size 100 %.** `SetProcessDpiAwareness(PER_MONITOR)` first, then `GetDpiForMonitor` (MDT_EFFECTIVE_DPI) 96, `GetDpiForSystem` 96, aware metrics 1920×1080 against WMI's physical 1920×1080 — **ratio 1.0**, which is what makes the 96 trustworthy. `HKCU\Control Panel\Desktop\LogPixels` **still reads 192**, stale since session 35 and now stale through three sessions. Ignored, as it must be.
+- **The agent now: the tray, PID 15724**, parent **`explorer.exe`** (2180), started 2026-12-20 14:47:19, listener on 127.0.0.1:17580, `/v2/health` 200. **Started by the logon, not by me** — where session 36 left one whose parent was `powershell.exe`. Read, not assumed.
+
+### The agent that did the work
+
+- **Started 2026-11-15 13:59:40**, 41 s after the machine booted (Kernel-General Id 12, 13:58:59) — the `startWithWindows` autostart. Version `dev`, **commit `67695f6`**.
+- **PID 14376**, from Windows' smart-card audit log (below). It was **already 11 hours old** when the first batch began, and it logged through to 02:25:23.
+- It was not killed and did not crash: at **2026-11-16 03:11:21** User32 Id 1074 records `StartMenuExperienceHost.exe` initiating **"power off"** for `Helios\Veljko`. The next agent start is 2026-11-16 20:04:59. **D43's silent death is absent from this night** — see D-516's last section.
+
+### The twelve batches, from the audit chain
+
+`audit/2026-11-001.jsonl`, entries **333–344**, every one `approved`, `B-T`, `windows-cng`, `application: "local"`, `isTestKey: false`, thumbprint `EE8EC0F3…FA7671BD` — the 2031 MUP certificate of D-505 and D-506. `prevHash` chains unbroken from 332.
+
+| seq | ended (local) | documents |
+|---|---|---|
+| 333 | 01:12:02 | 45 |
+| 334 | 01:17:10 | 2 |
+| 335 | 01:18:24 | 1 |
+| 336 | 01:26:41 | 17 |
+| 337 | 01:34:30 | 69 |
+| 338 | 01:43:19 | 24 |
+| 339 | 01:46:35 | 31 |
+| 340 | 01:48:46 | 11 |
+| 341 | 02:07:31 | 22 |
+| 342 | 02:21:36 | 87 |
+| 343 | 02:24:30 | 1 |
+| 344 | 02:25:23 | 1 |
+| | **total** | **311** |
+
+**`application: "local"` for all twelve**, so none of this came through the protocol or the cloud channel: every batch was documents chosen in the agent's own window. Consistent with the pairings being gone before the first one (D-517).
+
+### How the documents arrived: the open dialog, thirteen times
+
+`signing window: documents added` appears **13** times, carrying `arrived`/`added`/`duplicates`/`unreadable`/`queueWas`/`queueNow`. Twelve of them match the audit counts **in order, exactly**: 45, 2, 1, 17, 69, 24, 31, 11, 22, 87, 1, 1.
+
+**The thirteenth is the first**, at 01:06:35 — `arrived 1, added 1, queueNow 1` — and it has no batch. At 01:06:43 the next addition reports `queueWas 0`. **One document was put in the queue and taken out again, and nothing in the log says it was.** In between the owner opened Settings (01:06:48) and revoked six pairings (D-517). `duplicates` and `unreadable` are 0 in all thirteen.
+
+Each addition was through **the agent's own file dialog**, not a drop: `ui: another window of this agent is in front of this one` names class **`DirectUIHWND` 13 times**, the common-dialog class, once per addition. Nothing was dragged in; the 250 `registered a drop target` lines are the drop watch doing its rounds.
+
+### One PIN for 311 signatures — Windows' own log
+
+`Microsoft-Windows-SmartCard-Audit/Authentication`, Id 101 ("a smart card holder verification (CHV) attempt succeeded"), **312 records inside 00:30–03:30**, and they divide cleanly:
+
+| process image | PID | count |
+|---|---|---|
+| `C:\Windows\System32\CredentialUIBroker.exe` | 3480 | **1**, at 01:08:23 |
+| `…\Liro Bridge\liro-bridge.exe` | 14376 | **311** |
+
+**The person was asked for the PIN once, at 01:08:23, by Windows' own dialog, and the card then signed 311 documents across twelve separate batches over 77 minutes without being asked again.** `bridge.log` confirms the dialog from the other side: `Credential Dialog Xaml Host`, **pid 3480**, appears in front of our window exactly once, in the same second.
+
+This is **E11 at scale, and it is the largest measurement the record has of D-025's subject** (A38): see D-516 for what it does to F2 §4.1, and the handover for what it does not settle.
+
+### P14, scored
+
+| | | |
+|---|---|---|
+| P14a | **half false** | The conclusion holds (D-512) but **not by the mechanism predicted**: `bridge.log` names **no timestamp authority at all**, in any of 1345 lines. I predicted the log would carry it |
+| P14b | **held, and it is a finding** | D-512, opened as **D61** |
+| P14c | **held** | No output path in `bridge.log` or the audit chain, and nothing under any Liro directory (D-513) |
+| P14d | **false in its detail, held in its point** | The audit entry carries a document **count per batch** and the chain's own `prevHash`/`hash` — **not a hash per document**. No path, which was the point |
+| P14e | **FALSE** — the block's named least-certain | **311, not 622.** One AIA line per document, one URL: `http://ca.mup.gov.rs/MUPRootCA4.crt`. D-514 |
+| P14f | **held** | 311 times, identical, `bytes=29699128` against `cap=5242880`. D-515 |
+| P14g | **FALSE** | I put the marginal cost between 8 and 15 s. It is **4.1 s**. D-516 |
+| P14h | **FALSE** | I said the owner's ~4 s would not hold across all twelve. **It holds across all twelve**, and the owner read it right off the timestamps. D-516 |
+| P14i | **FALSE** | Not a reset and not a writer that could not read: **six deliberate `revokePairing` actions**. D-517 |
+| P14j | **held** | 01:06:59, before the first signature at 01:08:23 |
+| P14k | **held, with one correction** | Nothing names a batch, an outcome or a PIN. **A document count *is* logged**, by the signing window when documents arrive. D-518 |
+
+Four of eleven false, and the one I named as least certain was among them — but **two of the four were false in the direction of the machine being better than I predicted**, and one of those (P14h) was the owner's own reading being right and mine wrong.
+
+## D-512 — Row 1.1's blocker, confirmed from the night's own evidence: all 311 documents carry a timestamp from Pošta's **test** authority. And **nothing a person is shown, and nothing written down, tells a trusted timestamp from one that is not** — green B-T, B-B in substance
+
+**Date:** 2026-12-20. **Phase:** F12, the worklist (session 37). **Predictions:** P14a, P14b.
+
+### The authority, established without the current config being the evidence
+
+The owner's requirement was that this not rest on `config.json` as it reads today. It does not, and it could not have: **`config.json` was itself rewritten during the night, at 02:24:57**, between batch 343 (02:24:30) and batch 344 (02:25:23).
+
+**That rewrite is the evidence.** The write came from the signing flow's own placement step: `signflow.go:770` calls `placeStamp`, which returns the live `config.Config` with only the stamp fields changed, and `signflow.go:772–776` assigns it and calls `saveConfig`. `config.Save` (`internal/config/config.go:504`) marshals **the whole in-memory struct** and renames it into place. So the file on disk at 02:24:57 is **the agent's live configuration as it stood in the middle of the night's work**, not a file that survived from October.
+
+It says:
+
+```
+"tsaURL": "https://test-tsa.ca.posta.rs/timestamp1",
+"tsaUser": "Test.Korisnik",
+"tsaPassword": "123456",
+```
+
+and `signatureLevel` `""`, `signatureLevelChosen` absent, `preferPKCS11` absent. 722 bytes, against the 728 the session-36 handover recorded — the difference is the stamp coordinates, which is what the 02:24:57 write changed.
+
+**So for batch 344 this is direct**, and for the other 310 it is as close as the machine can come: the live configuration carried the test authority at 02:24:57, every one of the 311 reached B-T (so an authority answered each time), and the test credentials `Test.Korisnik`/`123456` sit in the same file. **What cannot be established:** three Settings saves that night (01:07:00, 01:13:40, 01:13:53) are logged as `settings: action action=save` with **no payload**, so what they changed is not in the record. Nothing suggests the authority was among them, and a switch to a production unit would have had to change the credentials and change them back; but it is not proved, and this entry does not claim it is.
+
+**Row 1.1 is therefore unmoved, and now has 311 documents behind it instead of two.** D-484's finding — Pošta's test timestamp unit is issued by "TEST 2018 CA 1 - Novo", a CA the bundled Trusted List does not carry — applied 311 times to real documents that went to real people.
+
+### What distinguishes a trusted authority from an untrusted one: nothing
+
+Read in the code, not inferred:
+
+- **`TimestampChainTrusted` exists in exactly one place** — `internal/pades/verify` — and is printed by exactly one thing: `scripts/verifypdf/main.go:94`. Nothing in the signing path, the window, the audit chain or the log reads it. It is computed only when somebody runs our second verifier against a finished PDF, which is how D-484 and D-506 ever saw it.
+- **`internal/pades/tsa` contains no logging at all.** No `slog` call anywhere in the package. Confirmed against the night: in 1345 lines, the string `tsa` appears **zero** times, case-insensitively, in any message or any field.
+- **The audit entry has no field for it.** Entries 333–344 carry `achievedLevel` and nothing about the authority or its anchor.
+- **The report screen shows it in the positive colour, with no note.** On the night `signatureLevel` was `""`, so `levelRequested` was false and `mainwindow.go:1216–1220` deliberately clears `m.requestedLevel` to `""` (D-476). That makes `achievedLevelIntent("B-T", "")` fall through to **`IntentPositive`**, and `achievedLevelNote(c, "B-T", "")` match neither case and return **the empty string**, which `main.js:251` hides. **Twelve times that night a person was shown "B-T" in the positive colour with nothing beside it.**
+
+**The substance.** A B-T signature's whole claim is proof of when it was made. That proof is the timestamp, and the timestamp is worth what its authority's chain is worth. Anchored at a test CA no Trusted List carries, a validator that is not told to trust that CA has a signature with **no usable proof of time** — which is B-B, the level the program refuses to produce without asking (D-506, D57), and refuses to let a caller ask for. The program will not quietly give you B-B when you can see it; it gave 311 of them, called them B-T, and coloured them green.
+
+**Opened as D61,** and it is the owner's to number or collapse. The narrow fix is not obvious and is not proposed here: the signer could read the timestamp chain against the same Trusted List it already loads and say so, which is work, or the report could stop colouring any level positive, which is a different decision. **Nothing is changed by this entry.**
+
+## D-513 — Where the 311 documents are: **not on this machine**, and **our own record cannot name a single one of them**
+
+**Date:** 2026-12-20. **Phase:** F12, the worklist (session 37). **Predictions:** P14c, P14d.
+
+### What our own record says: nothing
+
+- **`bridge.log`:** no input path, no output path, no document name, in any of the night's 1345 lines. The field `path` appears 314 times — 311 of them are the signer's note, where `path` is the literal string `"window"` (the route, not a file), and 3 are PKCS#11 module paths.
+- **The audit chain:** `documentCount` per batch, and no path, no name, no per-document hash. By design (SPEC §6.7 is a chain over what was signed, not a manifest), but it means **the chain can prove 311 documents were signed and cannot say which**.
+- **The report screen** would have said something — `outputText` is `r.OutputDir` when every input shared a folder, and `main.report_output_various` ("each document's own folder") otherwise (`mainwindow.go:1655–1658`). **It is screen text and is written nowhere.**
+
+`outputFolder` is `""`, so each signature was written beside its own input with the `-signed` suffix.
+
+### What the machine says: the folder, and that it is gone
+
+The one surviving trace is Windows', not ours. The common file dialog records, per executable, the folder it last visited: `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32\LastVisitedPidlMRU`, **value `22`, executable `liro-bridge.exe`** — still intact a month later because the agent's dialog has not been opened since.
+
+Its PIDL decodes to a **six-level folder under the Desktop** (item 1 is type `0x1F` carrying `{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}`, the Desktop, followed by six `0x31` directory items). **The six names are withheld from this record and were given to the owner directly.** They identify a client of theirs by name; this is the rule D-509 established for the signer's subject, applied to the same kind of thing, and the registry path above is what makes the finding reproducible without printing it. The DOS timestamps carried in those six items are **2026-11-16, between 01:11:24 and 01:12:56** — inside the first batch, which ended at 01:12:02.
+
+**And it is not there.** Established:
+
+- The top-level folder is **absent from the Desktop** today.
+- A search of `C:\` to nine levels for any directory by those six names: **nothing**.
+- A search of all of `C:\` except `C:\Windows` and `$Recycle.Bin` for **any `.pdf` with a modification time in 2026-11-16 00:30–03:30: nothing.**
+- The Recycle Bin holds one file, `desktop.ini`. Nothing was deleted to it.
+- `C:` is the only filesystem drive. `OneDrive` holds only its `desktop.ini`, so nothing was synced out that way.
+
+### What cannot be established, and why
+
+**How they left the machine, and when, cannot be read here.**
+
+- **Volume Shadow Copies and restore points: access denied** without elevation (`Win32_ShadowCopy` initialisation failure, `Get-ComputerRestorePoint` access denied). Not "none" — unread.
+- **The USN change journal: `fsutil usn readjournal C:` is Error 5, access denied** without elevation. Its window is 32 MB and the live range is about 38 MB of records, so even elevated it has almost certainly rolled past 2026-11-16.
+- The PDF entries in `ComDlg32\OpenSavePidlMRU\pdf` hold twenty and **have all been overwritten** by a month of later use; none belongs to that night. The per-executable `LastVisitedPidlMRU` survived only because it is keyed by program.
+
+**So:** the folder they were written into is known and empty of them; whether they were moved, copied out and deleted, or deleted outright is not in the record and this entry does not guess. **Opened as D62:** a production batch of 311 documents leaves, in this program's own files, no way to name one of them. Whether that is right is the owner's call — the audit chain was deliberately not made a manifest — but it is now a measured consequence rather than a design note.
+
+## D-514 — D60 at scale: **311 times, not 622.** Our PEM-versus-DER refusal blamed MUP's CA once per document, in the owner's own log, through a night of real work
+
+**Date:** 2026-12-20. **Phase:** F12, the worklist (session 37). **Predictions:** P14e — **the block's named least-certain prediction, and false.**
+
+All 311 lines are **byte-identical apart from their timestamp**:
+
+```json
+{"level":"WARN","msg":"pades/cms: AIA caIssuers did not return a parseable certificate",
+ "url":"http://ca.mup.gov.rs/MUPRootCA4.crt","error":"x509: malformed certificate"}
+```
+
+**One line per document, one URL.** I predicted 622 — twice per document — reasoning from D-508 that `ca.mup.gov.rs` serves **both** its CA certificates as PEM and that `CompleteChain` walks the AIA of each certificate it is handed. It does not reach the second one: only `MUPRootCA4.crt` is ever fetched, so the count is the document count.
+
+**What this is.** D-508 established it and corrected D-505's sentence about MUP: `MUPRootCA4.crt` is a perfectly good certificate served as **PEM**, and we accept only **DER**. The certificate is not malformed; our parser was handed the wrong encoding and said so in the server's name. **Nothing depends on it** — `CompleteChain` discards self-signed roots anyway — so all 311 documents are unaffected in substance.
+
+**What is new is the scale and where it landed.** This is not a laboratory run: 311 `WARN`s, in the owner's own diagnostic log, each asserting that a national CA's published certificate is malformed. Together with D-515's 311 they are **622 of the night's 933 warnings, and 933 of its 1345 lines are warnings** — 69 % of everything the program said about a night of production work is these three per-document lines (D-518).
+
+**D60 stands open and unchanged.** Its cost is now measured: the fix is to accept PEM where DER is accepted, and the thing it buys is that a reader of this log stops being told something false about MUP 311 times a night. Not changed here.
+
+## D-515 — The /DSS of all 311: **29,699,128 bytes against a 5,242,880 cap, left out 311 times.** What that means for documents that have already gone to someone
+
+**Date:** 2026-12-20. **Phase:** F12, the worklist (session 37). **Predictions:** P14f, held.
+
+All 311 lines byte-identical apart from the timestamp:
+
+```json
+{"level":"WARN","msg":"pades/dss: the evidence for a certificate is larger than the cap, so it was left out",
+ "thumbprint":"EE8EC0F36917D9E5EC4A05A52FE93645FA7671BD","role":"signer",
+ "bytes":29699128,"cap":5242880}
+```
+
+**`role: "signer"`** and the thumbprint of the signing certificate itself: what was left out is the revocation evidence **for the signer's own certificate**, not for some certificate further up. The CRL had grown slightly since D-505 read 29,858,766 bytes on 2026-10-25; the cap is 5 MiB exactly.
+
+### What is actually in those documents
+
+From the signer's note, identical in all 311:
+
+```
+1 revocation response(s) are no newer than the timestamp even after asking again;
+embedded as given; revocation data too large to embed (29699128 bytes); saved at B-T
+```
+
+Read against `internal/pades/sign.go:584–607`: `dss.ApplyMaterial` ran and `result.Bytes` was replaced, so **a /DSS revision was written** — it carries the chain's certificates and **one OCSP response that was already no newer than the timestamp when it was embedded** (`m.Stale > 0`). It does **not** carry anything for the signer's certificate. `dssResult.Complete` is false, so the level stays B-T.
+
+### What it means for a document already sent
+
+Stated plainly, because this is the part that matters and the owner asked for it:
+
+1. **Each of the 311 is a valid B-T signature** and will verify today: D-506's reading of the same code path found `ByteRangeDigestOK`, `SignatureOK`, `SigningCertificateOK`, `HasTimestamp`, `TimestampOK` and `SignerChainTrusted` all true.
+2. **It is not self-contained.** To check that the signer's certificate was not revoked at signing time, a validator must fetch MUP's CRL **itself, over the network, from `ca.mup.gov.rs`** — all 29.7 MB of it — and must find one that still covers 2026-11-16. The document carries no help.
+3. **That is a dependency on someone else's server, for as long as the signature must stand.** When MUP stops publishing a CRL reaching back to this date, or the endpoint moves, or the signer's certificate expires (2031) and the CA stops listing it, **these documents become unverifiable in that respect and nothing can be added to them afterwards** — a /DSS is added by a new revision to the file, and the files are gone (D-513).
+4. **And the one piece of revocation evidence they do carry was stale when it went in** — older than the timestamp it is meant to postdate, which is the ordering D-046 exists to protect.
+5. **Compounded with D-512:** the proof of *when* rests on a test authority, and the proof of *whether the certificate was good then* is not in the file. A recipient who checks either one properly gets less than the green "B-T" on the owner's screen promised.
+
+**Nothing here says the signatures are invalid.** They are B-T and they verify. What they are not is durable without the network, and nobody was told.
+
+This is the same cap and the same CRL as D-505 and D-506; what is new is that it has now happened to 311 documents that left the machine, and that the consequence has been written down rather than left as a byte count in a log.
+
+## D-516 — The real per-document cost, from 311 real documents: **4.1 s**, not ~40 s (D52) and not ~18.7 s (D-506). The first document of a batch costs **24.7 s**, and the difference is the dead OCSP to the second
+
+**Date:** 2026-12-20. **Phase:** F12, the worklist (session 37). **Predictions:** P14g **false**, P14h **false** — and the owner's own reading was right.
+
+### How it was measured
+
+Each document leaves exactly three lines, in order: the AIA warning (D-514), the /DSS cap warning (D-515), then the signer's note. 933 lines, **311 clean triples, no interleaving**. Two figures taken from them, and a second clock to check both.
+
+| | n | mean | median | min | max |
+|---|---|---|---|---|---|
+| **Every document after the first of its batch** (AIA → note) | **299** | **4.098 s** | 3.956 s | 3.340 s | 6.593 s |
+| **The first document of each batch** (AIA → note) | **12** | **24.69 s** | 24.49 s | 23.74 s | 27.52 s |
+
+Percentiles on the 299: p05 3.47, p50 3.96, p95 5.07, p99 5.74. **Every batch's own mean falls between 3.91 and 4.38 s** — 45, 17, 69, 24, 31, 11, 22 and 87 documents each. The write itself (cap warning → note) is a median of **0.144 s**.
+
+**The second clock agrees to 16 milliseconds.** Windows' `SmartCard-Audit/Authentication` recorded 311 verifications from the agent's own process (D-511). Their inter-arrival times, taking gaps under 20 s as within-batch: **n=291, mean 4.114 s**, against `bridge.log`'s 4.098 s. Two independent sources, one ours and one the operating system's, on the same night.
+
+### The two figures in the record, corrected
+
+**D52's ~40 s per document is wrong for every document but the first, and D-506's ~19 s is wrong too.**
+
+- **D-506 was right about the mechanism and wrong about the number.** Its fit — 38.7 − 18.7 = 20.0 s, MUP's dead OCSP, two attempts of `ocspTimeout` (10 s) remembered for the batch by `revocationMemory` — is confirmed exactly: 24.69 − 4.10 = **20.59 s**, measured over twelve batches instead of one pair.
+- **Its two numbers were measured from different origins and are not comparable.** 38.7 s runs from the Settings save at 19:07:16.86 to document 1 at 19:07:55.6 — it includes re-reading the configuration and rebuilding the TSA client after `resolveTSAChoice`. 18.7 s is note-to-note. Taking the second as "every document after the first costs about 19 s" generalised a single interval from a two-document batch that had just come through the timestamp question, and 299 intervals say it is **4.1 s**.
+- **The owner's ~4 s, read straight off the night's timestamps, is correct**, and P14h — which said it would not hold across all twelve — is false.
+
+**So E11's and D52's arithmetic should use ~4.1 s, not 19 and not 40, for every document after the first of a batch, plus a ~20.6 s premium on that first one.** A batch of N on a MUP card costs about **20.6 + 4.1 × N** seconds of machine time. The night: 311 documents in twelve batches is about **1,700 s — 28 minutes of work inside 79 minutes of sitting there.**
+
+**This moves `MaxLifetime` a long way.** The open-items note under A38 has it falling "at about the 45th document of one batch" at 40 s each. At 4.1 s plus the batch premium it falls at **roughly the 430th**, and the night's largest batch was 87. The 1000-document claim in F2 §4.1 is still false, but it is false by a factor of four, not forty.
+
+### The CRL is still fetched for every document, and the code says so
+
+`fetchCRL` (`internal/pades/dss/evidence.go:185`) downloads the whole body through `getWithTimeout(ctx, raw, crlTimeout, maxCRLSize)` — `crlTimeout` 30 s, `maxCRLSize` 64 MiB — parses it, checks its signature, and **only then** applies the cap. `mem.remember(raw)` is called on a fetch **error** only, and `memory.go`'s own comment is explicit that a `TooLarge` endpoint is deliberately **not** remembered, "because it did answer". So D-506's "the ~30 MB is still fetched for each" is right, and it is right by construction.
+
+**Which makes the 4.1 s arithmetic worth stating rather than hiding:** 29,699,128 bytes inside a 3.96 s median, alongside chain building, an OCSP round trip and a timestamp, needs about **58 Mbit/s sustained, and about 8.9 GB over the night's 299 later documents.** That is possible on this link and it is what the two clocks say. **It was not independently verified** — no transfer was timed and no endpoint was contacted for this entry — and if it is wrong the explanation is wrong, not the 4.1 s.
+
+### One thing this night does give D43, unasked
+
+**D43 is the owner's and is not touched here.** But the watch D-454 left unmade has been partly supplied by accident. The 2026-10-11 crash is in this very log — `fatal error: too many callback functions`, thrown from `syscall.NewCallback` inside `internal/ui.descendantWindows`, under v0.9.9-rc1, with no line of ours after it. That is D-453's defect, already found and fixed. **The night ran commit `67695f6`, which carries the fix** (`git show 67695f6:internal/ui/win32_windows.go` has the package-level `enumDescendantCallback` under `descendantsMu`), and that agent **lived 12 hours 25 minutes**, registered **250 drop targets**, held a main window through 79 minutes of use, and ended only when the machine was powered off from the Start menu at 03:11:21. **No fatal error, no silent exit.** It is not the 0.9.3 build and it is not the watch D-454 specified; it is the first long real-use observation that the fix holds on this machine.
+
+## D-517 — What removed the seven pairings: **six deliberate revocations through Settings, in 2.05 seconds, before the first signature.** Nothing was lost
+
+**Date:** 2026-12-20. **Phase:** F12, the worklist (session 37). **Predictions:** P14i **false**, P14j held.
+
+The session-36 handover recorded row 1.3's pairing revoked and **"the other six are untouched."** `pairings.json` is now `{"version":1,"pairings":[]}`, 36 bytes.
+
+**It was six revocations, one per pairing, by hand.** From `bridge.log`:
+
+| | |
+|---|---|
+| 01:06:48.294 | `signing window: opening from the main window door=settings` |
+| 01:06:48.459 | `settings: window open` |
+| 01:06:57.640 | `settings: action action=revokePairing` |
+| 01:06:57.997 | `settings: action action=revokePairing` |
+| 01:06:58.167 | `settings: action action=revokePairing` |
+| 01:06:58.685 | `settings: action action=revokePairing` |
+| 01:06:59.330 | `settings: action action=revokePairing` |
+| 01:06:59.686 | `settings: action action=revokePairing` |
+| 01:07:00.496 | `settings: action action=save` |
+| 01:07:00.498 | `settings: action done, closing` |
+
+Six, 2.05 s apart end to end, a median 358 ms between them — the Settings list re-renders after each removal and the next row moves up under a stationary cursor, which is how six clicks land that fast in one place. Each is preceded by its own `settings: the page sent type=approve`.
+
+**The file times match the code to the millisecond.** `api.Pairings.Revoke` (`internal/api/pairings.go:286`) deletes the device secret **first**, then saves the pairing file:
+
+| | |
+|---|---|
+| `secrets.json` | 01:06:59.6867516 |
+| `pairings.json` | 01:06:59.6888744 |
+
+2.1 ms apart, secrets first, exactly the order `Revoke` writes them, and both stamped by the sixth revocation. `secrets.json` is `{"version":1,"secrets":{}}`.
+
+**So P14i is false in both of its alternatives.** I reasoned from the two files being emptied together that this was a writer that could not read what was there, or a reset. It was neither: it is the one path the handover says exists — *"there is no command-line way to revoke a pairing — only the Settings window"* — used six times on purpose. The losing of both files together is simply what revoking the last pairing does.
+
+**P14j holds:** 01:06:59, before the first verification at 01:08:23 and the first batch at 01:12:02. It also explains `application: "local"` on all twelve entries — after 01:06:59 there was no paired program left to send anything.
+
+**What the record still cannot say: which six.** `settings: action` carries only `action`; `RevokeAppID` is never logged, and `appId` appears only in the failure branch (`pairings.go:120`), which did not run. So the machine can prove six pairings were revoked, at which millisecond, and cannot name one of them. **That is D58's shape applied to something that is not a batch**, and it is noted under D58 rather than given a number of its own.
+
+## D-518 — D58 at scale: **1345 lines for 311 signatures, and 933 of them are the same three warnings.** Nothing names a batch, an outcome, a PIN, or the timestamp authority
+
+**Date:** 2026-12-20. **Phase:** F12, the worklist (session 37). **Predictions:** P14k, held with one correction.
+
+Twenty distinct messages in the night's 1345 lines. Counted:
+
+| lines | message |
+|---|---|
+| 311 | `pades/cms: AIA caIssuers did not return a parseable certificate` (D-514) |
+| 311 | `pades/dss: the evidence for a certificate is larger than the cap, so it was left out` (D-515) |
+| 311 | `the signer's notes on this signature` |
+| 236 + 14 | `ui: registered a drop target` (+ `…on a window that appeared later`) |
+| 57 + 43 + 14 | the drop watch's three "which window is in front" lines |
+| 13 | `signing window: documents added` |
+| 12 | `settings: action` (six revokes, three saves, three closes) |
+| 9 | `settings: the page sent` |
+| 3 + 3 + 3 | `signing window: opening from the main window`, `settings: window open`, `settings: action done, closing` |
+| 3 | `pkcs11: module available` |
+| 1 each | `liro-bridge starting`, `webview2: runtime present`, the stale discovery file, `protocol: listening`, `update: nothing newer` |
+
+**933 of 1345 lines are `WARN`, and every single one of them is one of the three per-document lines.** Nothing else warned all night. Two of the three are defects of ours (D-514, D-515) and the third is the shortfall note. **69 % of what the program said about a night of production work is three sentences repeated 311 times, and two of them are wrong or avoidable.**
+
+### D58's four things, scanned case-insensitively across every message and every field value
+
+| sought | lines |
+|---|---|
+| `batch` | **0** |
+| `outcome` | **0** |
+| `pin` / `PIN` | **0** |
+| `signed`, `potpis`, `complete`, `finish`, `cancel`, `refus` | **0** each |
+| `audit`, `chain` | **0** |
+| `tsa` | **0** |
+| a document count | **13** — `signing window: documents added` only |
+
+So, for 311 signatures in 12 batches: **no line says a batch began or ended; no line says anything was signed; no line names a document; no line gives an outcome; no line mentions the audit chain the program was writing; no line names the timestamp authority; and no line mentions a PIN** — though Windows' own log has 312 card verifications for the same period (D-511), so the one thing `bridge.log` is silent about is the thing another log on the same machine recorded 312 times.
+
+**The one correction to D58 as written.** D58 says a batch "tells `bridge.log` nothing about … a document count". **A count is logged** — `arrived`, `added`, `duplicates`, `unreadable`, `queueWas`, `queueNow`, thirteen times. It is logged by the signing window when documents **arrive**, not by the batch, and it is why D-511 could match twelve additions to twelve audit entries at all. The rest of D58 stands, now at 311 documents instead of three instances in one day.
+
+**D58's own last clause — "which of two NetSeT modules asked for a PIN" — did not apply this night and could not have.** Three modules were enumerated at 01:08:03 (`aetpkss1.dll`, and NetSeT's under `TrustEdgeID` and `MUP RS\Celik`), but the card signed through CNG, so **none of them asked**: Windows' `CredentialUIBroker.exe` did, once. The question D58 poses is still unanswered and still unanswerable from the log; it simply was not this night's question.
