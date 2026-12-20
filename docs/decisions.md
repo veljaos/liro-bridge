@@ -49658,6 +49658,8 @@ The pattern is not carelessness about the product — it is **trusting an exit s
 - **PID 14376**, from Windows' smart-card audit log (below). It was **already 11 hours old** when the first batch began, and it logged through to 02:25:23.
 - It was not killed and did not crash: at **2026-11-16 03:11:21** User32 Id 1074 records `StartMenuExperienceHost.exe` initiating **"power off"** for `Helios\Veljko`. The next agent start is 2026-11-16 20:04:59. **D43's silent death is absent from this night** — see D-516's last section.
 
+**Checked directly, because it decides whether the installed build carries D-453's fix:** `fatal error: too many callback functions` occurs **exactly once in the whole of `bridge.log`**, at line 1703, and the last timestamped line before it is **2026-10-11T22:56:41**, inside the run that started at 22:42:45 as **`0.9.9-rc1`, commit `4e6fd47`**. Its own stack says `goroutine 50 … [select, 34 minutes]`, matching D43's "dead 33 min 10 s" on the rc. The 409 non-JSON lines in the log are that one trace. **There is no panic, fatal error or goroutine dump anywhere after it** — the later `goroutine` matches are a PKCS#11 **child process** writing its own stderr on 2026-10-22, which we capture as INFO, not a crash of ours. **Nothing in November.** `logs\crash.log` is 0 bytes, last touched 2026-10-22. **The crash is older than the night and belongs to the rc, not to `67695f6`.**
+
 ### The twelve batches, from the audit chain
 
 `audit/2026-11-001.jsonl`, entries **333–344**, every one `approved`, `B-T`, `windows-cng`, `application: "local"`, `isTestKey: false`, thumbprint `EE8EC0F3…FA7671BD` — the 2031 MUP certificate of D-505 and D-506. `prevHash` chains unbroken from 332.
@@ -49678,7 +49680,9 @@ The pattern is not carelessness about the product — it is **trusting an exit s
 | 344 | 02:25:23 | 1 |
 | | **total** | **311** |
 
-**`application: "local"` for all twelve**, so none of this came through the protocol or the cloud channel: every batch was documents chosen in the agent's own window. Consistent with the pairings being gone before the first one (D-517).
+**`application: "local"` for all twelve, and the `channel` field absent from all twelve.** Checked key by key: the only keys present in any of the 12 entries are `sequence`, `timestamp`, `thumbprint`, `application`, `documentCount`, `outcome`, `isTestKey`, `achievedLevel`, `backend`, `prevHash`, `hash`. **Absent is not missing data — absent *is* local:** `internal/audit/entry.go:41` defines `ChannelLocal Channel = ""` and line 228 appends the field only when `Channel != ChannelLocal`, and `store.go:46` says it outright, "the empty channel is what 'local' is". The field does get written when it applies: `channel` appears 3 times in `2026-09-001.jsonl` and once in `2026-10-001.jsonl`, and **0 times in November**.
+
+**So none of this came through the protocol or the cloud channel, and in particular none of it was `api-documents`** — the path that hands results back to the calling program and writes nothing to disk (row 1.3, D-505, whose report said *"vraćeno aplikaciji koja je tražila"*). Every batch was documents chosen in the agent's own window and written to disk. Independently corroborated: all seven pairings were revoked at 01:06:59, **before the first batch**, so no paired program existed to call (D-517).
 
 ### How the documents arrived: the open dialog, thirteen times
 
