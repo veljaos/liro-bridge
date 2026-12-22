@@ -1663,19 +1663,39 @@ func (m *mainWindow) postReport(r jobs.Report) {
 		// exist.
 		outputText = m.c.T("main.report_output_returned")
 	}
+	// D56: when nothing was signed there is no output, and a row headed
+	// "Sačuvano u" is an assertion that there is. The row was
+	// unconditional on anything having been produced while the level row
+	// immediately below it was conditional, so a refused batch showed
+	// "Sačuvano u — vraćeno aplikaciji koja je tražila" above "Nivo
+	// potpisa — —" under "0 potpisano · 1 neuspešno" (D-505, read off
+	// the screen). The protocol wording was the worse of the two: it
+	// asserted a delivery to a caller that was answered 422 and received
+	// nothing.
+	//
+	// The row is withheld rather than reworded. A sentence saying
+	// nothing was saved would be a second way of saying what "0
+	// potpisano" in the heading already says, and §10.2's rule — a step
+	// that asks nothing is not a step — applies to a row as much as to a
+	// screen.
+	outputHidden := r.Succeeded == 0
 	levelText := r.AchievedLevel
 	if levelText == "" {
 		levelText = "—"
 	}
 
 	payload := map[string]any{
-		"type":          "report",
-		"title":         title,
-		"counts":        m.countsText(r),
-		"failures":      failures,
-		"outputText":    outputText,
-		"levelText":     levelText,
-		"canOpenOutput": r.OutputDir != "",
+		"type":         "report",
+		"title":        title,
+		"counts":       m.countsText(r),
+		"failures":     failures,
+		"outputText":   outputText,
+		"outputHidden": outputHidden,
+		"levelText":    levelText,
+		// And nothing to open: offering a folder for a batch that wrote
+		// no file into it sends a person looking for something that is
+		// not there, which is the same defect one control further on.
+		"canOpenOutput": r.OutputDir != "" && !outputHidden,
 		"abortMessage":  abortMessage,
 		// F6b §3: a remembered position reused across a batch of
 		// differently shaped documents is adjusted to fit some of them,

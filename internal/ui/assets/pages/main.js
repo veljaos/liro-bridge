@@ -242,6 +242,11 @@
       ul.appendChild(li);
     });
 
+    // D56: the whole row goes, label included, when nothing was signed.
+    // Setting only the value would leave "Sačuvano u" with a blank
+    // beside it, which reads as a field that failed to fill rather than
+    // as a batch that produced nothing.
+    document.getElementById("report-output-row").hidden = payload.outputHidden === true;
     window.liroSetText(document.getElementById("report-output"), payload.outputText || "");
     var level = document.getElementById("report-level");
     window.liroSetText(level, payload.levelText || "");

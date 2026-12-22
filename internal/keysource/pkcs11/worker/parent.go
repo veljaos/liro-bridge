@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/veljaos/liro-bridge/internal/keysource/pkcs11"
+
+	"github.com/veljaos/liro-bridge/internal/childproc"
 )
 
 // maxAttempts is how many workers one request may be tried against: the one
@@ -443,6 +445,11 @@ func (w *Worker) start() error {
 	// A request that runs out of context kills the child through roundTrip,
 	// which is the same thing said at the level that knows about it.
 	cmd := exec.Command(self, Subcommand, w.modulePath)
+
+	// No console window for it (D53): one worker per module, started
+	// alongside each probe, and the other half of the six windows a card
+	// preparation used to put on the screen.
+	childproc.HideConsole(cmd)
 	cmd.Env = pkcs11.ChildEnv()
 	// The Worker's own record first, then the caller's writer. The order
 	// matters on the failure path: io.MultiWriter stops at the first error, and
