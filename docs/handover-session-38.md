@@ -78,6 +78,22 @@ the working tree. **Nothing was changed.**
 
 ---
 
+## 2a. The suite, run whole at the end
+
+`go test ./...` on **go1.27.1**: **one failure in the whole module**, and
+it is **A7** — `TestTheCommittedAssetIsWhatThisGeneratorProduces`,
+*"icon.ico is 18579 bytes and this generator produces 18880"*, D-308's
+message to the byte and exactly what `docs/handover-session-36.md` §4.4
+predicts of this toolchain. **Neither `icon.ico` nor `scripts/genicon`
+is in this session's diff**, so it is the pre-existing one and not
+something introduced here. Three answers were offered in D-308 and none
+has been chosen.
+
+Everything else green. `checkdeps` OK (58 packages), `checkcss` OK, and
+the new local gate reports **0 issues** in both views.
+
+---
+
 ## 3. The first thing next time
 
 **P8's step 3 is still the cheapest thing on the board, and it is still
