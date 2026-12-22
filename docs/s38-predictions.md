@@ -142,3 +142,13 @@ before the fix is touched.
 
 **What this block does not touch:** no card is needed for any of the six.
 D55's acceptance needs the owner's screen and stops there.
+
+---
+
+## P19 — A37's first step and row 1.7's five runs, read (2026-12-22/23)
+
+| | predicted |
+|---|---|
+| **P19a** | **The lint-only gate is a script and a document, not a hook.** golangci-lint 2.13.2 is already here (the handover §5), and the two caveats are already written: it must pass `--max-same-issues=0` or it under-reports, and the linux view cannot run whole on this machine. **I expect it to find nothing on a clean tree** — CI is green on HEAD — which makes a planted control the only way to know it ran. |
+| **P19b** | **The gate must refuse a planted issue** in both views it can run, and the control must be removed afterwards and the gate seen clean again. Without that it is a script that prints "OK". |
+| **P19c** | **Row 1.7: D45 stays inferred and the five runs do not settle it.** D-497 ran `TestSourcesAreOnePerUsableModule` five times with the card in, 0.18–0.21 s, no probe timing out. The row asks for a run in D-455's conditions — card out, whole package — which needs the owner. **What I expect reading the five runs to show is that they measured the fast path and never the slow one**, so the inference is untouched rather than supported. **Least certain of this block:** whether the five runs' log says anything at all about *why* no probe timed out, or only that none did. |
