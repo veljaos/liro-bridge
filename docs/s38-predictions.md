@@ -152,3 +152,19 @@ D55's acceptance needs the owner's screen and stops there.
 | **P19a** | **The lint-only gate is a script and a document, not a hook.** golangci-lint 2.13.2 is already here (the handover §5), and the two caveats are already written: it must pass `--max-same-issues=0` or it under-reports, and the linux view cannot run whole on this machine. **I expect it to find nothing on a clean tree** — CI is green on HEAD — which makes a planted control the only way to know it ran. |
 | **P19b** | **The gate must refuse a planted issue** in both views it can run, and the control must be removed afterwards and the gate seen clean again. Without that it is a script that prints "OK". |
 | **P19c** | **Row 1.7: D45 stays inferred and the five runs do not settle it.** D-497 ran `TestSourcesAreOnePerUsableModule` five times with the card in, 0.18–0.21 s, no probe timing out. The row asks for a run in D-455's conditions — card out, whole package — which needs the owner. **What I expect reading the five runs to show is that they measured the fast path and never the slow one**, so the inference is untouched rather than supported. **Least certain of this block:** whether the five runs' log says anything at all about *why* no probe timed out, or only that none did. |
+
+**P19d, added before running anything (2026-12-23, ~00:20).** Read first:
+**there is no smart card reader attached at all** — `certutil -scinfo`
+answers `SCARD_E_NO_READERS_AVAILABLE`, and tonight's `bridge.log`
+carries five `Cannot find a smart card reader` warnings from the owner's
+own use at 23:06. That is **neither** D-497's condition (card in, reader
+in) **nor** D-455's (card out, reader in): it is a third, and it is the
+one this machine is in right now, so it can be read without the owner's
+hands.
+
+| | predicted |
+|---|---|
+| **P19d-i** | **The whole package still passes**, and `TestSourcesAreOnePerUsableModule` still finds the same three modules. A module is a DLL on disk; discovery does not need a reader. |
+| **P19d-ii** | **No probe times out**, and each probe is still well under a second. A module with no reader behind it should fail or return nothing *fast* — the 10 s is for a module that hangs, not for one with nothing to talk to. |
+| **P19d-iii** | **Least certain, and the interesting one:** whether the package's total time is near D-455's 2.5–5 s or near D-497's fractions of a second. D-455 measured 2.5–5 s for the package with the card out, and if that reproduces here with no reader at all, then the slow number was never about the card and D45's inference loses the condition it rested on. If it is fast, D-455's number came from something else again and I will say I cannot account for it. |
+| **P19d-iv** | **The 10.4 s shape cannot recur in this test whatever happens**, because D-458 made it ask one discovery instead of two. That is a reading of the code, not of a run, and it is stated here so the runs are not credited with it. |
