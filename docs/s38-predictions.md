@@ -116,3 +116,29 @@ as true.
 
 **What this block does not touch:** no code is changed by it. If what it
 finds changes what block 3's fixes should be, it stops there and says so.
+
+---
+
+## P18 — the six fixes that need no decision (2026-12-22)
+
+Written before any code is changed. Each fix gets a guard that is **seen
+red on the old code** before the fix is accepted, and what ran is read
+rather than the exit status — three checks in two days passed for the
+wrong reason (D-510).
+
+| | predicted |
+|---|---|
+| **P18a — D60, PEM as well as DER** | Two lines in `chain.go` plus a warning that distinguishes the two cases. The guard is red on the old code with a **real** PEM certificate as the AIA body — MUP's own `MUPRootCA4.crt` bytes, not a made-up one. **I expect the parse to be the only thing wrong**: the fetch, the cap and the timeout are all fine, so nothing else in the path changes. |
+| **P18b — D58, the log says what a batch did** | The largest of the six by line count and the smallest by risk. New lines at: batch begin and end with an outcome, the authority that failed, the question asked and the answer given, a refusal's code, and which module asked for a PIN. **I expect the batch-begin/end pair to be awkward** because a batch has two doors (the window and the protocol) and the obvious place to log is in neither. |
+| **P18c — D52, stop fetching a CRL the cap will reject** | The cap is known before the fetch only if the server sends `Content-Length`. **Least certain of the block:** that MUP's CRL server sends one. If it does not, the only honest fix is to stop reading at the cap rather than to not start — a different fix with a different guard, and I will say so rather than quietly change what was asked. The refusal must also be remembered per batch, next to `revocationMemory` which already remembers the dead OCSP. |
+| **P18d — D56, no destination for a document never written** | One branch in `mainwindow.go:1655–1665`. The row goes away, or says nothing was saved, when the batch wrote nothing. **I expect one caller and one test**; the risk is that the same row serves the local and the protocol door and reads differently in each. |
+| **P18e — D55, Escape reaches the page** | The one of the six that **cannot be finished without the owner's screen.** The code change is focus: move focus into the WebView2 controller when the window is activated, or answer the key in the host. A test can show the call is made; **only a person pressing Escape shows it works**, and D-504 is exactly the measurement that a green test did not predict. I will build it, guard what can be guarded, and stop at the screen. |
+| **P18f — D53, six Terminal windows per card preparation** | A console given to a child process. `CREATE_NO_WINDOW` on every child this program starts, and a guard that reads the creation flags of every `exec.Command` in the tree. **I expect more than six call sites** and at least one that already has the flag, which is why six and not more appear. |
+| **P18g** | **Across the six: I expect at least one guard to go green for the wrong reason on its first writing**, because that has happened three times in two days, and I expect to find it by breaking the thing under test rather than by reading a passing suite. |
+
+**What would show each false:** the guard is run on the unfixed code and
+its output read; if it passes there, it measures nothing and is rewritten
+before the fix is touched.
+
+**What this block does not touch:** no card is needed for any of the six.
+D55's acceptance needs the owner's screen and stops there.
