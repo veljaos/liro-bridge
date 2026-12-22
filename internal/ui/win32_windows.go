@@ -112,6 +112,8 @@ const (
 	swShow = 5
 
 	wmDestroy    = 0x0002
+	wmSetFocus   = 0x0007
+	wmActivate   = 0x0006
 	wmClose      = 0x0010
 	wmTimer      = 0x0113
 	wmDropFiles  = 0x0233

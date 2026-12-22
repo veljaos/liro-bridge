@@ -624,6 +624,45 @@ func wndProc(hwnd uintptr, msg uint32, wparam, lparam uintptr) uintptr {
 		}
 		return 0
 
+	case wmSetFocus, wmActivate:
+		// D55/D-504: put the keyboard inside the page.
+		//
+		// The host window took focus and kept it — showAndFocusWindow
+		// calls SetFocus on the host, a click inside the page focuses
+		// the host too (measured: GetGUIThreadInfo named
+		// LiroBridgeWindow, never Chrome_RenderWidgetHostHWND), and
+		// nothing ever handed focus on. So every key this program's
+		// windows received died in DefWindowProc, and the "Escape
+		// cancels" listener that origin.js, pairing.js, consent.js,
+		// main.js, certificates.js, auditlog.js, place.js and stamp.js
+		// all register — and which F5 §5.6 promises on all of them —
+		// had never once been reached by a person on Windows.
+		//
+		// Both messages, not one: WM_ACTIVATE arrives when the window
+		// comes forward from another application, WM_SETFOCUS when
+		// focus lands on the host from within this one, and D-504
+		// pressed Escape after both.
+		//
+		// On wmActivate, only when the window is being activated rather
+		// than deactivated: wparam is WA_INACTIVE (0) when it is losing
+		// activation, and moving focus into the page then would be
+		// taking focus from whatever is gaining it.
+		if msg == wmActivate && wparam == 0 {
+			return defWindowProc(hwnd, msg, wparam, lparam)
+		}
+		if w.controller != 0 && !w.tearingDown {
+			if err := controllerMoveFocus(w.controller, moveFocusReasonProgrammatic); err != nil {
+				// Not fatal and not silent: a window whose page has no
+				// keyboard still works with the mouse and the X, which
+				// is exactly the state D-504 measured and nobody could
+				// see from a log.
+				slog.Warn("ui: moving focus into the page failed, so keys will not reach it", "error", err)
+			}
+		}
+		// DefWindowProc still runs: the host's own focus bookkeeping is
+		// not this handler's to replace.
+		return defWindowProc(hwnd, msg, wparam, lparam)
+
 	case wmTimer:
 		if wparam == dropWatchTimerID {
 			w.watchDropSurface()
