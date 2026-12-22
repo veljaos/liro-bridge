@@ -88,3 +88,31 @@ authorities' own published terms, quoted.
 **What this block does not touch:** no card, no window, no screen, no
 display change, nothing written to `config.json`, nothing tagged and
 nothing pushed.
+
+---
+
+## P17 — E10: the whole SPEC read against the program (2026-12-22)
+
+1,263 lines, 21 sections. Written before reading any of it beyond the
+section headings. The spot checks so far have been wrong every time —
+§6.5 called itself a measurement on real hardware when no measurement
+existed — so the question is **how many more such sentences there are**,
+not whether there are any.
+
+| | predicted |
+|---|---|
+| **P17a** | **Between 8 and 20 sentences are false or unsupported.** Not one or two: the document has never been read end to end against the code, and every section that was read had something. |
+| **P17b** | **They cluster in three kinds**, and the kinds matter more than the count: (i) **claims of measurement that never happened** — §6.5's shape, a sentence asserting hardware or a person where only a container ran; (ii) **claims about what the program does that the code contradicts** — a rule stated as implemented where the caller does not exist or the branch is unreachable; (iii) **claims that were true and have been overtaken** by a decision or a measurement since, and never revised. |
+| **P17c** | **§11 and §12 (certificate and PAdES "ground truth") carry the most**, because they are the oldest, the most detailed and the furthest from anything a test drives on this machine. |
+| **P17d** | **§6.5 is not alone in its own section.** §6's PIN and process-boundary material has moved under D-493 and D-495 and will carry at least one more stale sentence besides the one already found. |
+| **P17e** | **At least one prohibition in §18 is not enforced by anything.** §18 reads as a list of rules; a rule with no guard is a wish, and the repository has learned this three times in two days. |
+| **P17f** | **The timestamp sentences DECISION 2 asks for are in §12.6 and §1**, and at least one of them says or implies the program ships with a qualified authority or that B-LT is reachable, which the owner's decision now makes false. **This is the overlap with D-522 and is listed there, not here.** |
+| **P17g** | **Least certain, and the one most likely to be wrong:** that the count lands in that range *at all*. It could be far higher — a document of this age checked nowhere could be wrong in thirty places — or the earlier failures could have been concentrated in the two sections already read, leaving few. I have no basis for the range beyond the hit rate of the spot checks, and I am naming that weakness rather than dressing it up. |
+
+**What would show each false:** every claim is read against the code or
+the record it names, and a sentence is only called false when the thing
+it names is read. A sentence I cannot check is recorded as unchecked, not
+as true.
+
+**What this block does not touch:** no code is changed by it. If what it
+finds changes what block 3's fixes should be, it stops there and says so.
