@@ -50950,3 +50950,106 @@ and the generator is the one place that has to change for the fixture to
 follow; and a guard that reads the *definitions* of a subject rather
 than the printing of one would be what neither existing guard is.
 *Needs:* the owner's answer first.
+
+## D-526 — Block 4: A37's lint-only gate, built and **seen to refuse**; and **row 1.7 read at last** — D45's arithmetic was being compared against the wrong baseline the whole time, and against the right one it fits to 2 %
+
+**Date:** 2026-12-22/23. **Phase:** F12, session 38. **Predictions:**
+P19a–P19c (`187f8f0`) and P19d (`b32474c`), each committed before the
+thing it predicts.
+
+### A37's first step: the gate (`1d219f2`)
+
+**P19a held.** On a clean tree both views report `0 issues` — which is
+also exactly what a gate reading nothing would report, so the planted
+control is the only thing that makes the run mean anything.
+
+**P19b held.** `-SelfTest` reported, in order: **clean**; then
+**3 issues — errcheck 1, gofmt 1, unused 1** from one planted file; then
+**clean again**, with the control removed. It refuses to conclude
+anything if the tree does not pass before the control goes in, and that
+refusal fired twice on the way while the script's own bugs were being
+found.
+
+**Both of its own bugs are written into its README rather than quietly
+fixed**, because they are the shape of thing it exists to catch
+elsewhere: it passed `go list`'s **import paths** to a tool that resolves
+**directories**, and `Write-Output` inside a function **merged into that
+function's return value**, so `if ((Invoke-LintView …) -ne 0)` compared
+an array of every printed line against `0` and was always true — the
+gate failed with nothing visible to say why.
+
+**A37's own caveat understates the blind spot, and the gate now says so
+every time it runs.** The caveat names the GTK stack. **Measured: the
+PKCS#11 binding is cgo as well** — under `GOOS=linux` with no C
+toolchain its own symbols are undefined (`sign.go:37: undefined:
+module`, and nine more) — **and the worker package that imports it goes
+with it.** Five packages cannot be linted from the Linux side here:
+`internal/ui`, `internal/pinscreen`, `cmd/liro-bridge`,
+`internal/keysource/pkcs11`, `internal/keysource/pkcs11/worker`. The
+linux view ran over the other **53**.
+
+It refuses to run on any version but CI's pinned **v2.13.2**, and always
+passes `--max-same-issues=0 --max-issues-per-linter=0`, which is
+D-510's measurement rather than a preference.
+
+**No test ran, no window opened, no registry key was read or written.**
+
+### Row 1.7, read
+
+**P19c held.** D-497's five runs measured the fast path and never the
+slow one, so they leave the inference untouched rather than supporting
+it. **Its least-certain half failed in the useful direction:** the five
+runs say more than "no probe timed out" — they say each of the three
+probes answered in **32–97 ms**, which is a mechanism and not only an
+absence.
+
+**And the reading nobody had done is this.** D45 compares **10.4 s**
+against "**2.5–5 s**". D-497 already found that 2.5–5 s was the
+**package's** time inside a full `go test ./...`, not the test's. So:
+
+| | |
+|---|---|
+| D45's claimed baseline | 2.5–5 s — **the package, not the test** |
+| the test's real time, card in (D-497) | 0.18–0.21 s |
+| the test's real time, **no reader** (today, 5 runs) | **0.14, 0.15, 0.15, 0.16, 0.15 s** |
+| the package's real time, no reader (today, 5 runs) | **1.94, 1.85, 1.85, 1.86, 1.99 s** |
+| `ProbeTimeout` | **10 s** |
+
+**The outlier was ~50× the test's ordinary time, not 2–4× it.** And
+`10.4 − 0.2 = 10.2`, against a `ProbeTimeout` of 10 s: **the probe-timeout
+inference now fits to about 2 %**, where before it was being measured
+against a number from a different thing entirely. It is still an
+inference — **nothing has observed a probe time out** — but it has
+stopped being a loose one.
+
+### P19d, scored — the third condition, which this machine was already in
+
+Read before running: **no smart card reader was attached at all**
+(`certutil -scinfo` → `SCARD_E_NO_READERS_AVAILABLE`, and five `Cannot
+find a smart card reader` warnings from the owner's own use at 23:06).
+That is neither D-497's condition (card in) nor D-455's (card out,
+reader in), and it needed none of the owner's hands.
+
+| | outcome |
+|---|---|
+| **P19d-i** — the package still passes, same three modules | **held**: `A.E.T. Europe (SafeSign)`, `NetSeT (TrustEdgeID)`, `NetSeT (MUP RS)`, five times, no `not a module` line |
+| **P19d-ii** — no probe times out, each well under a second | **held** |
+| **P19d-iii** — least certain: near 2.5–5 s or near a fraction of a second | **the package is 1.85–1.99 s**, the test 0.15 s. So **D-455's 2.5–5 s was the package's ordinary time and was never evidence of anything slow.** I cannot account for the gap between 1.9 s here and 2.5–5 s there from this machine, and say so rather than explaining it away: a different machine, a reader attached, and `release/0.9.3`'s two-discoveries code are all candidates and none was measured |
+| **P19d-iv** — the 10.4 s *shape* cannot recur whatever happens | **held, and it is a reading of the code rather than of any run**: D-458 made the test ask **one** discovery (`Modules` once, then `sourcesFor`), and it `Fatalf`s before the index that used to panic. A slow probe would now make the test slow; there is no second discovery left to disagree with the first |
+
+### So, precisely, what happens to D45
+
+**It splits, and only one half was ever the test's.**
+
+- **The test half is closed** — not by today's runs but by D-458's code,
+  read today rather than assumed: two discoveries that had to agree are
+  one, and the panic is a stop. **That half should stop being carried as
+  "inferred", because there is nothing left to infer about it.**
+- **The product half is not D45's and never was:** whether a NetSeT
+  probe can take ten seconds is **B12**, it is still unobserved, and the
+  row cannot settle it. What today adds is that the arithmetic now fits
+  a 10 s timeout almost exactly, against the right baseline.
+- **Row 1.7 itself:** the condition it names — D-455's, card out — is
+  still not the one that was run, because this machine has **no reader
+  at all**. A reader attached with no card in it is one hardware step
+  away and remains the owner's.
