@@ -15,6 +15,8 @@ import (
 	"context"
 	"crypto/x509"
 	"encoding/asn1"
+	"errors"
+	"log/slog"
 	"net/url"
 	"strings"
 	"time"
@@ -187,7 +189,22 @@ func fetchCRL(ctx context.Context, cert, issuer *x509.Certificate, notBefore tim
 		if !fetchable(raw) || mem.silent(raw) {
 			continue
 		}
-		body, err := getWithTimeout(ctx, raw, crlTimeout, maxCRLSize)
+		// D52: an endpoint that already declared more than the cap on an
+		// earlier document of this batch is not asked again. The size is
+		// remembered with the refusal, so this document's report is as
+		// specific as the first one's rather than a generic shortfall.
+		if n, ok := mem.knownOversize(raw); ok {
+			return evidence{TooLarge: true, SkippedBytes: n}
+		}
+		body, declared, err := getWithTimeoutCapped(ctx, raw, crlTimeout, maxCRLSize, maxArtefactSize)
+		if errors.Is(err, errArtefactDeclaredTooLarge) {
+			// The server answered and said how big it is. That is not a
+			// silent endpoint, and the 29.9 MB it offered is never read.
+			mem.rememberOversize(raw, declared)
+			slog.Warn("pades/dss: the CRL at this address is larger than the cap, so it was not downloaded",
+				"url", raw, "declaredBytes", declared, "capBytes", maxArtefactSize)
+			return evidence{TooLarge: true, SkippedBytes: declared}
+		}
 		if err != nil {
 			mem.remember(raw)
 			continue

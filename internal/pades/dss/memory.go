@@ -35,13 +35,14 @@ import "sync"
 // has not opted in (a single-document signature has nothing to
 // remember for).
 type EndpointMemory struct {
-	mu   sync.Mutex
-	dead map[string]struct{}
+	mu       sync.Mutex
+	dead     map[string]struct{}
+	oversize map[string]int64
 }
 
 // NewEndpointMemory returns a memory for one batch.
 func NewEndpointMemory() *EndpointMemory {
-	return &EndpointMemory{dead: make(map[string]struct{})}
+	return &EndpointMemory{dead: make(map[string]struct{}), oversize: make(map[string]int64)}
 }
 
 // silent reports whether url has already failed to answer during this
@@ -62,10 +63,10 @@ func (m *EndpointMemory) silent(url string) bool {
 // "No usable answer" is deliberately narrower than "no evidence
 // embedded": an endpoint that answered with something this package then
 // declined to embed (an artefact over D-076's size cap) is not
-// remembered here, because it did answer, and because Entry.TooLarge —
-// which is what makes the resulting B-T honest rather than silent — is
-// computed from an actual fetch. Skipping it on later documents would
-// turn a specific, reportable reason into a generic one.
+// remembered *here*, because it did answer. It is remembered by
+// rememberOversize instead, which keeps the size as well as the
+// refusal — see that method for why the distinction is kept rather
+// than collapsed (D52).
 func (m *EndpointMemory) remember(url string) {
 	if m == nil {
 		return
@@ -85,4 +86,57 @@ func (m *EndpointMemory) SilentEndpoints() int {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return len(m.dead)
+}
+
+// rememberOversize records that url declared itself larger than the cap,
+// and how large. Separate from remember because the two are different
+// facts and the report distinguishes them: a silent endpoint produced no
+// answer at all, while this one answered and said it was too big.
+//
+// D52: before this existed, an over-cap endpoint was deliberately not
+// remembered, so that Entry.TooLarge and Entry.SkippedBytes would always
+// come from an actual fetch rather than from an assumption. The
+// objection was right and the cost was wrong — MUP's citizens' CRL is
+// about 29.5 MB against a 5 MB cap (measured 2026-12-22: Content-Length
+// 29522014), and it was downloaded in full once per document, 311 times
+// in one night (D-515), for a list that could never be embedded.
+// Keeping the declared **size** alongside the refusal answers the
+// objection: a later document's TooLarge is as specific as the first
+// one's, because it carries the same number, and the number came from
+// the server rather than from a guess.
+//
+// Only an over-cap *declaration* is remembered, never an over-cap body
+// that arrived anyway: a server that declares nothing is still read and
+// still capped on what it sends.
+func (m *EndpointMemory) rememberOversize(url string, size int64) {
+	if m == nil {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.oversize[url] = size
+}
+
+// knownOversize reports the size url declared on an earlier document of
+// this batch, if it was over the cap then. A nil memory knows nothing.
+func (m *EndpointMemory) knownOversize(url string) (int64, bool) {
+	if m == nil {
+		return 0, false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n, ok := m.oversize[url]
+	return n, ok
+}
+
+// OversizeEndpoints returns how many endpoints this memory has stopped
+// asking because they declared more than the cap. For logging and for
+// tests; nothing in the signing path branches on it.
+func (m *EndpointMemory) OversizeEndpoints() int {
+	if m == nil {
+		return 0
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.oversize)
 }

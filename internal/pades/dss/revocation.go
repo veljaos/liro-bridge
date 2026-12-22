@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -140,15 +141,49 @@ func postWithTimeout(ctx context.Context, url, contentType string, body []byte, 
 	return doAndRead(req, maxResp)
 }
 
-func getWithTimeout(ctx context.Context, url string, timeout time.Duration, maxResp int64) ([]byte, error) {
+// getWithTimeoutCapped is getWithTimeout plus D52's early refusal: when
+// embedCap is positive and the server declares a Content-Length larger
+// than it, the body is never read and the declared size is returned
+// instead.
+//
+// Why the response headers rather than a HEAD request: a HEAD would
+// double the number of requests for every endpoint, including the ones
+// that are fine. The Content-Length of the GET's own response arrives
+// before any of the body does, which is the same information for one
+// request instead of two.
+//
+// Measured on the endpoint this exists for (2026-12-22): MUP's CRL
+// server answers `Content-Length: 29522014` and `Accept-Ranges: bytes`
+// for a 5 MB cap. A server that declares nothing is unaffected — the
+// body is read and capped by maxResp as before.
+func getWithTimeoutCapped(ctx context.Context, url string, timeout time.Duration, maxResp, embedCap int64) (body []byte, declared int64, err error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return doAndRead(req, maxResp)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, 0, fmt.Errorf("dss: %s: HTTP %d", req.URL, resp.StatusCode)
+	}
+	if embedCap > 0 && resp.ContentLength > embedCap {
+		return nil, resp.ContentLength, errArtefactDeclaredTooLarge
+	}
+	b, err := io.ReadAll(io.LimitReader(resp.Body, maxResp))
+	return b, resp.ContentLength, err
 }
+
+// errArtefactDeclaredTooLarge is returned when a server declared, in its
+// own Content-Length, more bytes than the cap allows to be embedded. It
+// is not a failure of the endpoint and must not be remembered as one
+// (EndpointMemory.remember); it is remembered as an oversize
+// declaration, with its size.
+var errArtefactDeclaredTooLarge = errors.New("dss: the server declared more bytes than the embedding cap allows")
 
 func doAndRead(req *http.Request, maxResp int64) ([]byte, error) {
 	resp, err := http.DefaultClient.Do(req)
