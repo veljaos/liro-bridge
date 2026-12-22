@@ -1274,6 +1274,48 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 	m.runner = runner
 	defer func() { m.runner = nil }()
 
+	// D58: a batch says in the log that it began, and below that it says
+	// what it did. Before this, a batch that signed two documents wrote
+	// **zero bytes** to bridge.log — measured — and a night of 311
+	// signatures in 12 batches produced 1345 lines in which the words
+	// batch, outcome, signed and tsa appear zero times each (D-518).
+	// bridge.log is where anyone looks first, and where diagnosing a
+	// stalled or empty batch starts.
+	//
+	// This is the one function both doors converge on — a person's own
+	// batch and one that arrived over the protocol — so the pair is
+	// written once rather than once per door, which is what D-134's
+	// lesson is about.
+	batchStarted := time.Now()
+	door := "local"
+	if m.remote != nil {
+		door = "protocol"
+	}
+	// No file name and no path: SPEC §18.3 forbids both in any log file,
+	// and D-513 is the cost of that rule, not a reason to break it here.
+	// The thumbprint identifies the certificate without identifying the
+	// person, which is the same choice SPEC §6.7 made for the audit
+	// entry.
+	//
+	// **backend and module answer D58's last clause.** "Which of two
+	// NetSeT modules asked for a PIN" was recorded nowhere (D-507), and
+	// it turns out the answer was already in scope here and never
+	// written down: consentDecision.origin carries the backend and, for
+	// PKCS#11, the module path. auditModule is reused so a path the
+	// person configured themselves is kept to the same extent the audit
+	// entry keeps it, rather than logging more than the audit log is
+	// allowed to.
+	slog.Info("batch: begin",
+		"documents", m.documentCount(),
+		"door", door,
+		"application", m.applicationName(),
+		"level", levelOrDefault(d.level),
+		"levelChosen", m.levelRequested,
+		"thumbprint", d.thumbprint,
+		"backend", d.origin.backend,
+		"module", d.origin.auditModule(),
+	)
+
 	wrapped := signing.WrapSession(d.session)
 	trustStore := interactiveTrustStore(ctx)
 	stampOpts := stampOptionsFor(m.c, m.cfg)
@@ -1436,6 +1478,34 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 		}
 	}
 
+	// D58's other half: what it did, in one line, including the codes of
+	// whatever it refused — D-505 ended a batch with LEVEL_NOT_REACHED
+	// and that appeared in no log line anywhere.
+	outcome := "completed"
+	switch {
+	case report.Aborted:
+		outcome = "aborted"
+	case report.Stopped:
+		outcome = "stopped"
+	case report.Succeeded == 0:
+		outcome = "nothing signed"
+	case report.Failed > 0:
+		outcome = "partly failed"
+	}
+	slog.Info("batch: end",
+		"outcome", outcome,
+		"signed", report.Succeeded,
+		"failed", report.Failed,
+		"skipped", report.Skipped,
+		"achievedLevel", levelOrDefault(report.AchievedLevel),
+		"failureCodes", failureCodesOf(report),
+		"abortCode", string(report.AbortCode),
+		"pinPolicy", report.Timing.PINPolicy.String(),
+		"firstSignature", report.Timing.FirstSignature,
+		"medianSubsequent", report.Timing.MedianSubsequent,
+		"elapsed", time.Since(batchStarted),
+	)
+
 	m.report = &report
 	m.settleRemoteOutcomes(report)
 	m.recordAudit(d, report)
@@ -1512,6 +1582,53 @@ func (m *mainWindow) recordAudit(d consentDecision, report jobs.Report) {
 	// carries the record is the only one that ever will, so the next
 	// signature says nothing.
 	m.auditNotice = auditChainNotice(m.c, store, discontinuity)
+
+	// D58: the one thing bridge.log was silent about that another log on
+	// this machine recorded 312 times. The audit chain is where a batch's
+	// own record goes, and until now nothing in bridge.log mentioned that
+	// it existed — `audit` and `chain` appear zero times across the 1345
+	// lines of 2026-11-16 (D-518). No file name and no personal name: the
+	// outcome and the count are what the entry itself carries.
+	slog.Info("batch: recorded in the audit chain",
+		"outcome", outcome,
+		"documents", m.documentCount(),
+		"achievedLevel", levelOrDefault(report.AchievedLevel),
+		"storeOpenFailed", err != nil,
+		"newChainStarted", discontinuity != nil,
+	)
+}
+
+// levelOrDefault names a PAdES level for a log line, saying "none" for
+// the empty string rather than leaving a blank value. An empty level
+// means no signature was produced at all, which is a fact and should
+// read as one.
+func levelOrDefault[T ~string](l T) string {
+	if l == "" {
+		return "none"
+	}
+	return string(l)
+}
+
+// failureCodesOf collects the distinct error codes a batch refused
+// documents with, in the order they first appeared.
+//
+// D-505 is why this exists: a batch ended with LEVEL_NOT_REACHED and
+// that code appeared in no log line anywhere, so the one fact needed to
+// read an empty batch was only in the HTTP response and the audit entry.
+// Codes and not messages, because SPEC §7 makes the code the stable
+// thing and because a message is where a certificate's subject would
+// eventually turn up.
+func failureCodesOf(r jobs.Report) []string {
+	var out []string
+	seen := map[errs.Code]bool{}
+	for _, f := range r.Failures {
+		if f.Code == "" || seen[f.Code] {
+			continue
+		}
+		seen[f.Code] = true
+		out = append(out, string(f.Code))
+	}
+	return out
 }
 
 // ---- queue and report payloads -------------------------------------

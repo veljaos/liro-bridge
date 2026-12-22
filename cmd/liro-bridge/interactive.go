@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -224,11 +225,26 @@ func isTSAFailure(err error) bool {
 func resolveTSAChoice(win ui.Window, messages chan ui.Message, c *i18n.Catalogue, cfg config.Config, locale string, reason consent.TSAReason, levelRequested bool) (config.Config, *tsa.Client, bool, bool) {
 	offerBB := offersWithoutTimestamp(reason, levelRequested)
 	for {
+		// D58: a timestamp authority that failed, and the question a
+		// person was then asked, reached no log line at all — three
+		// times in one hour on 2026-10-25 (D-505, D-506) and not once in
+		// the 1345 lines of 2026-11-16 (D-518: `tsa` appears zero
+		// times). The authority's URL is the person's own configuration
+		// and is not personal data; no credential is logged.
+		slog.Info("tsa: asking the person what to do about the timestamp authority",
+			"reason", string(reason),
+			"authority", safeAuthority(cfg.TSAURL),
+			"offersWithoutTimestamp", offerBB,
+			"levelRequested", levelRequested,
+		)
+
 		_ = win.PostJSON(askTSAChoicePayload(reason, c, offerBB))
 
 		msg := <-messages
 		if msg.Type != ui.MessageTypeApprove {
 			// Cancel, Escape, or the window being closed.
+			slog.Info("tsa: the person cancelled the timestamp question, so nothing is signed",
+				"reason", string(reason), "authority", safeAuthority(cfg.TSAURL))
 			return cfg, nil, false, false
 		}
 		switch acceptedTSAChoice(readTSAChoice(win), offerBB) {
@@ -260,6 +276,8 @@ func resolveTSAChoice(win ui.Window, messages chan ui.Message, c *i18n.Catalogue
 				client = nil
 			}
 			if client != nil {
+				slog.Info("tsa: the person configured an authority and the batch carries on",
+					"authority", safeAuthority(cfg.TSAURL))
 				return cfg, client, false, true
 			}
 			// Still nothing configured: ask again rather than proceed.
@@ -886,4 +904,32 @@ func logSignNotes(path string, requested pades.Level, result *pades.Result) {
 	slog.Warn("the signer's notes on this signature", "path", path,
 		"requested", string(requested), "achieved", string(result.AchievedLevel),
 		"notes", strings.Join(result.Notes, "; "))
+}
+
+// safeAuthority is a timestamp authority's address with any credentials
+// in it removed, for logging.
+//
+// The configured URL is the person's own and is not personal data, but
+// a URL can carry userinfo — https://user:pass@tsa.example — and this
+// project does not write a secret into a log for any reason (SPEC §6.5.1
+// clause 3 says it of the PIN; the same applies to anything else that
+// authenticates). The credentials a TSA normally needs live in TSAUser
+// and TSAPassword, which are never logged; this closes the one way they
+// could arrive inside the URL field instead.
+func safeAuthority(raw string) string {
+	if raw == "" {
+		return "none"
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.User == nil {
+		// Unparseable: say so rather than logging bytes nobody has
+		// checked. A URL this program could not parse is also a URL it
+		// could not have used.
+		if err != nil {
+			return "unparseable"
+		}
+		return raw
+	}
+	u.User = url.User("credentials-removed")
+	return u.String()
 }
