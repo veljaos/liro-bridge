@@ -49970,3 +49970,79 @@ So, for 311 signatures in 12 batches: **no line says a batch began or ended; no 
 **The one correction to D58 as written.** D58 says a batch "tells `bridge.log` nothing about … a document count". **A count is logged** — `arrived`, `added`, `duplicates`, `unreadable`, `queueWas`, `queueNow`, thirteen times. It is logged by the signing window when documents **arrive**, not by the batch, and it is why D-511 could match twelve additions to twelve audit entries at all. The rest of D58 stands, now at 311 documents instead of three instances in one day.
 
 **D58's own last clause — "which of two NetSeT modules asked for a PIN" — did not apply this night and could not have.** Three modules were enumerated at 01:08:03 (`aetpkss1.dll`, and NetSeT's under `TrustEdgeID` and `MUP RS\Celik`), but the card signed through CNG, so **none of them asked**: Windows' `CredentialUIBroker.exe` did, once. The question D58 poses is still unanswered and still unanswerable from the log; it simply was not this night's question.
+
+## D-519 — Four decisions of the owner's, recorded before any work: 0.9.3 ships tonight; **no Pošta contract, ever**, so row 1.1 closes by decision and not by measurement; the timestamp authority becomes a conscious choice in Settings; and **signing without a timestamp is allowed, and it is B-B**
+
+**Date:** 2026-12-22. **Phase:** F12, the worklist (session 38). Nothing
+here was measured and nothing here is mine. These are the owner's four,
+written at the head of the session on the owner's instruction, so that
+everything below them in this session has a dated thing to rest on.
+
+### D43 — v0.9.3 ships tonight (DECISION 1)
+
+The release decided in D-454 and built in D-455/D-456 is to be published
+**tonight**. What remains is the owner's hands: the tag and the push.
+This session prepares everything up to that point and **tags nothing and
+pushes nothing**. The commands, the key, the page's contents and the
+preconditions are established in D-520.
+
+### Row 1.1 — closed by decision, not by measurement (DECISION 2)
+
+**There will be no Pošta Srbije timestamp contract, now or later.** The
+owner will not be buying one. Row 1.1 claims a Pošta card reaches B-LT
+through the bundled Trusted List with no LDAP; D-484 established that it
+cannot be read with the test authority at all, because that authority's
+chain the list does not carry, and D-512 confirmed it over 311 real
+documents. A row that can only be read with a contract that will not
+exist **cannot be closed by measurement**, and is therefore closed the
+only other way it can be: **by decision, recorded as such, and never
+counted as measured.**
+
+**What the program is, after this:** it *supports* a qualified timestamp
+authority and *ships configured with none*. Whether any given signature
+carries a qualified timestamp depends on the authority the person
+configures. **SPEC and the guide must say exactly that**, and every
+sentence in SPEC, the F-documents and the guide that implies otherwise is
+to be found and listed for the owner **and not rewritten yet** — that
+list is D-521.
+
+### The authority becomes a conscious choice in Settings (DECISION 3)
+
+Not a bare URL field. A short list, each item carrying **one sentence
+about what the recipient will see when they open the document**:
+
+1. a qualified authority (Pošta Srbije), requiring a contract;
+2. one or two free authorities;
+3. no timestamp;
+4. other, with a URL field.
+
+**What decides how the list is written, and is established before it is
+designed:** whether FreeTSA.org's root is in the Windows certificate
+store and in Adobe's AATL. The owner's reading is that it is in neither,
+which would mean a FreeTSA timestamp shows in Adobe exactly as Pošta's
+test one did on 2026-10-22 and buys nothing — and that **the list must be
+written by what the recipient sees, not by who runs the service.** Any
+free authority's terms of use are to be read before it is proposed as an
+item: several widely trusted endpoints serve only their own code-signing
+customers. That finding is D-522, reported before the list is built.
+
+### Signing without a timestamp is allowed, and it is B-B (DECISION 4)
+
+This changes C26, which until now refused to offer a lesser signature at
+all.
+
+- **"Bez vremenskog žiga" chosen in Settings:** sign at **B-B**, **no
+  question asked**, and the report **says B-B plainly and not in the
+  positive colour.**
+- **An authority chosen but unreachable:** the existing question appears,
+  now with **three** buttons — *Podesi izdavaoca vremenskog žiga*,
+  *Potpiši bez vremenskog žiga*, *Otkaži*. **Row 1.5 measured it with
+  two** (D-506); that reading stands as a reading of the old behaviour
+  and the row is not re-opened by it.
+- **B-LT explicitly requested and not reachable:** **unchanged.** It
+  still refuses and saves nothing. **C26 stands** for that case.
+
+**D57 is part of this decision.** The screen is titled with the one
+option it withholds and explains the B-B signature it will not make; once
+the middle button exists, **it no longer withholds it**, and the heading
+and the paragraph become true of the screen they sit on.
