@@ -50482,3 +50482,171 @@ modules enumerated, and at 23:07:09
 `tray: the main window returned an error code=1`. **The tray itself
 (PID 15428) is still up and `/v2/health` still answers 200.** Nothing
 here was done by me.
+
+## D-522 — DECISION 2's list: every sentence that implies the program ships with a qualified timestamp, or that one is anything but the person's own choice. **It is short, and it is almost all in SPEC §12.7**
+
+**Date:** 2026-12-22. **Phase:** F12, session 38, DECISION 2 (D-519).
+**Nothing below is rewritten** — the owner asked for the list, not the
+edit. SPEC, every F-document and both guides were read for it.
+
+### SPEC — one section, and it contradicts the section above it
+
+**§12.7 *Timestamp authorities*, in full, is the problem:**
+
+> "Configurable, several supported. **All are Serbian qualified
+> providers.**"
+>
+> | Provider | Notes |
+> | Office for IT and eGovernment | … **Suggested default.** |
+> | Pošta Srbije | **Contract-based, prepaid or postpaid.** |
+> | PKS | |
+> | Inception | |
+> | Telekom Srbija | Registered from March 2026. |
+
+Four things are wrong with it at once:
+
+1. **"several supported" is false in the way that matters.** The program
+   supports **any** RFC 3161 endpoint; it supports no particular
+   authority, and none of these five is in the code. A table of five
+   named providers under the word "supported" reads as a capability
+   list.
+2. **"Suggested default" is a preset, and the owner removed presets**
+   (D-434: *"a preset is a hard-coded service with a friendly name"*; an
+   empty field with a hint instead). §12.7 still suggests one.
+3. **It contradicts §12.6, eleven lines above it**, which already says
+   the right thing: *"**No authority is built in** (D-433, D-434): the
+   field is empty out of the box."* Two sections of one document
+   disagree about the central fact.
+4. **"Contract-based, prepaid or postpaid"** reads as a route the
+   program is on its way down. After D-519 it is a route **nobody will
+   take** — and the row is the only place in SPEC that names a contract
+   at all.
+
+**§12.7's second half is not the problem and should survive:** the test
+endpoints, `certReq: true`, nonce optional, **SHA-1 forbidden**, and
+*"use the client-certificate endpoint, do not only test the easy one"*
+are all true and all still wanted.
+
+### SPEC — what is already right, and is the model for the rewrite
+
+**§12.6 needs no change on this point.** *"No authority is built in…
+the field is empty out of the box"*, and B-T *"Produced when the
+timestamp authority the person entered in Settings answered."* That is
+exactly the owner's sentence: the program **supports** a qualified
+authority and **ships with none**.
+
+**And §12.6's last paragraph is the sentence row 1.1 is now closed
+against** — *"Whether a Serbian signature reaches B-LT is not
+answered"* — which after D-519 is no longer "not answered" but **"not
+answerable here, by decision"**. That is the one edit §12.6 needs.
+
+### The guide — already plain, and already says what the decision requires
+
+Both guides say it in the person's own terms, and **neither needs
+changing for DECISION 2**:
+
+- `Uputstvo.html`: *"Izdavalac vremenskog žiga — **bez njega potpis
+  ostaje na nivou B-B. Za neke izdavaoce je potreban ugovor i klijentski
+  sertifikat.**"*
+- `Guide.html`: *"Timestamp authority — **without one, signatures stay
+  at B-B. Some authorities need a contract and a client certificate.**"*
+- And the level list: *"B-B — samo potpis, bez vremenskog žiga. **Važeći
+  je**… u Podešavanjima nije podešen izdavalac vremenskog žiga, ili nije
+  odgovorio."*
+
+### The F-documents — nothing
+
+F0 through F14 and FTEST were scanned for a qualified-timestamp or
+contract claim. **F3 carries only `--tsa <url>` / "default from config",
+which is true.** No F-document implies the program ships with an
+authority. **Nothing to list.**
+
+### One sentence in the guide that is a different fault, found while looking
+
+`Uputstvo.html`, §9, on Adobe reporting an unknown identity:
+
+> *"Državni portal eUprava i kvalifikovani validacioni servisi u Srbiji
+> **ga prihvataju**."* — "The state portal eUprava and qualified
+> validation services in Serbia **accept it**."
+
+**Nobody has ever run them.** SPEC §16.7 requires exactly those
+validators before any release and there is no record of one — see D-523.
+This sentence tells a person, in the document they are pointed at from
+the Start menu, that two services nobody has asked have accepted their
+signature. **It is not a timestamp sentence and it is not DECISION 2's,
+but it is the same kind of thing and the owner should see it in the same
+list.**
+
+## D-523 — E10: the whole SPEC read against the program. **Seventeen false or unsupported sentences**, and the three the project is already paying for sit in §6, not in §11 or §12
+
+**Date:** 2026-12-22. **Phase:** F12, session 38, E10. **Predictions:**
+P17a–P17g, committed in `4a1b606` before a line of SPEC was read beyond
+its headings. **P17a, P17b, P17d, P17e held; P17c failed.** 1,263 lines,
+21 sections, read end to end for the first time.
+
+**A sentence is called false only where the thing it names was read.**
+What I could not check is listed as unchecked, not as true.
+
+### The seventeen
+
+| # | where | the sentence, and what is wrong with it |
+|---|---|---|
+| 1 | **§6.5** | *"**Measurement on real hardware established:** after the user enters the PIN once, the card keeps the PIN cached in its own state… A second process on the same machine can therefore sign without being asked for a PIN."* **Refuted for CNG (D-493): while the agent held the PIN, a process that is not the agent could not sign.** The PKCS#11 half has never been measured. The paragraph calls itself the most important in the document and is still unamended. |
+| 2 | **§6.5.1** | Rests its entire permission to hold a PIN in memory on #1: *"only because of what §6.5 above already establishes: the card caches the PIN in its own state regardless of which process is talking to it."* **A load-bearing clause standing on a refuted measurement.** |
+| 3 | **§8.3** | Holds #1 up as the *model* of a good comment: ``// The card caches the PIN independently of our process, so a second session would not re-prompt — see SPEC §6.5``. **The coding conventions teach the refuted sentence.** |
+| 4 | **§6.8** | *"The agent makes **exactly four kinds** of outbound network request… Any other outbound connection is a bug."* **There are six.** The four, plus **AIA caIssuers certificate fetches** (`internal/pades/cms/chain.go:34`, `HTTPAIAFetcher`) and **the cloud channel** (`internal/cloud/client.go:86` fetch, `:128` post). |
+| 5 | **§18.1** | *"**No network traffic** other than TSA, OCSP/CRL, TSL and the update check."* The same two, but this is a **hard prohibition** — §18's preamble: *"Violating any of these is a defect regardless of what else the code does."* **The AIA fetch ran 311 times in the owner's own log on one night** (D-514). |
+| 6 | **§18.8** | *"**No SHA-1** produced anywhere."* **Seven non-test call sites produce it** — `pkcs11/thumbprint.go`, `softtoken`, `windowscng/thumbprint.go`, `dss/dss.go`, `dss/gather.go`, `trust/classify` — each carrying a `//nolint:gosec` comment arguing the prohibition means something narrower than it says. **The code has to explain away the specification seven times.** Every one of those comments is right and §18.8's wording is wrong. |
+| 7 | **§12.7** | *"Configurable, several supported. All are Serbian qualified providers"*, a table of five, and a *"Suggested default"*. **D-522 in full.** Contradicts §12.6 eleven lines above. |
+| 8 | **§12.8** | *"Then a clear choice presented to the user: **save without a timestamp (B-B, visibly marked) or cancel**."* **Row 1.5 measured two buttons and no such choice** (D-506), because C26/D-469 decided to withhold it and **§12.8 was never amended**. The document has been right and the program wrong since D-469 — and **DECISION 4 brings the program back to §12.8** rather than changing it. |
+| 9 | **§12.9** | *"Measured on real hardware: the first signature takes about **4.9 seconds**… Five seconds of an unmoving progress bar reads as a hang."* The figure is the card's, and the requirement it sizes is the person's wait: **the first document of a batch costs 24.7 s** over 311 real documents (D-516), **five times the number the UI rule was written around.** |
+| 10 | **§16.3** | *"`testdata/pdfs/` contains **three real signed PDFs**, one from each issuer. Required tests… **This is the single most important test in the project; if it fails, nothing else matters.**"* **They are gitignored** — `.gitignore:34`, `/testdata/pdfs/local/*`. They exist on this machine (`mup.pdf`, `posta.pdf`, `halcom.pdf`, two signed MUP documents) and **nowhere else, CI included**, where four `real_test.go` files **skip**. The most important test in the project does not run in CI and the section does not say so. |
+| 11 | **§16.7** | *"**Before any release**, output is checked in all four of: Adobe Acrobat Reader, the PKS qualified validation service, the Inception validation service, and the eUprava validator."* **No release has ever had this done**, and **0.9.3 is being tagged tonight without it** (D-520). It is the only release gate in SPEC that names a person's hands, and it has never been a gate. |
+| 12 | **§5** | The repository layout omits **7 of 21 `internal/` packages**: `chooser`, `cloud`, `errs`, `logcheck`, `pinname`, `pinscreen`, `placement`. **`internal/cloud` is the whole F14 channel.** |
+| 13 | **§10.3 / §10.2** | *"**Every interactive element reachable by keyboard.**"* / *"All small, **all keyboard-navigable**."* **The page never receives the keyboard on Windows** (D-504): Esc reaches none of the eight pages that register a listener for it, and Tab is unmeasured. This is D55, and §10.3 makes it a specification violation rather than only a defect. |
+| 14 | **§1** | *"On Windows it has **no runtime dependencies at all**."* **§1.1, in the same section, says the opposite** — *"no declared dependency beyond the WebView2 Evergreen Runtime"* — and §15's installer refuses without it. §1.1 even refers to *"§1's original sentence"* without the sentence having been changed. |
+| 15 | **§3** | Glossary: *"**PKCS#11** — Cross-platform C API for cryptographic tokens. **Used on macOS and Linux.**"* **D-507 reached a real PKCS#11 login on Windows**, through `preferPKCS11`, with a NetSeT module raising our own dialog. |
+| 16 | **§6.5.2** | Six clauses in the present tense as requirements, under which its own amendment reads: *"**At this amendment none of the three mechanisms is built** (open-items E9)."* The section states as rules what the section says is unbuilt. |
+| 17 | **the guide** | `Uputstvo.html` §9: *"Državni portal eUprava i kvalifikovani validacioni servisi u Srbiji **ga prihvataju**."* Unverified, and #11 is why — those validators have never been run. **This is the only one of the seventeen that a person reads.** |
+
+### What was checked and found TRUE, which is the other half of an audit
+
+Recorded so the list is a reading and not a complaint:
+
+- **§7's error model.** 42 codes exist in code; §7 lists 21 and permits additions *"document every addition"*. **All 21 additions are documented in PROTOCOL.md. Nothing is undocumented.**
+- **§12.9's ETA rule** — *"computed from the measured first signature, not from a constant"*. **Kept:** `etaFor` uses `durations[0]` and the median of the rest (`internal/jobs/run.go:358`).
+- **§15.2's update path.** Checks daily, verifies, **asks** (`runUpdateWindow`), never installs itself; and the install exists (`updateinstall_windows.go`, `msiexec /i … /qb`).
+- **§16.4.** The independent verifier **runs in CI** (`ci.yml:499`).
+- **§16.5.** **Six fuzz targets** across `pades`, `pdf`, `render`, `tsa`, `verify`.
+- **§18.5** (hex colours) — `scripts/checkcss`, **wired into CI** (`ci.yml:217`). **§18.9** (`pades` never imports `api`) — `scripts/checkdeps`, `ci.yml:211`. **§18.12** (soft token out of release builds) — `//go:build softtoken`, and `go list -deps ./cmd/liro-bridge` names it **zero** times.
+- **§6.7's "when a chain cannot be continued"** — all six rules **are built**: `internal/audit/discontinuity.go`, multi-chain verification, the discontinuity recorded inside the hashed entry.
+- **§16.7's one documented expectation** — *"Adobe will report 'identity unknown' for MUP-signed documents, because MUP's CA is not in Adobe's AATL trust list"* — **measured true today** (D-521: no `.rs` host anywhere in this machine's `addressbook.acrodata`).
+
+### P17, scored
+
+| | outcome |
+|---|---|
+| **P17a** — 8 to 20 false sentences | **held.** Seventeen. |
+| **P17b** — three kinds, and the kinds matter more than the count | **held.** (i) claims of measurement that never happened: #1, #11, #17. (ii) the code contradicts the document: #4, #5, #6, #10, #13. (iii) true once, overtaken, never revised: #7, #8, #9, #12, #14, #15, #16. |
+| **P17c** — §11 and §12 carry the most | **FAILED.** **§11 carries nothing I could fault** — its OIDs, key usages, DN traps and revocation endpoints all survived. §12 carries three. **The weight is in §6 (four), §16 (two) and §18 (two)** — the sections about this program's own conduct, not about Serbian PKI. The ground truth has held and the self-description has not. |
+| **P17d** — §6.5 is not alone in its own section | **held**, and worse than predicted: the refuted claim is quoted in **three** places (#1, #2, #3), one of them the coding conventions. |
+| **P17e** — at least one §18 prohibition enforced by nothing | **held.** **§18.1 has no guard and is violated.** §18.5, §18.9 and §18.12 do have one, which is why §18.1's absence is a gap rather than a pattern. |
+| **P17f** — the timestamp sentences are in §12.6 and §1 | **half failed.** §12.6 is **already right**; §1 carries nothing about timestamps. **They are all in §12.7**, which P17f did not name. |
+| **P17g** — the range itself, named least certain | **held.** Seventeen is inside 8–20, and I still think the range was a guess rather than an estimate. |
+
+### Does this change what block 3's fixes should be? **No — and one thing for the owner that is not mine**
+
+Each of the six was checked against the findings. **None changes.** But
+one contradiction the owner has to settle, because it is a rule and not
+a defect:
+
+**§12.6 requires the AIA fetch and §18.1 forbids it.** §12.6's B-LT
+paragraph says an issuer *"is found among the certificates at hand, then
+in the Trusted List's CA certificates, **then at the certificate's AIA
+address over HTTP**"*. §18.1 says no network traffic other than four
+kinds, and AIA is not one of them. **D60's fix makes the program better
+at a fetch one section requires and another forbids.** The fix is still
+right — the fetch happens 311 times a night either way and the warning
+it produces is false — but the fifth and sixth kinds of traffic need to
+be written into §6.8 and §18.1, or taken out of §12.6. **That is the
+owner's, and the fix below does not wait on it.**
