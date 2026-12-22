@@ -34,7 +34,7 @@ const selfPackage = "internal/keysource/pkcs11/worker"
 //     cross-boundary error representation, and is a dependency-free leaf
 //     (D-024's own reasoning for letting internal/trust import it).
 //   - internal/childproc sets one process creation flag and holds nothing
-//     else, ever (D53, D-527). It is on the parent side of this package —
+//     else, ever (D53, D-524). It is on the parent side of this package —
 //     parent.go spawns the worker — and it exists as its own leaf
 //     precisely because this rule refused internal/platform, which is
 //     where the function first lived. A package that can only ask the

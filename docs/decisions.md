@@ -50650,3 +50650,303 @@ right — the fetch happens 311 times a night either way and the warning
 it produces is false — but the fifth and sixth kinds of traffic need to
 be written into §6.8 and §18.1, or taken out of §12.6. **That is the
 owner's, and the fix below does not wait on it.**
+
+## D-524 — Block 3: the six fixes that needed no decision, each with a guard seen red first and then broken on purpose. **P18 scored: three of its seven predictions failed**, and one of the six turned out to be worse than the item said
+
+**Date:** 2026-12-22/23. **Phase:** F12, session 38. **Predictions:**
+P18a–P18g, committed in `a05ad64` before a line of code changed.
+Every guard was run on the unfixed code and its output read, not its
+exit status; four were then **deliberately broken** after going green,
+because three checks in two days had passed for the wrong reason
+(D-510). No `//nolint` was added anywhere, and one was removed from
+nothing — `golangci-lint --max-same-issues=0` is clean on every package
+touched.
+
+### D60 — the AIA reader accepts PEM as well as DER (`08a2e2b`)
+
+**P18a held**, and the guard's first version did not. `fetchIssuerViaAIA`
+is driven with **MUP's own served bytes**: the real intermediate, which
+carries the real AIA URL, and the real PEM root served at it. Red on the
+old code with the line from the owner's log, byte for byte —
+`AIA caIssuers did not return a parseable certificate url=http://ca.mup.gov.rs/MUPRootCA4.crt error="x509: malformed certificate"`,
+the sentence that was written 311 times on 2026-11-16.
+
+**The first guard was red for the wrong reason and its own control said
+so:** `testdata/certs/mup_signing.der` carries **no AIA extension at
+all**, and it is synthetic, which the owner's rule forbids as input. It
+was rewritten to use only real, public CA certificates with no person's
+data in them.
+
+`parseAIACertificate` takes DER, then a PEM `CERTIFICATE` block, and
+nothing else, so F3 §11.8's Halcom defect stays refused; controls cover
+a PEM block of the wrong type and a `CERTIFICATE` block whose body is
+not one. The warning now distinguishes "not a certificate" from "a
+certificate in an encoding we did not accept".
+
+**Two things measured on the way, neither of them asked for:**
+`ca.mup.gov.rs` **302-redirects to `crl.mup.gov.rs`**, which the agent's
+client follows and which D-514 did not record; and `MUPRootCA4.crt` is
+**self-signed** while `MUPGradjaniCA4.crt` is issued by it, which is
+D-038's open question answered from MUP's own bytes. `CompleteChain`'s
+comment now carries that answer instead of the question.
+
+### D52 — a CRL the cap will reject is not downloaded (`f56934e`)
+
+**P18c's named uncertainty held: MUP's CRL server does declare a
+length.** Measured by HEAD against `crl.mup.gov.rs` —
+**`Content-Length: 29522014`, `Accept-Ranges: bytes`** — so the size is
+in the GET's own response headers before any body arrives. A HEAD
+request was rejected as the mechanism: it doubles the requests for every
+endpoint, healthy ones included.
+
+Two guards, both red first, over **a real CRL** (FreeTSA's own published
+root CRL, committed) served at MUP's measured declared length:
+
+- bytes **transferred** was the assertion, not the outcome, because the
+  old code already reported `TooLarge` correctly — after paying 29.5 MB
+  for it. Red at **29,522,014 bytes written**.
+- the second document of the batch was red at **request 2**.
+- a control requires a CRL inside the cap to still be downloaded whole,
+  without which both would pass on a program that had stopped fetching
+  CRLs at all.
+
+Green after, and **in 0.00 s where they took 0.54 s and 1.05 s**, which
+is the 29.5 MB not crossing the loopback.
+
+**`memory.go`'s standing objection to remembering an over-cap endpoint
+was right and is answered rather than overruled.** It refused to
+remember, so that `TooLarge` and `SkippedBytes` always came from a real
+fetch. `rememberOversize` keeps the **declared size** with the refusal,
+so a later document's report is as specific as the first's and the
+number still comes from the server. `remember()` stays for endpoints
+that said nothing at all, because the report distinguishes the two.
+
+### D56 — no destination for a document that was never written (`17a8ffc`)
+
+**P18d held.** Red on four cases across both doors, reproducing the
+owner's screen exactly: a protocol batch refused `LEVEL_NOT_REACHED`
+showed *"vraćeno aplikaciji koja je tražila"* under *"0 potpisano"*.
+
+**It caught one I had not listed:** `canOpenOutput` was **true** for a
+failed local batch with an output folder, so the report offered to
+*open* a folder nothing had been written into.
+
+The row is **withheld**, label included, rather than reworded: a
+sentence saying nothing was saved repeats what the heading already says,
+and SPEC §10.2's rule that a step which asks nothing is not a step
+applies to a row too. Four control cases cover batches that did sign.
+
+### D58 — the log says what a batch did (`17a8ffc`)
+
+**P18b was wrong about the hard part, and the guard's control found
+something worse than D58 says.** I predicted the begin/end pair would be
+awkward because a batch has two doors. It is not: `runBatch` is the one
+function both converge on, so the pair is written once.
+
+**What the control found:** a batch that signs two documents
+successfully logged **zero bytes**. Not "little" — nothing. D58 as
+written understates it, and so does D-518: the night's 1345 lines came
+from the window and from the PEM and DSS warnings, and **not one of them
+came from a batch.**
+
+Now: `batch: begin` carries the count, the door, the application, the
+level and whether it was chosen, the thumbprint, the backend and the
+module; `batch: end` carries the outcome, signed, failed, skipped, the
+achieved level, the refusal codes, the abort code, the PIN policy and
+the timings; and a third line names the audit chain, which 1345 lines
+never mentioned.
+
+**D58's last clause was answerable all along.** "Which of two NetSeT
+modules asked for a PIN" (D-507) — `consentDecision.origin` has carried
+the backend and the module path the whole time, between the one place
+that decides and the one place that records, and nothing wrote it to the
+log. `origin.auditModule()` is reused, so a path the person configured
+keeps only what the audit entry is allowed to keep.
+
+**The timestamp question** now says it was asked, with the reason, the
+authority and whether signing without one was offered, and says which of
+the three answers came back.
+
+**Two things caught by tools rather than by me.** `go vet` refused a
+`PINPolicy`-to-`string` conversion that would have logged a stray rune
+rather than `per-batch`. And a URL field is somewhere a credential can
+be typed, so `safeAuthority` strips userinfo before any of it reaches a
+log, with a test that the password cannot come out however the output is
+spelled.
+
+**Proved honest:** removing `failureCodes` from the end line turns the
+refusal guard red at the right assertion, quoting the real line.
+
+### D53 — no console window for a child of our own binary (`34cc65c`)
+
+**P18f failed both ways.** I predicted more than six call sites and at
+least one already carrying the flag. The source guard found **three**
+places that start our own binary — the PKCS#11 probe child, the worker
+child, and **the Linux chooser helper, which I had not counted** — and
+**none** of them set anything. The six windows are three modules × two
+children.
+
+The guard walks `internal/` and `cmd/` and fails on an `exec.Command`
+whose target is our own executable in a function that never calls
+`HideConsole`. It **refuses to pass if it found no such call site at
+all**, and it was proved honest by removing one call, which turned it
+red at the right line — and by rejecting a bare reference that is not a
+call. A second test proves the call *does* something, since a source
+guard over a function that set no flag would be green for exactly the
+wrong reason.
+
+**The first version of this fix was wrong and a guard of this project's
+own refused it.** `HideChildConsole` went into `internal/platform`, and
+the PKCS#11 worker's dependency rule rejected it: that package's closure
+must not reach `internal/platform`, which can touch the secret store,
+the smart-card service and the shell menu — *"every way this process
+could learn what a document is, show a screen, or record an approval"*.
+**The rule was right.** `HideConsole` now lives in `internal/childproc`,
+a leaf of `os/exec` and `x/sys/windows` and nothing else ever, and that
+leaf is on the worker's allow-list **with its reason written beside the
+entry**, which is what that test asks for instead of a quiet addition.
+
+`CREATE_NO_WINDOW` and not `DETACHED_PROCESS`: the child keeps a console
+it can write to, which `probe.go`'s note about a module writing during
+`DllMain` depends on, and loses only the window.
+
+**Checked and not assumed:** the `GOOS=linux` build of
+`cmd/liro-bridge` fails **identically before and after** — this
+machine's cgo/GTK limit, not something introduced here.
+
+### D55 — the page is given the keyboard (`baa3e44`), and it stops at the owner's screen
+
+**P18e held, including its own limit.** D-504 diagnosed the cause, and
+the fix follows it rather than the symptom: `wndProc` had no
+`WM_ACTIVATE`, `WM_SETFOCUS` or `WM_KEYDOWN` case, `showAndFocusWindow`
+called `SetFocus` on the host, a click inside the page focused the host
+too, and **nothing in `internal/ui` had ever called
+`ICoreWebView2Controller::MoveFocus`** — so every key died in
+`DefWindowProc` and the Escape listener that **eight** pages register,
+and F5 §5.6 promises on all eight, was never once reached by a person.
+
+Both messages, because D-504 pressed Escape after both routes. On
+`WM_ACTIVATE` only when activating, since moving focus in while losing
+activation takes it from whatever is gaining it. `DefWindowProc` still
+runs. A failure **warns** rather than being swallowed: a window whose
+page has no keyboard still works with the mouse and the X, which is
+exactly the state nobody could see from a log for three months.
+
+MoveFocus is **slot 12**, counted from the IDL and cross-checked against
+the two slots this file has already confirmed against a real WebView2
+(`Close`=24, `get_CoreWebView2`=25), with the full enumeration written
+into the comment. Moving it to 13 turns the guard red.
+
+**What the three guards cannot do, and it is why this is not finished:**
+they prove the program asks for focus and calls the right slot. **They
+cannot prove a key arrives.** That needs a real WebView2, a real window
+and a person's finger — which is what D-504 was, and what a green suite
+failed to predict before it. **The acceptance of D55 is the owner
+pressing Escape, and nothing here has appeared on any screen.**
+
+### P18, scored
+
+| | outcome |
+|---|---|
+| **P18a** — two lines plus a better warning; the parse is the only thing wrong | **held**, and the rest of the path was indeed fine |
+| **P18b** — the largest by line count, and the begin/end pair will be awkward because of two doors | **failed on the awkwardness**: `runBatch` is the single convergence point. And the control found the real state is *zero bytes*, not "little" |
+| **P18c** — least certain: whether MUP's server sends `Content-Length` | **held**: it does, 29522014, with `Accept-Ranges` |
+| **P18d** — one branch, one caller, one test; the risk is the two doors | **held**, and it found an extra defect in the same row |
+| **P18e** — cannot be finished without the owner's screen | **held** |
+| **P18f** — more than six call sites, at least one already carrying the flag | **failed both ways**: three sites, none carrying it |
+| **P18g** — at least one guard green for the wrong reason, found by breaking it | **held, twice over**: D60's first guard was red for the wrong reason (its own control said so), and the whole D53 fix was refused by a dependency rule after its guard had gone green |
+
+### What block 3 does **not** change
+
+**E10's finding stands and changes none of these** (D-523). The one
+thing for the owner is still the owner's: **SPEC §12.6 requires the AIA
+fetch that §18.1 forbids as a hard prohibition.** D60 makes the program
+better at that fetch, which is right either way — the fetch happens 311
+times a night and the warning it produced was false — but §6.8 and §18.1
+need the fifth and sixth kinds of traffic written in, or §12.6 needs the
+AIA line taken out.
+
+## D-525 — **A36 is not finished on the main line.** The owner's own name, and a 13-digit identifier in the shape of a JMBG, are still in 18 files of the working tree — and D-509's guard was built so it could never see them
+
+**Date:** 2026-12-23. **Phase:** F12, session 38. **Found while writing
+D60's guard, not looked for.** Nothing has been changed: this is the
+owner's own personal data and the decision whether it is real is the
+owner's, not mine. **It is reported and left exactly where it is.**
+
+### What was found, and how
+
+D60's first guard reached for `testdata/certs/mup_signing.der` as an
+input. Reading it to check it carried an AIA extension showed its
+subject:
+
+```
+CN=ВЕЉКО СТАНОЈЕВИЋ 011445479 Sign, GN=Вељко, SN=Станојевић,
+serialNumber=PNORS-0114454790123, serialNumber=CA:RS-011445479
+```
+
+**`0114454790123` is thirteen digits** and is the shape SPEC §3 gives a
+JMBG. `011445479` appears twice more, in the common name and as
+`CA:RS-011445479`.
+
+### Where it is
+
+- **18 files in the working tree** carry the name or the identifier:
+  `cmd/liro-bridge/stamp_visible_windows_test.go`,
+  `ui_payloads_windows_test.go`, `window_layout_windows_test.go`;
+  `internal/api/certificates_test.go`, `testhelpers_test.go`;
+  `internal/audit/store_test.go`; `internal/cli/render_test.go`;
+  `internal/pades/appearance/font_metrics_test.go`, `font_test.go`,
+  **`stamp.go`** (not a test); `internal/pades/real_test.go`,
+  `signer_identity_test.go`, `stamp_test.go`;
+  `internal/trust/classify/classify_test.go`;
+  **`scripts/gencerts/main.go`**; `scripts/gensubsetfont/charset.go`,
+  `ttfbuild.go`.
+- **Five of them carry the identifier**, not only the name.
+- **`scripts/gencerts/main.go:273–277` is the source**: it builds the
+  fixture with that common name, `nationalID: "0114454790123"` and
+  `issuerAssignedRef: "011445479"`.
+- **`testdata/certs/mup_signing.der` is the committed output** of that
+  generator, with the subject above inside it.
+
+### Why neither guard caught it
+
+- **D-509's guard (`scripts/guards/subjects_test.go`) skips `_test.go`
+  files** — `:59` and `:116` — and only walks `scripts/`. Thirteen of
+  the eighteen are tests, and the ones under `scripts/` are not printing
+  a subject, they are *defining* one.
+- **`internal/logcheck` (D-482) is driven through signing paths**, not
+  over the source tree, so a value written into a fixture is never read
+  by it.
+
+Neither guard is wrong. **Each was built for a different thing, and
+between them they leave the source of the fixtures unwatched.**
+
+### What A36 did do, so the gap is exact
+
+`44035f1` replaced real values across **16 files** on the main line with
+made-up ones, each marked — `// made up (A36)`, `Petar Božić 000000000`,
+`00112233445566778899AABBCCDDEEFF00112233`, `1111222233334444` — and
+`05b91e8` did the same for five files on `release/0.9.3`. **The
+generator's own table was not among them**, and nothing marked.
+
+`testdata/certs/README.md` says the certificates are "**synthetic**, not
+extracted from a real card" and that the names are "fabricated". **That
+may be exactly right.** But the name is the account owner's, the
+identifier is JMBG-shaped, and A36 exists precisely because this class of
+value was found in the tree before.
+
+### What is not established, and is the owner's
+
+**Whether `0114454790123` and `011445479` are the owner's real
+identifiers.** I cannot tell and will not guess, and it is the only
+question that decides whether this is a redaction A36 missed or a
+fabricated value that merely looks like one. **If it is the former,
+`git log` and every published artefact built from this tree carry it
+too**, which is a larger question than the working tree.
+
+*Close:* the owner says which it is. If it is real, the pattern A36 set
+is already there to follow — a made-up value marked `// made up (A36)` —
+and the generator is the one place that has to change for the fixture to
+follow; and a guard that reads the *definitions* of a subject rather
+than the printing of one would be what neither existing guard is.
+*Needs:* the owner's answer first.
