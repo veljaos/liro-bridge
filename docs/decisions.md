@@ -50004,7 +50004,7 @@ carries a qualified timestamp depends on the authority the person
 configures. **SPEC and the guide must say exactly that**, and every
 sentence in SPEC, the F-documents and the guide that implies otherwise is
 to be found and listed for the owner **and not rewritten yet** — that
-list is D-521.
+list is D-522.
 
 ### The authority becomes a conscious choice in Settings (DECISION 3)
 
@@ -50024,7 +50024,7 @@ test one did on 2026-10-22 and buys nothing — and that **the list must be
 written by what the recipient sees, not by who runs the service.** Any
 free authority's terms of use are to be read before it is proposed as an
 item: several widely trusted endpoints serve only their own code-signing
-customers. That finding is D-522, reported before the list is built.
+customers. That finding is D-521, reported before the list is built.
 
 ### Signing without a timestamp is allowed, and it is B-B (DECISION 4)
 
@@ -50046,3 +50046,410 @@ all.
 option it withholds and explains the B-B signature it will not make; once
 the middle button exists, **it no longer withholds it**, and the heading
 and the paragraph become true of the screen they sit on.
+
+## D-520 — The 0.9.3 release, established and not tagged: **the workflow that will run is v0.9.2's, byte for byte**, not master's — two jobs, five assets, no Linux packages, no prerelease branch, and `releases/latest` moves to 0.9.3 the moment it publishes
+
+**Date:** 2026-12-22. **Phase:** F12, session 38, DECISION 1 (D-519).
+**Predictions:** P16a–P16e, `docs/s38-predictions.md`, committed in
+`5e024ac` before any of this was read. **Three of the five failed, and
+the one named least certain is among them.** Nothing was tagged and
+nothing was pushed; the commands are at the end of this entry and are the
+owner's to type.
+
+### Which commit, and what is on it
+
+- **`release/0.9.3` is at `05b91e8`**, and `origin/release/0.9.3` is at
+  the same commit. Checked out additionally in `C:\Users\Veljko\s32-rel093`.
+- `05b91e8` is a **descendant of `v0.9.2`** (`cc24984`) by four commits,
+  and the whole diff against `v0.9.2` is **11 files, +231 −27** —
+  exactly D-454's scope: the callback fix (`internal/ui/win32_windows.go`
+  and its test), `internal/config/crashoutput.go` and its test, the call
+  in `main.go`, the notes line, and A36's redaction of five files.
+- **`v0.9.1` and `v0.9.2` are annotated tags** with the message
+  `Liro Bridge 0.9.N` (`v0.9.0` is a bare commit tag). **`v0.9.3` should
+  be annotated with `Liro Bridge 0.9.3`** to match the two before it.
+- **No `v0.9.3` exists**, locally or on the remote, and there is **no
+  draft release**.
+
+### P16a — held. The release is tag-triggered, and nothing is built by hand
+
+`.github/workflows/release.yml` runs `on: push: tags: v*`. There is no
+hand-built artefact anywhere in the path and no step that wants this
+machine.
+
+### P16c — **failed, and this is the finding of the block.** The workflow is v0.9.2's
+
+A tag runs the workflow **in the tag's own tree**, and `release/0.9.3`
+branched from `v0.9.2`. Its `release.yml` is **248 lines**; master's is
+**169 lines longer**. Compared directly:
+
+- `git diff v0.9.2 release/0.9.3 -- .github/workflows/release.yml` is
+  **empty**. The workflow that will run for `v0.9.3` is **byte-identical
+  to the one that published v0.9.2 on 2026-09-16.**
+- `git diff v0.9.9-rc1 release/0.9.3` on the same file is **161 lines
+  removed**. It is *not* the rc's workflow.
+
+**What follows, and none of it is master's behaviour:**
+
+| | on `release/0.9.3` | on master |
+|---|---|---|
+| jobs | **2** — `build`, `release` | 4 — plus `build-linux`, `sign-linux` |
+| Linux packages | **none built, none published** | `.deb`, `.rpm`, `SHA256SUMS` |
+| the Linux package key | **never reached** | `sign-linux`, `package-signing` |
+| prerelease | **no branch at all** — `gh release create` runs unconditionally | `case … *-*) pre=1` |
+| assets | **5** | 9 |
+
+The five assets: `liro-bridge-0.9.3-x64.msi` (per-user),
+`liro-bridge-0.9.3-x64-per-machine.msi`, `liro-bridge-0.9.3-x64.exe`,
+`release.json`, `release.json.sig` — `dist/release/*`, which is what
+`build.ps1` writes and `signrelease` adds to.
+
+**`releases/latest` is `v0.9.2` today** (read from the API; `v0.9.9-rc1`
+is a prerelease and is not latest). **`v0.9.3` has no pre-release part,
+so it publishes as a full release and becomes `latest` at once**, which
+is what the update channel reads — and it is what the owner intends, but
+it is the point of no return and it is written down here rather than
+discovered.
+
+### P16b — **failed as written.** There are three key slots, not one, and the one that signs is the release manifest key
+
+| secret | where it lives | used for 0.9.3? |
+|---|---|---|
+| `LIRO_RELEASE_SIGNING_KEY` | environment **`release`** | **yes** — signs `release.json` |
+| `LIRO_PACKAGE_SIGNING_KEY` + passphrase | environment **`package-signing`** | **no** — that job does not exist on this branch |
+| `LIRO_AUTHENTICODE_PFX_BASE64` + password | **nowhere** | **no, because it does not exist** |
+
+- **The repository has zero repository-level secrets**
+  (`actions/secrets` → `total_count: 0`), and the `build` job has no
+  environment. So `secrets.LIRO_AUTHENTICODE_PFX_BASE64` resolves to the
+  empty string and `sign-authenticode.ps1` is a documented no-op
+  (SPEC §15.1). **The `.exe` and both MSIs publish unsigned**, as the rc
+  did (D-439 R1) — and the release notes on this branch already say so to
+  the person who downloads them.
+- **The signing key is `LIRO_RELEASE_SIGNING_KEY`, Ed25519**, and the
+  public half the agent embeds is unchanged: `internal/update/trustedkeys.go`
+  is **identical** between `release/0.9.3` and HEAD —
+  `releaseKeyPrimary = Zvv9hK4M+KUBnyyLEKeE8IOYMn+jIULhViFNrWXjnv8=`.
+  `scripts/signrelease` and `scripts/verifyrelease` are identical too.
+  **That key has already signed a release end to end on this same
+  workflow shape** (D-441, the rc), which is the strongest evidence the
+  `release` job will not fail.
+- **Both environments admit the tag.** `package-signing` and `release`
+  each carry one deployment branch policy: **`v*`, type `tag`** —
+  D-441's fix, read back today.
+
+### P16d — held, with one correction to my own wording
+
+The notes come from **`docs/release-notes-template.md` in the tag's
+tree**, and that file on `release/0.9.3` carries session 33's line
+(`0df5719`): *"Liro Bridge u sistemskoj traci mogao je da prestane da radi
+posle otprilike pola sata dok je glavni prozor otvoren. Ovo izdanje to
+ispravlja."* **Still the right line.**
+
+**My correction:** I predicted "the `.exe` line still says v0.9.2". It
+carries no version. What is left as v0.9.2 had it is the **row's
+wording** — `` `.exe` | Sam program, bez instalacije. `` — and D41's
+correction to it (the MSI is the install; the `.exe` is for people who
+know why they want it, D-452) is deferred to **E8**, deliberately.
+
+**And one thing that is right by construction and was worth checking:**
+the template on `release/0.9.3` has **no `.deb`, `.rpm` or `SHA256SUMS`
+rows**, which master's has. The notes and the workflow on that branch
+agree: a page with no Linux packages and a table that does not mention
+them.
+
+### P16e — **failed. This was the least certain of the release half, and it was wrong**
+
+I predicted `05b91e8` had no completed green run. It has one:
+**run `40097561909`, CI, `release/0.9.3`, created 2026-10-24 13:18:23,
+conclusion success.** Read by job rather than by the run's conclusion, as
+the owner requires: **`ci` (23 steps), `windows` (15), `packaging` (11),
+`sdk-typescript` (11), all four `success`.**
+
+**But reading what ran rather than the status says something the status
+does not:** master's `ci.yml` defines **eight** jobs; `release/0.9.3`'s
+defines **four**. `linux-gui`, `linux-packages`, `linux-install` and
+`macos` **did not run, and do not exist on that branch**. The run is
+green over everything the branch has, and that is less than master is
+green over. Nothing in the change is Linux or macOS, so this is stated
+rather than treated as a blocker.
+
+### What must be true before the tag is pushed
+
+1. **`release/0.9.3` is at `05b91e8` and pushed.** True now; worth one
+   command, because the tag is made from it.
+2. **Nothing uncommitted in `C:\Users\Veljko\s32-rel093`** that was meant
+   to be in the release. The tag takes the commit, not the worktree.
+3. **The tag must be annotated** `Liro Bridge 0.9.3`, to match v0.9.1 and
+   v0.9.2.
+4. **`releases/latest` moves to 0.9.3 as soon as the `release` job
+   finishes.** There is no draft step and no prerelease branch. It cannot
+   be staged; deleting the tag afterwards does not unpublish the page.
+5. **The `release` environment must still carry its `v*` tag policy.**
+   Read today: it does.
+6. **Nothing else is needed from this machine.** No card, no window, no
+   key on disk.
+
+### And one precondition for the **watch**, which corrects the handover
+
+`docs/handover-session-36.md` §4.3 says the watch "needs the rc
+uninstalled first". **The rc is already gone.** What is installed is the
+**dev MSI of `67695f6`** — HKLM `Liro Bridge`, DisplayVersion `0.0.0`,
+`InstallDate` 20261022, binary `FileVersion dev`,
+`vcs.revision=67695f68af01…`. D-483's P1i left exactly that for the
+owner, and it was done.
+
+**What that costs, measured today:** the installed agent is version
+`dev`, and `dev` is not a semantic version — deliberately, so that a
+developer is never offered an "update" over their own build
+(`internal/update/version.go`, `ErrNotAVersion`). Read out of the log at
+**21:24:01 today**: `update: nothing newer, current=dev, latest=0.9.2`,
+with `update-state.json` holding `lastSeenVersion 0.9.2`. **So publishing
+0.9.3 will not offer it to this machine.** The watch needs the MSI
+downloaded from the page and installed by hand.
+
+### The commands, in order — the owner's to type, not mine
+
+Nothing below is run by me. Each is one line and says what it does.
+
+```
+# 1. The tag is made from this commit; confirm it is the one.
+git -C C:\Users\Veljko\Desktop\liro-bridge rev-parse release/0.9.3
+#    expect: 05b91e89a9be6f137988e5dfc7c7ff67ba458619
+
+# 2. And that the remote agrees, so the tag names a commit GitHub has.
+git -C C:\Users\Veljko\Desktop\liro-bridge rev-parse origin/release/0.9.3
+#    expect: the same hash
+
+# 3. Make the annotated tag, on that commit explicitly, matching v0.9.2.
+git -C C:\Users\Veljko\Desktop\liro-bridge tag -a v0.9.3 05b91e8 -m "Liro Bridge 0.9.3"
+
+# 4. Read it back before it leaves the machine: type, commit, message.
+git -C C:\Users\Veljko\Desktop\liro-bridge show --no-patch --format="%H" v0.9.3^{commit}
+git -C C:\Users\Veljko\Desktop\liro-bridge tag -l --format="%(objecttype) %(contents:subject)" v0.9.3
+#    expect: 05b91e89…  and  "tag Liro Bridge 0.9.3"
+
+# 5. THE POINT OF NO RETURN. Pushing the tag starts the Release workflow,
+#    which publishes the page and makes 0.9.3 the latest release.
+git -C C:\Users\Veljko\Desktop\liro-bridge push origin v0.9.3
+
+# 6. Watch the run it started.
+gh run list --workflow=Release --limit 3
+gh run watch        # pick the Release run it lists
+
+# 7. When it is green, read the page back rather than trusting the run.
+gh release view v0.9.3
+gh api repos/veljaos/liro-bridge/releases/latest --jq .tag_name
+#    expect: five assets, and latest = v0.9.3
+```
+
+**If step 5 has run and the workflow fails**, the tag exists and the page
+may not. `gh release delete v0.9.3` and
+`git push origin :refs/tags/v0.9.3` undo it, and anyone who fetched in
+between has the old tag; nothing in the field has been offered anything
+until the `release` job's `publish` step runs, because that step is what
+creates the page.
+
+## D-521 — FreeTSA, established on this machine and from its own policy: **the owner's reading holds** — not in the Windows store, not in Adobe's list, and a FreeTSA timestamp reads to a recipient exactly as Pošta's test one did. **And the finding that changes DECISION 3: Pošta Srbije is not in Adobe's list either**
+
+**Date:** 2026-12-22. **Phase:** F12, session 38, DECISION 3 (D-519).
+**Predictions:** P16f–P16j, committed in `5e024ac` before anything was
+fetched. **P16f, P16g, P16h and P16j held; P16i — the one I named least
+certain of the whole block — failed, and failed usefully.** No card, no
+window, nothing written to `config.json`.
+
+### P16f — held. Not in the Windows certificate store, by three instruments
+
+1. **The local stores.** `LocalMachine` and `CurrentUser`, `Root`, `CA`,
+   `AuthRoot`, `ThirdParty`: **no certificate whose subject or issuer
+   matches `freetsa` or `Free TSA`.** Control, so the scan is known to
+   have read something: 66 / 28 / 48 and 66 / 38 / 48 certificates in
+   those stores.
+2. **Microsoft's root programme, not just this machine.** Windows fetches
+   roots on demand, so the local store is not the question.
+   `certutil -generateSSTFromWU` pulled the whole list: **545 roots.**
+   `freetsa` / `Free TSA`: **none.**
+   - **The first reading of that file measured nothing and said so.**
+     `Get-ChildItem` on the `.sst` returned **one** object and the
+     control — `DigiCert Global Root CA`, which must be there — came back
+     **empty**. The instrument was wrong, not the answer. Read again
+     through `X509Certificate2Collection.Import`: 545 roots, and the
+     control found. Only the second reading is evidence.
+3. **The live chain, which is the recipient's own test.** A real RFC 3161
+   request (`openssl ts -query` over `testdata/pdfs/blank.pdf`, sha512,
+   `-cert`) to `https://freetsa.org/tsr` — **HTTP 200, Granted, 4,684
+   bytes.** Its signing certificate, pulled out of the token, through
+   Windows' own chain builder:
+   **`CERT_TRUST_IS_UNTRUSTED_ROOT (0x20)`.**
+   - **Control:** the same `certutil -verify` on a root this machine does
+     trust gives `dwErrorStatus=0` and "completed successfully". The
+     instrument can tell the two apart.
+
+The chain is two certificates, both `O=Free TSA`, the root self-signed as
+`CN=www.freetsa.org, OU=Root CA, emailAddress=busilezas@gmail.com, C=DE` —
+**a root whose subject carries a Gmail address.**
+
+**The files are authentic**, which matters before any of the above counts:
+`cacert.pem` and `tsa.crt` fetched from `freetsa.org/files/` hash to
+`2151b611…e044438` and `8bfb0305…a13467`, **exactly the SHA-256 values the
+site publishes.**
+
+### P16g — held, and by better evidence than I predicted. **FreeTSA says it itself**
+
+I predicted "almost certainly no audit" and meant to read Adobe's roster
+for it. **Adobe's roster could not be read**, and that is recorded rather
+than worked around: `helpx.adobe.com`'s member page answers **403 Access
+Denied** to an automated client, and `adobe.com/go/aatl` returns 523,773
+bytes in which **DigiCert, GlobalSign and Entrust each appear zero
+times** — the roster is rendered by script, so that fetch measures
+nothing and is not used as evidence. **An attempt to fetch it behind a
+browser's user-agent string was refused by this session's own rules, and
+was not retried by another route.**
+
+Two instruments answered instead, and both are better:
+
+1. **FreeTSA's own usage policy** (`freetsa.org/freetsa.html`, *Service
+   Information, Usage Policy and Dedicated Instances*, **last updated 16
+   December 2026**), §7, in its own words:
+   > **"FreeTSA is an independent, non-qualified service. It is not
+   > subject to any third-party audit or formal conformity assessment."**
+
+   AATL admission requires an audit. A service that states it has none
+   cannot be on it, and this is the service's own statement rather than an
+   inference about it.
+2. **The owner's own Acrobat, on this machine.** Adobe Acrobat (64-bit)
+   23.003.20201 is installed, and its trusted-identity store —
+   `%APPDATA%\Adobe\Acrobat\DC\Security\addressbook.acrodata`,
+   **4,017,651 bytes, last written 2026-11-01** — is the list that
+   actually decides what a recipient sees. Searched by needle only, never
+   dumped (D-509's rule):
+
+   | needle | hits |
+   |---|---|
+   | `freetsa` | **0** |
+   | `Free TSA` | **0** |
+   | DigiCert | 113 |
+   | GlobalSign | 156 |
+   | Actalis | 209 |
+   | Entrust | 97 |
+   | Sectigo | 48 |
+   | IdenTrust | 48 |
+   | Certum | 19 |
+   | `AATL` | 270 |
+   | `EUTL` | 1889 |
+   | `TEST 2018` | **0** |
+
+   **Nine controls present in force, FreeTSA absent.** And `TEST 2018` at
+   zero confirms D-486 from the other side: the authority that stamped all
+   311 documents is in no list this Acrobat holds.
+
+### P16h — held. It buys nothing the recipient can see
+
+Not in the Windows store, not in Adobe's list: a FreeTSA timestamp
+presents to a recipient **exactly as Pošta's test one did on 2026-10-22**
+(D-486: the token intact, the anchor unknown to both tools). For the
+person who opens the document it is **a timestamp with no usable proof of
+time, which is what B-B is** — D-512's whole substance, reached by a
+second road.
+
+**One more parallel, unlooked for.** FreeTSA's token carries policy OID
+**`1.2.3.4.1`**, and its own policy says these "are OpenSSL default
+values; they do not identify registered policies". Pošta's test unit
+carries `1.3.6.1.4.1.99999.11.800.1.0`, **"an arc no one is assigned"**
+(D-484). **Both authorities stamp under a policy identifier nobody
+assigned** — the same tell, in two services, found independently.
+
+### P16i — **failed, and it is the one I named least certain of the block**
+
+I predicted at least one widely trusted free endpoint restricts use to
+its own code-signing customers, and that the restriction would shape the
+list. **Nothing of the sort was found, and FreeTSA's terms are the
+opposite of restrictive.**
+
+- **FreeTSA, §3 of its policy:** *"Timestamps issued by FreeTSA may be
+  used for commercial purposes. Projects and applications may incorporate
+  FreeTSA timestamps without requiring a separate commercial licence…
+  Attribution is appreciated but not required."* **It permits exactly
+  what DECISION 3 would do with it.**
+- **DigiCert and Sectigo:** no customer-only condition found for
+  `timestamp.digicert.com` or `timestamp.sectigo.com`. **DigiCert's
+  Certificate Terms of Use govern certificates, not access to the
+  timestamp service**, and I could not read a CPS clause either way.
+  **Recorded as not established, not as permitted.**
+- **Both answered an anonymous request from this machine**, which is a
+  measurement and not a permission: DigiCert **HTTP 200, Granted, 6,063
+  bytes**, policy `2.16.840.1.114412.7.1`; Sectigo **HTTP 200, Granted,
+  6,660 bytes**, policy `1.3.6.1.4.1.6449.2.1.1`. **Both are registered
+  arcs** — DigiCert's own and Comodo's — unlike FreeTSA's and Pošta's
+  test.
+- **And both chain, on this machine:** `certutil -verify` on each token's
+  signer completed successfully with **no `UNTRUSTED_ROOT`** (only
+  revocation offline, which is this network). DigiCert's anchors at
+  `DigiCert Trusted Root G4`, Sectigo's at `USERTrust RSA Certification
+  Authority` by way of `Sectigo Public Time Stamping Root R46` — and all
+  three roots are in the 545.
+
+**What the real constraints turn out to be**, from the same policy, and
+they are operational rather than legal:
+
+- **one request per second, per IP address.** The night of 2026-11-16 ran
+  at 4.1 s a document (D-516) and would have been inside it; a faster
+  batch would not be, and nothing in our code paces a TSA.
+- **no SLA, no uptime guarantee, best effort.** Which is the
+  unreachable-authority path of DECISION 4, as the normal case rather
+  than the exception.
+- **not a company, partnership or foundation** — an independent
+  non-profit project, hosted on a Racknerd VPS, notices published only on
+  its own website, no mailing list. **There is no legal person behind the
+  timestamp.**
+- Declared accuracy **±500 ms**, in the signed accuracy field, only since
+  **14 December 2026**; `ordering = false`; root CA `sha512WithRSA`, TSA
+  key **ECDSA P-384**, valid to 2 February 2040; OCSP on port **2560**
+  and a CRL reissued yearly.
+
+### P16j — held in substance. **But the premise moved, and this is what DECISION 3 now has to be written against**
+
+I predicted items 1 and 2 differ in what the recipient sees: a qualified
+authority anchored, a free one unverifiable. **The first half does not
+hold for Adobe.**
+
+**Pošta Srbije is not in this Acrobat's trusted-identity store either.**
+In the same 4 MB file: `Srbije` **0**, `C=RS` **0**, `Serbia` **0**, and
+**no `.rs` host anywhere in it** (the apparent `.rs` matches are
+`rsa.netlock.hu`). The four `ca.posta` hits are all
+**`postarca.posta.si`** — *Slovenia's* Pošta. The 162 `Halcom` hits are
+all **`c=SI`, Halcom d.d., VATSI-43353126**, including its timestamp units
+`Halcom CA TSA 1` and `Halcom CA TSA 2` — **Halcom Slovenia's TSA is in
+Adobe's list; nothing Serbian is.**
+
+**Against which, Windows is the other way round.** In the 545:
+**`CN=Posta CA Root, …, DC=ca, DC=posta, DC=rs`** — self-signed,
+thumbprint `D6BF7994F42BE5FA29DA0BD7587B591F47A44F22`, valid
+**2008-10-20 to 2028-10-20**. **Pošta Srbije's production root is in
+Microsoft's root programme.**
+
+**So the same timestamp is anchored or not depending on who opens the
+document, and the split is not qualified-versus-free:**
+
+| the recipient opens it in | a qualified Pošta timestamp | a FreeTSA timestamp | a DigiCert / Sectigo timestamp |
+|---|---|---|---|
+| **Adobe Acrobat**, as installed | **not anchored** (not in AATL/EUTL, measured) | not anchored | anchored (in AATL, measured) |
+| **Windows**' own trust | **anchored** (measured) | **not anchored** (measured) | anchored (measured) |
+| a validator given **the Serbian Trusted List** | anchored (D-484: the list carries Pošta's QTST services) | not anchored | not anchored |
+
+**The consequence for the list, stated and not designed here:** the one
+sentence per item cannot say "the recipient will see a trusted
+timestamp", because no item is true for every recipient. The honest
+sentence names **where** it is trusted. And the item that is strongest in
+Adobe — the list most Serbian recipients actually open a PDF in — is
+**not** the qualified Serbian one. That is uncomfortable and it is what
+was measured; it is reported before the list is built, which is what
+DECISION 3 asked for.
+
+**What is not established, and would change this:** whether Acrobat, on a
+document whose signer's chain is Serbian, falls back to the Windows store
+(there is a setting for it, off by default for certified documents). That
+is a screen measurement with a real document, not a file read, and it was
+not done today. **D-486 did open a real one and saw the anchor unknown**,
+which is consistent with the reading above but was a *test* authority, so
+it does not settle the production case.
