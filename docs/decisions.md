@@ -50453,3 +50453,32 @@ is a screen measurement with a real document, not a file read, and it was
 not done today. **D-486 did open a real one and saw the anchor unknown**,
 which is consistent with the reading above but was a *test* authority, so
 it does not settle the production case.
+
+### D-520, two things added after the entry was written, both about the watch
+
+**1. The installed dev build already carries the fix**, so the bug cannot
+be reproduced on this machine before 0.9.3 goes on. `39a7ac8` — master's
+D-453 callback fix — **is an ancestor of `67695f6`**, the installed
+binary, as is `dbafdac` (D-454). So the tray running now is not at risk,
+and **watching 0.9.3 here watches the shipped artefact, not the
+regression**: to see the bug first, the machine would have to go back to
+v0.9.2 or the rc, which is a second install and the owner's call whether
+it is worth it.
+
+**2. The upgrade path is clear, unlike the one D-483 §P1i flagged.** The
+installed product is **`0.0.0`** (read from Windows Installer itself, not
+from the registry's display string), and `release/0.9.3`'s
+`liro-bridge.wxs` carries `UpgradeCode F58F38D6-71FA-4820-A02C-D326F1E95AEE`
+with a `MajorUpgrade` whose `DowngradeErrorMessage` is the only guard.
+**0.9.3 is greater than 0.0.0**, so 0.9.3's MSI replaces the dev build
+without the refusal that stopped the dev MSI going over the rc.
+
+**Seen in passing, and recorded because it is live rather than looked
+for:** `bridge.log` carries the owner's own use of the program tonight —
+drop-target registrations and front-window lines from 23:06 to 23:07,
+five `cli: per-certificate presence check failed … Cannot find a smart
+card reader` warnings (**no card in the reader**), the three PKCS#11
+modules enumerated, and at 23:07:09
+`tray: the main window returned an error code=1`. **The tray itself
+(PID 15428) is still up and `/v2/health` still answers 200.** Nothing
+here was done by me.
