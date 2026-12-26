@@ -51500,3 +51500,75 @@ was changed first and was red. SPEC §12.6's last sentence says it.
 **One line in the program's behaviour this changes and nothing else:** B-T
 picked, no authority, no caller. The document is then B-B, and the report
 says so as it does after a failed authority. Not tried with a card.
+
+## D-535 — 0.9.4's update button, built and tried in Windows Sandbox: **an old agent gets the right package or is refused with nothing changed**. And D-528 and D-533 were wrong about what a person sees when the button fails: **the window vanishes**
+
+**Date:** 2026-12-26. **Phase:** F12, session 39. **Predictions:** P23.
+On `release/0.9.4` (from the cleaned 0.9.3 line, one commit) and on this
+branch. **Not tagged.**
+
+### The correction, first
+
+D-528 and D-533 say that with the per-machine package off the page the
+button "says the update was not installed, nothing was changed, and gives
+the releases page". **That was read and not seen, and it is false for every
+version so far.** An installed 0.9.2 in the sandbox offered 0.9.3 after
+49 s, its *Instaliraj sada* was pressed, and eight seconds later there was
+no window, no installer and no downloaded file; the agent was still running
+and 0.9.2 untouched. The message is sent and the window is closed in the
+same moment, because the function returns. So it is safe and silent. The
+person is offered the version again the next day.
+
+### What was built
+
+- **The manifest says who each MSI is for** (`scope`) and lists the per-user
+  one first. `signrelease` and `verifyrelease` refuse a release that does
+  not: one of each, the per-user first.
+- **The agent takes the package for its own installation**, by the mark the
+  per-machine package writes in HKLM and by whether it runs from the
+  person's own profile. A release that does not say gives it none.
+- **The per-user package refuses where the per-machine one is installed**
+  (`LIROPERMACHINE`), in Serbian and English. That is for the agents up to
+  0.9.3 that were installed for everybody: they are now given this package,
+  and it would have been a second copy.
+- **The download has the ten minutes it was meant to have**, not the
+  check's twenty seconds.
+- **The window stays when the update fails**, and closing it is not "not
+  now", so the version is offered again.
+
+Each has a test that was red without it.
+
+### Measured in the sandbox, with the published old packages
+
+Windows 11 (10.0.26100), an administrator with UAC off, `msiexec /i … /qb`
+as the old button runs it.
+
+| | outcome |
+|---|---|
+| **P23a** — the old pickers take the per-user package | **held** for v0.9.1, v0.9.2 and v0.9.3, their code unmodified |
+| **P23b** — per-user 0.9.1, 0.9.2, 0.9.3 to 0.9.4 | **held**: one product, 0.9.4's file, autostart pointing at it |
+| **P23c** — per-machine 0.9.2 given the per-user 0.9.4 | **held**: 1603 and the message, 0.9.2 untouched. **Control:** the published per-user 0.9.3, without the rule, left two copies |
+| **P23d** — per-machine 0.9.2 to per-machine 0.9.4 | **held** |
+| **P23e** — what the button did until today | **held, and D-528's documented half is now measured:** two copies. **D-528 was wrong on the detail:** the autostart entry goes to the new one at once |
+| **P23f** — 0.9.4's own choice from each place | **held**, also with both installed |
+| **P23g** — no agent after the update | **false, and I had not read the package:** it starts the agent itself (`LaunchAgent`) |
+
+The fixed program, told it was 0.9.2 and pointed at the live page: the
+window stays, says *Ažuriranje nije uspelo* and gives the address.
+
+**A thing about the instrument.** The first run is void: Smart App Control
+in the sandbox held every MSI for over 90 s and my script gave up; it is
+turned off in the sandbox since. The second run's per-machine cases are void
+too: the script took the progress window for a message and cancelled it.
+
+### What is not covered
+
+- **A person who already has both copies**, from pressing the button on
+  0.9.1 or 0.9.2 while the per-machine package was on a page: 0.9.4 is
+  refused with the message, and one copy has to be uninstalled by hand.
+- **A per-machine installation of 0.9.1 to 0.9.3 loses its running agent**
+  when it is refused, until it is opened again or the next sign-in: the old
+  agent stops itself as soon as the installer starts. The message says so.
+- **The whole path with a real signature**, from the old button to 0.9.4
+  installed: it needs the release key, so it exists only after the tag.
+- An account that is not an administrator, and UAC.

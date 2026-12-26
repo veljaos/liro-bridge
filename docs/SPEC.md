@@ -1101,6 +1101,8 @@ Because there is no code-signing certificate, "signed package" means our own sig
 
 - The agent embeds a **public key**. Every release is signed with the corresponding private key.
 - The agent checks GitHub Releases **once per day**, verifies the signature of any new release before doing anything with it, and **asks the user** before installing. It never installs by itself.
+- A release publishes two installers, one for one person and one for the whole computer, and the signed manifest says which is which. The agent takes the one that matches its own installation, because Windows Installer does not replace one with the other. **The per-user one is listed first**: agents up to 0.9.3 take the first (D-535). It refuses on a computer where Liro Bridge is installed for everybody.
+- An update that fails says so in a window that stays until the person closes it, with the address of the releases page.
 - The check is disableable in settings.
 - The protocol carries a **minimum supported version** so an SDK can tell the user to update the agent rather than failing obscurely.
 

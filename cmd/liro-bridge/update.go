@@ -76,6 +76,15 @@ func runUpdateWindow(cfg config.Config, owner uintptr, res update.Result) bool {
 		return false
 	}
 
+	return answerUpdate(messages, closed,
+		func() bool { return installRelease(c, win, res) },
+		func() { rememberDismissed(res.Manifest.Version) })
+}
+
+// answerUpdate is what the window does with the person's answers. It
+// reports whether the installer was launched.
+func answerUpdate(messages <-chan ui.Message, closed <-chan struct{}, install func() bool, dismiss func()) bool {
+	failed := false
 	for {
 		select {
 		case <-closed:
@@ -86,11 +95,20 @@ func runUpdateWindow(cfg config.Config, owner uintptr, res update.Result) bool {
 				// "Not now" is an answer, and it is remembered: the
 				// daily check does not raise this version again by
 				// itself. Settings' own check still reports it,
-				// because that is somebody asking.
-				rememberDismissed(res.Manifest.Version)
+				// because that is somebody asking. Closing the page that
+				// says the update failed is not that answer.
+				if !failed {
+					dismiss()
+				}
 				return false
 			case ui.MessageTypeApprove:
-				return installRelease(c, win, res)
+				if install() {
+					return true
+				}
+				// The window stays: it now says what went wrong and
+				// where to get the release by hand. It used to close
+				// here, in the same moment, and nobody could read it.
+				failed = true
 			}
 		}
 	}
