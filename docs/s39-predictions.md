@@ -42,3 +42,18 @@ Written before the code. No card is used and no document is signed.
 
 **What would show each false:** the named tests, red first; for P21b one
 request with a random digest to the live service.
+
+---
+
+## P22 — Escape, pressed by the owner on the build of `d65655d` (2026-12-26)
+
+Written before the build is installed. The owner installs it and presses
+the keys; nothing is opened by me. No card is needed and nothing is signed.
+
+| | predicted |
+|---|---|
+| **P22a** | **Settings**, opened from the tray and **not clicked first**: Escape closes it. The log says `settings: Escape sent cancel`. |
+| **P22b** | **The origin window**, raised by a link to `primer.invalid`, not clicked first: Escape refuses. No box follows, and `cloud-origins.json` is not created. |
+| **P22c** | **The signing window** at the certificate step: Escape goes back to the documents and the window stays; a second Escape closes it. One *denied* entry is added to the audit chain. |
+| **P22d** | **Tab** in Settings moves a visible focus ring. |
+| **P22e** | **Least certain:** the *not clicked first* half of P22b. That window opens over other work, Windows may leave the keyboard with whatever was in front, and then no key of ours can arrive however right the page is (D-504 measured it opening without the foreground). If it fails there and works after one click, D55 is fixed and this is a different question. |
