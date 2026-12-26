@@ -5,8 +5,9 @@
 <link rel="stylesheet" href="/tokens.css" />
 <link rel="stylesheet" href="/intents.css" />
 <link rel="stylesheet" href="/pages/pairing.css" />
+<link rel="stylesheet" href="/pages/ask.css" />
 </head>
-<body class="liro-page">
+<body class="liro-page liro-ask">
 
 <!-- The pairing window (F7 §2.1).
 
@@ -26,13 +27,11 @@
        between them and the code (D-208). The label says what the value
        is, so the value does not have to say it in a sentence.
 
-       The identity block — who is asking, and from where — is the one
-       region of this page that scrolls. Both values in it are supplied
-       by the caller and neither has a length this window controls: a
-       name arrives at up to consent.MaxDisplayLength (120 characters)
-       and an origin at up to api.MaxOriginLength (255). The code, the
-       explanation and the button below it never move. -->
-  <div class="identity liro-scroll-region">
+       Both values are supplied by the caller and neither has a length
+       this window controls: a name arrives at up to
+       consent.MaxDisplayLength (120 characters) and an origin at up to
+       api.MaxOriginLength (255). Neither is ever cut: ask.css. -->
+  <div class="identity">
     <div class="field">
       <p class="field-label" data-i18n="pairing.request_label"></p>
       <p class="field-value" id="app-name"></p>
@@ -96,6 +95,7 @@
 </main>
 
 <script src="/bridge.js"></script>
+<script src="/pages/ask.js"></script>
 <script src="/pages/pairing.js"></script>
 </body>
 </html>

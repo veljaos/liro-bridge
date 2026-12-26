@@ -107,6 +107,7 @@ func (u pairingUI) ShowPairing(prompt api.PairingPrompt) (api.PairingWindow, err
 		}
 		return nil, err
 	}
+	fitWindow(win, pairingWindowWidth, pairingWindowHeight)
 	return w, nil
 }
 
@@ -150,7 +151,9 @@ func (w *pairingWindow) Confirmed() {
 		if !errors.Is(err, ui.ErrWindowClosed) {
 			slog.Warn("pairing: could not show the connected state", "error", err)
 		}
+		return
 	}
+	fitWindow(w.win, pairingWindowWidth, pairingConnectedHeight)
 }
 
 // Close implements api.PairingWindow.

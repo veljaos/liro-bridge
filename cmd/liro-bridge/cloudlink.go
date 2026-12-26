@@ -35,8 +35,8 @@ import (
 // about. The longest origin api accepts (255 characters) needs 354 points
 // in English, 372 in Serbian Latin and 390 in Cyrillic; 406 is the last
 // plus one --liro-space-4, the slack D-202 chose. An ordinary origin
-// needs 244–280, so the window has room to spare for one. Not measured
-// in WebView2: Windows' fonts are not these, and that is on the handover.
+// needs 244–280, so the window has room to spare for one. It is the
+// size to start from: under enlarged text the window grows (fitWindow).
 const (
 	originWindowWidth  = pairingWindowWidth
 	originWindowHeight = 406
@@ -316,6 +316,7 @@ func askOrigin(fallback config.Config, origin string) bool {
 		}
 		return false
 	}
+	fitWindow(win, originWindowWidth, originWindowHeight)
 	select {
 	case v := <-answer:
 		return v

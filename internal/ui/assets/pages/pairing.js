@@ -20,7 +20,7 @@
       // this program (F5 §5.6); here the only button is the refusal, so
       // focusing it costs nothing and keeps the window keyboard-usable
       // from the moment it opens.
-      document.getElementById("deny-btn").focus();
+      window.liroAskShow(document.getElementById("deny-btn"));
       return;
     }
     if (payload.type === "connected") {
@@ -28,7 +28,7 @@
       // window rather than merely hidden behind the screen in front.
       window.liroSetText(document.getElementById("pairing-code"), "");
       show("connected");
-      document.getElementById("close-btn").focus();
+      window.liroAskShow(document.getElementById("close-btn"));
     }
   };
 

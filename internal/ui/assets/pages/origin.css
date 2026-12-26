@@ -1,7 +1,7 @@
 /* The window that asks whether a server may send requests (F14 §2).
-   The pairing window's shape — a quiet label above its value, the one
-   caller-supplied value in the only region that scrolls, the buttons
-   where every window keeps them — with a sentence where the code was. */
+   The pairing window's shape — a quiet label above its value, the
+   caller-supplied value never cut (ask.css), the buttons where every
+   window keeps them — with a sentence where the code was. */
 body {
   padding: var(--liro-space-4);
 }
@@ -41,7 +41,6 @@ main {
 .identity {
   display: flex;
   flex-direction: column;
-  flex: 0 1 auto;
 }
 
 .explain {

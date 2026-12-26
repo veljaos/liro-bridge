@@ -975,13 +975,23 @@ func (w *window) Resize(widthPts, heightPts int) error {
 		_, _, _ = procAdjustWindowRectEx.Call(uintptr(unsafe.Pointer(&r)), style, 0, 0)
 		winW, winH := r.Right-r.Left, r.Bottom-r.Top
 
+		// No larger than the work area either: past it, what a window
+		// has at its bottom is under the taskbar or off the screen, and
+		// those are its buttons.
+		area, haveArea := workAreaFor(w.hwnd)
+		if haveArea {
+			overW, overH := max(0, winW-(area.Right-area.Left)), max(0, winH-(area.Bottom-area.Top))
+			winW, winH = winW-overW, winH-overH
+			clientW, clientH = clientW-overW, clientH-overH
+		}
+
 		x, y := int32(0), int32(0)
 		if cur, ok := windowRect(w.hwnd); ok {
 			cx := cur.Left + (cur.Right-cur.Left)/2
 			cy := cur.Top + (cur.Bottom-cur.Top)/2
 			x, y = cx-winW/2, cy-winH/2
 		}
-		if area, ok := workAreaFor(w.hwnd); ok {
+		if haveArea {
 			x = clampInt32(x, area.Left, area.Right-winW)
 			y = clampInt32(y, area.Top, area.Bottom-winH)
 		}

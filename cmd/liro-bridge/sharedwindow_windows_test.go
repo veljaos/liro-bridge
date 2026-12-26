@@ -261,6 +261,10 @@ func sharedPairingWindow(t *testing.T, c *i18n.Catalogue, prompt api.PairingProm
 	if err := pairingShared.win.PostJSON(buildPairingInit(c, prompt)); err != nil {
 		t.Fatalf("PostJSON(pairing init): %v", err)
 	}
+	// Sized to what it says, as ShowPairing sizes it; the next test starts
+	// from the size it opens at.
+	fitWindow(pairingShared.win, pairingWindowWidth, pairingWindowHeight)
+	t.Cleanup(func() { resizeAndSettle(t, pairingShared.win, pairingWindowWidth, pairingWindowHeight) })
 	return pairingShared.win, pairingShared.messages
 }
 

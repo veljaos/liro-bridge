@@ -1,0 +1,44 @@
+/* The two windows that ask about somebody by name: may this server send
+   requests (origin.html), and is this the application you are connecting
+   (pairing.html). The name is what is being decided, so it is never cut,
+   at any text size (D54): the window grows to hold everything
+   (fitWindow, in Go), and where the screen is too small for that the page
+   scrolls as a whole rather than the name inside a slot of its own.
+
+   The name stays put while what is under it scrolls, and so do the
+   buttons when there is room for both. A name too long to stay put comes
+   first in the page and the buttons after all of it, so nobody reaches
+   them without having passed every character of it. ask.js decides which,
+   because only the page knows how tall the name came out. */
+.liro-ask {
+  height: auto;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.liro-ask main {
+  flex: 1 0 auto;
+}
+
+.liro-ask .identity {
+  flex: 0 0 auto;
+}
+
+.liro-ask .actions {
+  flex-wrap: wrap;
+}
+
+.liro-name-stays .identity,
+.liro-actions-stay .actions {
+  position: sticky;
+  background: var(--liro-color-surface);
+  z-index: 1;
+}
+
+.liro-name-stays .identity {
+  top: 0;
+}
+
+.liro-actions-stay .actions {
+  bottom: 0;
+}

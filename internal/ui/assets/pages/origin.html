@@ -5,8 +5,9 @@
 <link rel="stylesheet" href="/tokens.css" />
 <link rel="stylesheet" href="/intents.css" />
 <link rel="stylesheet" href="/pages/origin.css" />
+<link rel="stylesheet" href="/pages/ask.css" />
 </head>
-<body class="liro-page">
+<body class="liro-page liro-ask">
 
 <!-- The question a server's first link asks (F14 §2, D-461): may this
      server send requests to sign? One field and two buttons.
@@ -17,7 +18,7 @@
      a person who sees a host they did not expect can notice. Nothing is
      fetched from the server before this is answered. -->
 <main>
-  <div class="identity liro-scroll-region">
+  <div class="identity">
     <div class="field">
       <p class="field-label" data-i18n="origin.server_label"></p>
       <p class="field-value" id="origin"></p>
@@ -36,6 +37,7 @@
 </main>
 
 <script src="/bridge.js"></script>
+<script src="/pages/ask.js"></script>
 <script src="/pages/origin.js"></script>
 </body>
 </html>
