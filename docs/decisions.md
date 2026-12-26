@@ -51145,8 +51145,8 @@ answers `published=0.9.3 available=true`.**
   It is not topmost, so it can be behind other windows.
 - **Who is not told:** a person who switched the check off, who has the
   tray not running, who is offline, or who already pressed *Not now* for
-  this version (that version is
-  never raised again, only Settings' own button still shows it). A dev
+  this version (that version is never raised
+  again, only Settings' own button still shows it). A dev
   build is never told (D-520).
 
 ### And the defect: the button installs the per-machine package
@@ -51190,3 +51190,59 @@ file can be put back. **What repairs it for good, old agents included:**
 a next release whose manifest lists the per-user package first, since an
 old agent takes the first; and an agent that picks by its own context.
 Opened as **D63**. Nothing was changed.
+
+## D-529 — SPEC corrected: **§6.8 and §18.1 now name six kinds of network request, with what each sends and when**; §12.7 agrees with §12.6; and the rest of D-523's seventeen, except seven that would change what the program promises, which are listed for the owner
+
+**Date:** 2026-12-26. **Phase:** F12, session 39, block 3. The owner
+decided the direction for §6.8, §18.1 and §12.7. No code changed.
+
+### What was corrected
+
+| D-523 | section | now |
+|---|---|---|
+| #4, #5 | §6.8, §18.1 | **Six kinds**, in a table: to whom, when, and what is sent. §18.1 points at it instead of repeating it. Each row was read from the code that makes the request, not from the documents |
+| #7 | §12.7 | Works with any RFC 3161 authority, ships with none, none is a default. The table of five "supported" providers is gone |
+| #1, #3 | §6.5, §8.3 | What was measured: the **agent's process** signs again without a PIN; a second process through CNG was refused. The PKCS#11 half is said to be unmeasured. The conclusion (the consent screen is the gate) is kept, on the measured ground |
+| #2 | §6.5.1 | The refuted ground is removed; see the list below |
+| #16 | §6.5.2 | Says which clauses are built and which three are not (E9). **It also quoted #1, a fourth place D-523 had not listed**; corrected |
+| #6 | §12.4, §18.8 | No SHA-1 in a signature, digest or imprint; allowed as a name a format defines. **An eighth use D-523 did not count:** the issuer hashes in every OCSP request |
+| #9 | §12.9 | Both measurements, the card's (4.9 s / 0.41 s) and the document's (24.7 s / 4.1 s) |
+| #10 | §16.3 | The three real PDFs are on the owner's machine only, and CI skips the tests that need them |
+| #11 | §16.7 | Says it has not been done for any release so far. **The rule itself is unchanged** |
+| #12 | §5 | The layout as it is, the missing packages added; `trust/revocation`, which does not exist, removed |
+| #14, #15 | §1, §3 | WebView2 on Windows; PKCS#11 on Windows where preferred |
+| #17 | the guide, both languages | No longer says eUprava and the validation services accept the signature. It says we have not checked, and to check there if it matters |
+
+**Read while writing §6.8:** the Trusted List is not refreshed "every 24
+hours". `FileStore.Run`, which does that, has no caller outside a test.
+It is refreshed each time certificates are listed, which is before every
+signature, so nothing goes stale; §6.8 says what happens.
+
+### What was **not** corrected, because it would change a promise — the owner's
+
+1. **§1 and `README.md`: "the document never leaves the machine".** Not
+   true of the cloud channel: the server's document comes from it and the
+   signed one goes back to it. §2 already says so. *Proposed:* "…never
+   leaves the machine except back to the program or server that asked for
+   it to be signed."
+2. **§6.5.1: may the program hold a PIN at all on PKCS#11?** The
+   permission was argued "only because" of the refuted caching claim. Two
+   grounds are left: the consent screen is the gate, and without this the
+   MUP card does not work on macOS and Linux. *Proposed:* keep it, on
+   those two.
+3. **§16.7: a release gate that has never been applied.** Keep it and
+   apply it, limit it to releases that change signing, or drop it.
+   *Proposed:* limit it to releases that change signing or the PDF.
+4. **§6.5.2 / E9: three unbuilt rules for Wayland and Xorg.** Build or
+   withdraw. *Proposed:* build, before v1 on Linux.
+5. **§10.3: every element reachable by keyboard.** The rule is right and
+   the program broke it (D55). Waits on the owner's Escape, block 6.
+6. **§16.3: "the single most important test" does not run in CI.** Making
+   it run needs a multi-signature document with no real person in it.
+7. **§12.8** needs no edit: DECISION 4, built in block 5, makes the
+   program agree with it again.
+
+**And one narrowing to look at, since §18 is a list of prohibitions:**
+§18.8 said "no SHA-1 produced anywhere", which SPEC itself contradicted by
+requiring SHA-1 thumbprints. The new sentence forbids exactly what the
+program has always refused to do.

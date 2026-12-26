@@ -16,7 +16,7 @@ import (
 // downloads on github.com — not api.github.com — so the request needs
 // no token, is not rate-limited per user, and carries no query string.
 //
-// SPEC §6.8 allows exactly four kinds of outbound request and this is
+// SPEC §6.8 names every kind of outbound request there is and this is
 // the fourth. What one of these GETs sends is: the method, the path,
 // the User-Agent below, and Accept. No identifier of the machine, no
 // identifier of the user, and not this agent's version — see

@@ -39,7 +39,7 @@ It does two things:
 1. **It signs documents locally.** The user drags PDFs into its window (or right-clicks a file), picks a certificate, enters the card PIN once, and gets signed PDFs back.
 2. **It lets other programs ask it to sign.** A web application, an ERP, a script — anything running on the same machine — can call a local HTTP API. The agent asks the human for approval, signs, and returns the result.
 
-It is a **single binary**, written in Go. On Windows it has no runtime dependencies at all; on Linux it links against the system's GTK and WebKitGTK, which the package declares and the distribution installs alongside it — see §1.1. It runs as a tray application on the user's own machine. It is open source and free.
+It is a **single binary**, written in Go. On Windows it links against nothing beyond the operating system and needs one thing installed, the Microsoft Edge WebView2 Runtime, which the installer checks for; on Linux it links against the system's GTK and WebKitGTK, which the package declares and the distribution installs alongside it — see §1.1. It runs as a tray application on the user's own machine. It is open source and free.
 
 ### Design centre
 
@@ -51,7 +51,7 @@ If a design choice conflicts with any of those three, the design choice is wrong
 
 ### 1.1 What "no runtime dependencies" means on each platform
 
-**Measured, and this subsection exists because the property §1 states above cannot be kept on Linux.**
+**Measured, and this subsection exists because the property §1 once claimed, "no runtime dependencies at all", cannot be kept on Linux — and was never quite true on Windows either, which needs the WebView2 Runtime (below).**
 
 A `CGO_ENABLED=0` Go binary for `linux/amd64` is statically linked: it names no dynamic loader, carries no `.dynamic` section, and imports no symbol. Measured on this project's own binary, which runs on a real Linux today. That is the property "no runtime dependencies" has always rested on, and it is the same property that forecloses the Linux port: **a process with no dynamic loader mapped into it cannot load a shared library by any means.** Go's `syscall` package offers `LoadLibrary` and `GetProcAddress` on Windows and nothing equivalent anywhere on Linux, because `dlopen` is not a system call.
 
@@ -106,7 +106,7 @@ Serbian PKI vocabulary in English, so that names in code are unambiguous.
 | **PAdES** | PDF Advanced Electronic Signature — the ETSI profile for signatures embedded in PDF. |
 | **CMS / SignedData** | The cryptographic envelope (RFC 5652) that actually holds the signature. |
 | **CNG / KSP** | Windows Cryptography API: Next Generation / Key Storage Provider. The modern Windows crypto interface. |
-| **PKCS#11** | Cross-platform C API for cryptographic tokens. Used on macOS and Linux. |
+| **PKCS#11** | Cross-platform C API for cryptographic tokens. The only route to a card on macOS and Linux. On Windows CNG is the route, and a PKCS#11 module is used where the configuration prefers it (D-507). |
 | **Batch** | One user approval covering N documents, signed with a single PIN entry. |
 | **JMBG** | Serbian national identification number. 13 digits. Personal data — see §6.5. |
 | **PIB / MB** | Company tax number / company registration number. |
@@ -193,30 +193,41 @@ liro-bridge/
 ├── internal/
 │   ├── api/                       # HTTP server, pairing, HMAC, jobs
 │   ├── audit/                     # append-only log with hash chain
+│   ├── childproc/                 # starting a child of this program with no console window
+│   ├── chooser/                   # the Linux file-chooser helper process
 │   ├── cli/                       # command-line interface
+│   ├── cloud/                     # the cloud channel: links, allowed servers, its two requests (F14)
 │   ├── config/                    # configuration + logging setup
 │   ├── consent/                   # approval requests and their lifetime
+│   ├── errs/                      # the error model of §7
 │   ├── i18n/                      # message catalogue, three locales
+│   ├── jobs/                      # batches: running them, their progress and their report
 │   ├── keysource/
 │   │   ├── keysource.go           # the interface (see §5.1)
 │   │   ├── windowscng/            # Windows CNG implementation
-│   │   ├── pkcs11/                # phase 11+
+│   │   ├── pkcs11/                # PKCS#11 modules, and the worker process they run in
 │   │   └── softtoken/             # test-only, build-tagged out of release
+│   ├── logcheck/                  # finds personal data in text written to a log
 │   ├── pades/
 │   │   ├── pdf/                   # parser, incremental update, objects
 │   │   ├── cms/                   # SignedData construction
 │   │   ├── tsa/                   # RFC 3161 client
 │   │   ├── appearance/            # visual stamp
-│   │   └── dss/                   # revocation info embedding (B-LT)
+│   │   ├── dss/                   # OCSP + CRL, and embedding them (B-LT)
+│   │   ├── render/                # page previews
+│   │   └── verify/                # the self-check of what was signed
+│   ├── pinname/                   # which identifiers name a PIN, for the guards
+│   ├── pinscreen/                 # the PIN entry
+│   ├── placement/                 # the arithmetic behind the stamp's position
 │   ├── platform/                  # OS-specific: secrets, readers, autostart
 │   ├── signing/                   # orchestration: sessions, batches
 │   ├── trust/
 │   │   ├── tsl/                   # Trusted List fetch, verify, cache
-│   │   ├── revocation/            # OCSP + CRL
 │   │   └── classify/              # qualified / not qualified
-│   └── ui/
-│       ├── assets/                # HTML, CSS, JS, fonts, logo
-│       └── ...                    # WebView2 host, tray
+│   ├── ui/
+│   │   ├── assets/                # HTML, CSS, JS, fonts, logo
+│   │   └── ...                    # WebView2, WebKitGTK and WKWebView hosts, tray
+│   └── update/                    # the release check and its signature (§15.2)
 ├── sdk/
 │   ├── typescript/                # the only first-class SDK
 │   └── examples/                  # one client per language, protocol only
@@ -336,9 +347,13 @@ This is behind an interface in `internal/platform`. The rest of the code calls `
 
 **This is the most important paragraph in this document, and it is counter-intuitive. Do not optimise it away.**
 
-Measurement on real hardware established: after the user enters the PIN once, **the card keeps the PIN cached in its own state**, independent of which process is talking to it. A second process on the same machine can therefore sign without being asked for a PIN, for as long as the session lives.
+Measured with a MUP card through Windows' CNG: after the user enters the PIN once, **every later signature made by the agent's own process needs no PIN**, across closed sessions, closed windows and separate batches, until the card is taken out or the agent ends (D-491, D-493, D-495). Every program that asks this agent to sign is served by that one process.
 
-This means the PIN is **not** an access control boundary between applications. The only thing that reliably prevents an unauthorised signature is **the human clicking Approve in the agent's own window**.
+This means the PIN is **not** an access control boundary between the applications that call the agent. The only thing that reliably prevents an unauthorised signature is **the human clicking Approve in the agent's own window**.
+
+What the PIN does stop, on the one route measured, is a program going around the agent: a second process using CNG directly was refused without a PIN while the agent held one (D-492, D-493). Whether that is also true of a program that talks to the card through a PKCS#11 module or with raw commands is **not measured**, so nothing here rests on it.
+
+*Amended 2026-12-26 (D-529).* The earlier text said that measurement had established the opposite: that the card caches the PIN in its own state regardless of process, so that a second process can sign without one. No such measurement is on record, and D-493 refuted it for CNG. The conclusion is unchanged and stands on what was measured.
 
 Consequences that must be implemented:
 
@@ -351,9 +366,11 @@ Consequences that must be implemented:
 
 **Measured on a MUP e-ID card through NetSeT's module:** the token does not advertise `CKF_PROTECTED_AUTHENTICATION_PATH`, and `C_Login` with a NULL PIN returns `CKR_PIN_INCORRECT` and consumes one of the card's three attempts. The module raises no dialog of its own. On such a token the PIN is an argument to `C_Login`, and therefore exists in this program's memory.
 
-That is permitted, narrowly, and only because of what §6.5 above already establishes: the card caches the PIN in its own state regardless of which process is talking to it, so the PIN is not an access-control boundary between applications and never was. The gate is the consent screen. A PIN held for the length of one `C_Login`, by a program a human has already approved, does not change who can sign what.
+That is permitted, narrowly. The gate is the consent screen (§6.5). A PIN held for the length of one `C_Login`, by a program a human has already approved, does not change who can sign what.
 
 The alternatives are worse. Refusing modules with no protected path leaves the MUP card unusable on macOS and Linux, where there is no CNG to pick it up; relying on CNG makes the same cards Windows-only. Either would make F12 and F13 pointless for most Serbian users.
+
+*Amended 2026-12-26 (D-529).* The earlier text gave a further ground, that the card itself caches the PIN for every process. It was refuted for CNG and never measured for PKCS#11 (§6.5), so it is removed. Whether the two grounds that remain are enough for the permission is the owner's question, listed in D-529.
 
 Every clause below is a requirement.
 
@@ -397,6 +414,8 @@ This bites only on the PKCS#11 path, and within it only on modules that do not a
 
 On Wayland a client cannot raise its own window; the compositor decides. **This subsection states rules, not measurements.** The readings behind it are in D-337 and D-355, with their limits, and they stay there: a reading written into a specification stops being re-measured, and one of this subsection's earlier readings was overturned within a week of being written.
 
+**What is built, as of D-529:** a new window for every request, the notification and the timeout. **What is not built** (open-items E9): asking GTK for the Wayland backend, the consent window's own sentence on an Xorg session, and recording the display server in the log and the audit entry. Those clauses are requirements the program does not meet yet, not descriptions of it.
+
 What the rules rest on, and nothing more:
 
 - Whether a **new** window takes focus is the compositor's decision. It has been seen to; nothing below depends on it.
@@ -412,7 +431,7 @@ Every clause below is a requirement.
 - **Nothing in the security argument may depend on the window having been seen.** A request nobody answers times out as `CONSENT_TIMEOUT` and nothing is signed. That is the safe failure and it is the one this program already had: D-288 established that the code never assumed the window was in front — only this document's sentence did.
 - **On Wayland the agent never chooses X11.** In a Wayland session its windows are Wayland windows or they do not open: the agent asks GTK for the Wayland backend before GTK starts, so a session whose Wayland socket cannot be reached gets no window rather than one under XWayland, and nothing is signed without a window (§6.5). Under X11 any local client can send synthetic input to any window, so another program could click Approve; this program has refused synthetic input in its own tests since D-094, and a desktop's display server is not a reason to relax that. F12 §4.1.
 - **In an Xorg session any program of this user can operate the consent window, and the agent says so and records it.** A person who chooses an Xorg session at the login screen gets this program's windows as X11 clients, where any program running as the same user can press Approve and, by the protocol's design, read what is typed into this program's windows, the PIN included. The agent does not refuse: a refusal would lock out everyone whose hardware or remote desktop needs Xorg, against an attacker who has other routes on Wayland as well (next clause). Instead the consent window says, in its own text, that on this desktop other programs can press its buttons; the agent logs which display server it got; and every audit entry on Linux records it (§6.7), so a signature made under the weaker arrangement can be told apart afterwards.
-- **The consent screen stops a caller that stays within the protocol, not code running as the same user, on either display server.** A caller that can only send requests cannot answer them, and the clause above about the caller keeps that unconditional. A program running as the same user is another matter, on Wayland too: §6.5.1 clause 3 names what it can reach before or instead of this program — a preloaded library, a changed autostart entry, a GTK module — and with any of them it can end the agent and start one it controls; and §6.5 already says a second process can sign without a PIN while a card session lives. X11 turns "replace the agent" into "send a click": a real difference in effort and in traces left, not a boundary Wayland holds and X11 lacks. Whether such a program can press Approve through the accessibility bus is not measured, on either display server.
+- **The consent screen stops a caller that stays within the protocol, not code running as the same user, on either display server.** A caller that can only send requests cannot answer them, and the clause above about the caller keeps that unconditional. A program running as the same user is another matter, on Wayland too: §6.5.1 clause 3 names what it can reach before or instead of this program — a preloaded library, a changed autostart entry, a GTK module — and with any of them it can end the agent and start one it controls, and the agent's own process signs without a PIN once one has been entered (§6.5). X11 turns "replace the agent" into "send a click": a real difference in effort and in traces left, not a boundary Wayland holds and X11 lacks. Whether such a program can press Approve through the accessibility bus is not measured, on either display server.
 - **Windows is unchanged.** The agent raises its window there, and this subsection permits nothing for it — the way §1.1 permits a linkage only for Linux and §6.5.1 permits a PIN in memory only for a module with no protected path.
 
 *Amended 2026-09-27 (D-369).* The earlier text carried a table of three readings from D-337. The third — a clicked notification raised nothing and carried no token — was contradicted by D-355 §6: a notification with no action raised the window, by a mechanism not yet explained. The sentence beneath it, "no token without a desktop entry", was contradicted by the same readings: a token arrives whenever an action is invoked, with or without the entry. The second row has not been re-measured. The table was removed rather than corrected, because a corrected reading would be as liable to be overturned as the first, and none of the rules depends on any of them. What remains true is that the compositor decides — and the rules were always written so that it could decide either way.
@@ -491,14 +510,22 @@ quietly. That is what append-only logs do.
 
 ### 6.8 Telemetry
 
-**None.** The agent makes exactly four kinds of outbound network request, all of them functional and all of them explicable to the user:
+**None.** The agent makes exactly six kinds of outbound network request, all of them functional and all of them explicable to the user:
 
-1. TSA — obtaining a timestamp
-2. OCSP / CRL — checking whether a certificate is revoked
-3. TSL — refreshing the national Trusted List
-4. Update check — GitHub Releases, once per day, disableable
+| | To | When | What it sends |
+|---|---|---|---|
+| 1. **TSA** | the timestamp authority the person set in Settings; none is set out of the box (§12.7) | once per document signed at B-T or above, up to three attempts | an RFC 3161 request: a SHA-256 digest of the signature value, a nonce, and the user name and password or client certificate the person entered for it. Never the document. |
+| 2. **OCSP / CRL** | the addresses inside the certificates in the signature's chain, the timestamp's and the responders' | when B-LT is attempted, which the default does (§12.6) | OCSP: an `http` POST naming one certificate by its serial number and hashes of its issuer. CRL: a plain GET for the issuer's whole list. |
+| 3. **TSL** | `www.mit.gov.rs`, the Ministry's published list | each time the program lists the person's certificates | a plain GET. |
+| 4. **Update check** | `github.com`, this project's releases | once a day while the tray runs, unless switched off in Settings; when the person presses *Check for updates*; and for the installer itself, on Windows, only after the person presses *Install now* | a plain GET with the fixed `User-Agent: liro-bridge`. No version, no identifier. |
+| 5. **AIA `caIssuers`** | the `http` or `https` address the certificate's issuer wrote inside the certificate, for that issuer's own certificate | while signing, for a certificate whose issuer is neither among those at hand nor in the Trusted List: once per such certificate per document. For a MUP card that is once per document, because its root is not in the list (D-514) | a plain GET of that address: no body, no cookie, no header of this program's. The address is the same for every certificate that issuer signs, so it tells the server which issuer and not which person. One attempt, 10 seconds, at most 1 MB read. The answer is used only if it is a certificate (D-524). |
+| 6. **The cloud channel** (F14) | the server named in a `liro-bridge:` link the person opened, over `https` only, and only after the person has allowed that server by name | twice per link: once to fetch the request, once to return the answer. Never on a timer, never without a link | **Fetch:** a GET of the link's own address with `Accept` and `User-Agent: LiroBridge/<version> liro-cloud/1`. No cookie, no credential. **Answer:** a POST to an address on the same server, up to three attempts, carrying what a loopback caller would be given: the signed documents with the names the server gave them and the level each reached, or the signatures; which ones failed, by code; the counts; and the batch fingerprint. A signed document contains the signer's certificate. If nothing was signed: §7's code, with the reason's details when the request was refused before any window. |
+
+Every one of them also shows the server this machine's network address, as any connection does.
 
 Any other outbound connection is a bug.
+
+*Amended 2026-12-26 (the owner, D-529).* This section said four. The AIA fetch (§12.6) and the cloud channel (F14) were built without being added here.
 
 ---
 
@@ -563,7 +590,7 @@ Go. Module path `github.com/veljaos/liro-bridge`. Latest stable Go.
 
 ### 8.3 Comments
 
-Comments explain **why**, not **what**. `// increment i` is noise. `// The card caches the PIN independently of our process, so a second session would not re-prompt — see SPEC §6.5` is the reason this file exists.
+Comments explain **why**, not **what**. `// increment i` is noise. `// Once a PIN is entered this process can sign again without one, so a second batch would not re-prompt — see SPEC §6.5` is the reason this file exists.
 
 Every non-obvious constant carries the measurement or the standard that produced it:
 
@@ -903,7 +930,7 @@ signerInfo:
 | Signature timestamp imprint | SHA-256 or better |
 | Document timestamp imprint | SHA-256 or better |
 
-**SHA-1 must never be produced anywhere.** The reference documents were signed by the state's own tool, which uses SHA-1 for the document-timestamp imprint. That is a defect to be aware of, not a pattern to copy — Pošta's TSA rejects SHA-1 outright.
+**SHA-1 must never be produced as any of these, nor as the digest inside a signature.** Where a format defines SHA-1 as a *name* for something, it is used as that name and nothing rests on its strength: the certificate thumbprint Windows and the audit log identify a certificate by, the `/VRI` key of ISO 32000-2, and the issuer hashes of an OCSP request. The reference documents were signed by the state's own tool, which uses SHA-1 for the document-timestamp imprint. That is a defect to be aware of, not a pattern to copy — Pošta's TSA rejects SHA-1 outright.
 
 ### 12.5 Timestamp tokens use BER, not DER
 
@@ -932,19 +959,11 @@ Output that we generate is DER.
 
 **A revoked certificate.** If the evidence says the signer's certificate or one of its issuers is revoked, **nothing is saved** and the document fails with `CERT_REVOKED`. If it says the timestamp authority or a responder is revoked, the document is kept at B-T and B-LT is not claimed.
 
-**Whether a Serbian signature reaches B-LT is not answered.** MUP's OCSP responder has refused every request measured and its CRL is over the 5 MB cap (D-076); Pošta's issuer is in the Trusted List, so its chain completes, but no Pošta B-LT signature has been made since that was read (D-281, session 33). The state's own signing tool stops at B-T with a document timestamp and no `/DSS`.
+**Whether a Serbian signature reaches B-LT is not answered, and by the owner's decision will not be answered here (D-519):** it needs a qualified timestamp, and there will be no contract for one. MUP's OCSP responder has refused every request measured and its CRL is over the 5 MB cap (D-076); Pošta's issuer is in the Trusted List, so its chain completes, but no Pošta B-LT signature has been made since that was read (D-281, session 33). The state's own signing tool stops at B-T with a document timestamp and no `/DSS`.
 
 ### 12.7 Timestamp authorities
 
-Configurable, several supported. All are Serbian qualified providers.
-
-| Provider | Notes |
-|---|---|
-| Office for IT and eGovernment | Policy `1.3.6.1.4.1.55016.1.1.0`. Used by the state portal itself. Suggested default. |
-| Pošta Srbije | Contract-based, prepaid or postpaid. |
-| PKS | |
-| Inception | |
-| Telekom Srbija | Registered from March 2026. |
+**The program works with any RFC 3161 authority and ships configured with none** (§12.6, D-434, D-519). Whether a signature carries a qualified timestamp depends on the authority the person configures, and on nothing this program does. No authority is a default and none is preset.
 
 **Development and CI use Pošta's public test TSA:**
 
@@ -953,7 +972,7 @@ https://test-tsa.ca.posta.rs/timestamp1     user Test.Korisnik / password 123456
 https://test-tsa.ca.posta.rs/timestamp2     client certificate (PFX), password 1234
 ```
 
-RFC 3161 version 1, `certReq: true`, nonce optional, **SHA-1 forbidden**. The second endpoint exercises client-certificate authentication, which is what production TSAs require — use it, do not only test the easy one.
+The credentials are the ones Pošta publishes for testing. RFC 3161 version 1, `certReq: true`, nonce optional, **SHA-1 forbidden**. The second endpoint exercises client-certificate authentication, which is what production TSAs require — use it, do not only test the easy one.
 
 ### 12.8 TSA failure must never block
 
@@ -963,11 +982,14 @@ Three attempts with backoff. Then a clear choice presented to the user: save wit
 
 ### 12.9 Timing and progress
 
-Measured on real hardware: the first signature takes about **4.9 seconds**; every subsequent signature in the same session takes about **0.41 seconds**, with variation under 2 ms across 90 operations. The first-signature cost is card initialisation, and there is no way to avoid it.
+Two different measurements, and the person's wait is the second:
+
+- **The card alone:** the first signature takes about **4.9 seconds**; every later one in the same session about **0.41 seconds**, with variation under 2 ms across 90 operations. The first-signature cost is card initialisation, and there is no way to avoid it.
+- **A whole document, 311 real ones on a MUP card with a timestamp (D-516):** the first of a batch took about **24.7 seconds**, every later one about **4.1**. The difference is the network: the timestamp, and revocation evidence that is asked for and not obtained.
 
 Requirements:
 
-- A distinct UI state, **"Preparing card…"**, covers the first signature. Five seconds of an unmoving progress bar reads as a hang.
+- A distinct UI state, **"Preparing card…"**, covers the first signature. Five seconds of an unmoving progress bar reads as a hang, and the first document takes several times that.
 - **The ETA is computed from the measured first signature, not from a constant.** Pošta is migrating to RSA-4096, which will be slower; hard-coded constants will become wrong.
 - The agent must support **both PIN policies**: one PIN per batch, and one PIN per signature (`ALWAYS_AUTHENTICATE`). Detect at the first signature of a batch and adjust the ETA and the message. Only MUP is confirmed as one-PIN-per-batch; other issuers are untested.
 
@@ -1085,7 +1107,7 @@ Sign with a fixed test key and a fixed timestamp, compare the output **byte for 
 
 ### 16.3 Real-document fixtures
 
-`testdata/pdfs/` contains three real signed PDFs, one from each issuer. Required tests:
+Three real signed PDFs, one from each issuer, live in `testdata/pdfs/local/`. **They carry real people's data and are never committed**, so they exist on the owner's machine and nowhere else: in CI, and in anyone else's checkout, the tests below skip. A green CI run says nothing about them. Required tests, run on the owner's machine:
 
 - Parse all three; extract certificates, signatures and timestamps correctly.
 - **Sign an already-signed document** and confirm that both the old and the new signature verify afterwards. Incremental update must not disturb the earlier revision. This is the single most important test in the project; if it fails, nothing else matters.
@@ -1116,6 +1138,8 @@ Two hard requirements:
 ### 16.7 Manual acceptance
 
 Before any release, output is checked in all four of: Adobe Acrobat Reader, the PKS qualified validation service, the Inception validation service, and the eUprava validator.
+
+**This has not been done for any release up to and including 0.9.3** (D-523). 0.9.3 was released without it knowingly, by the owner's decision, because it changes no signing code (D-527).
 
 Documented expectation: **Adobe will report "identity unknown" for MUP-signed documents**, because MUP's CA is not in Adobe's AATL trust list. This is not a defect and cannot be fixed in code. It is documented for users.
 
@@ -1176,14 +1200,14 @@ prompt as a side effect, which is unacceptable for a liveness check.
 
 Violating any of these is a defect regardless of what else the code does.
 
-1. **No network traffic** other than TSA, OCSP/CRL, TSL and the update check.
+1. **No network traffic** other than the six kinds §6.8 names: TSA, OCSP/CRL, TSL, the update check, the AIA `caIssuers` fetch and the cloud channel — each only to the address, at the moment and with the contents §6.8 gives.
 2. **No signature without human approval.** No flag, no configuration, no header bypasses the consent screen.
 3. **No JMBG, email address, personal name, file name or document content in the audit log or in any log file.**
 4. **No `digitalSignature`-only key usage filter.** Use `contentCommitment`.
 5. **No hex colour literals** in agent CSS. Tokens only.
 6. **No bare `sr` locale.** Always `sr-Latn` or `sr-Cyrl`.
 7. **No human-readable error messages crossing the API.** Codes only.
-8. **No SHA-1** produced anywhere.
+8. **No SHA-1** in a signature, a document digest, a message digest or a timestamp imprint. As an identifier a format defines, §12.4 says where it is allowed.
 9. **`internal/pades` never imports `internal/api`.**
 10. **No silent overwrite** of a user's original file.
 11. **No silent downgrade** of signature level.
