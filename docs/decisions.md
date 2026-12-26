@@ -51110,3 +51110,83 @@ two months after the last release run.
    on this machine (307 of the last 400 commits say `unknown`); v0.9.2's
    tagger is `Unusual312`. The command now passes the name for that one
    tag and changes no configuration.
+
+## D-528 — 0.9.3 is published and verified. **Installed 0.9.1 and 0.9.2 do tell the person, and then install the wrong package:** "Install now" takes the first `msi` in the signed manifest, and that is the per-machine one
+
+**Date:** 2026-12-26. **Phase:** F12, session 39, block 1. The owner
+tagged and pushed. **Predictions:** P20, all six held.
+
+### The release, read from the public page
+
+| | outcome |
+|---|---|
+| **P20a** — two jobs, both green, no Linux job | **held**: run 51944906673 on `05b91e8`, `build` and `release`, every step `success` |
+| **P20b** — exactly five assets | **held**, the five names predicted |
+| **P20c** — latest, not a draft, not a prerelease | **held** |
+| **P20d** — the public bytes verify | **held**: downloaded without a token; HEAD's `verifyrelease` accepts the signature and all three digests, GitHub's own digests agree, `--version` says `0.9.3 (commit 05b91e8, … go1.26.5)`, `vcs.modified=false`. **Control:** one byte added to the `.msi` in a copy is refused |
+| **P20e** — unsigned by Authenticode | **held**, all three `NotSigned` |
+| **P20f** — least certain: nothing differs after two months | **held** |
+
+**One thing not predicted.** For about two minutes after publication,
+`releases/latest/download/release.json` still answered v0.9.2 to the
+agent's checker while `curl` was already given v0.9.3. Both agree since
+12:07 UTC. An agent that checked in that window looks again a day later.
+
+### The owner's question: does an installed 0.9.1 or 0.9.2 tell the person?
+
+**Yes, by itself.** Read at both tags (`internal/update` and the
+`update*_windows.go` files are identical between them; v0.9.0 has them
+too), then run: **each tag's own unmodified checker against the live page
+answers `published=0.9.3 available=true`.**
+
+- `runTray` starts `watchForUpdates`: 45 s after the tray starts, then
+  once a day (`update.Due`), on by default (`updateCheckEnabled`).
+- It opens a window, not a balloon, with *Install now* and *Not now*.
+  It is not topmost, so it can be behind other windows.
+- **Who is not told:** a person who switched the check off, who has the
+  tray not running, who is offline, or who already pressed *Not now* for
+  this version (that version is
+  never raised again, only Settings' own button still shows it). A dev
+  build is never told (D-520).
+
+### And the defect: the button installs the per-machine package
+
+`installRelease` asks `Manifest.Artefact(KindMSI)`, which returns **the
+first** artefact of kind `msi`. `signrelease` lists the directory in name
+order, and `liro-bridge-0.9.3-x64-per-machine.msi` sorts before
+`liro-bridge-0.9.3-x64.msi` (`-` is 0x2D, `.` is 0x2E). Both carry
+`"kind": "msi"` and nothing tells them apart. **Measured, not only
+read:** both old checkers, asked for the MSI, downloaded
+`liro-bridge-0.9.3-x64-per-machine.msi`, 4,837,376 bytes.
+
+What that does to a person with the ordinary per-user install:
+
+- The package has `ALLUSERS=1` and needs elevation (word count 2; the
+  per-user one has 10). **A person who is not an administrator cannot
+  install it**, which is the person the per-user package exists for.
+- For one who can, Microsoft's *Major Upgrades* page: *"The Windows
+  Installer will not install major upgrades across installation
+  context."* **So 0.9.3 should land in Program Files beside the old copy
+  and not replace it**, and the `Run` entry keeps starting the old one
+  until the new one is opened. **Documented and not measured:** it needs
+  a machine with a per-user 0.9.2, and this one was not used for it.
+- The agent stops itself as soon as the installer starts, whatever the
+  person then answers.
+
+**The same defect is in every release so far and on HEAD.** It has not
+been seen because this machine reports `dev` and is never offered
+anything.
+
+**A second, smaller one, read and not measured:** the download runs on
+the check's own client, whose 20 s timeout covers the whole body, not the
+10 minutes `installRelease` gives it. 4.8 MB in 20 s needs about
+2 Mbit/s; slower than that, the person is told the update did not work.
+
+**What can be done without a new release, and it is the owner's:** take
+`…-x64-per-machine.msi` off the 0.9.3 page. The button then gets a 404
+and says the update was not installed, nothing was changed, and gives the
+releases page's address, where the right `.msi` is the only one. The
+file can be put back. **What repairs it for good, old agents included:**
+a next release whose manifest lists the per-user package first, since an
+old agent takes the first; and an agent that picks by its own context.
+Opened as **D63**. Nothing was changed.
