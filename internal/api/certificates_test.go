@@ -25,7 +25,7 @@ func TestTheListingNamesTheCertificatesSignCanBeAskedFor(t *testing.T) {
 	}
 
 	first, _ := certs[0].(map[string]any)
-	if first["thumbprint"] != "7758D4D4B8973EA619B3225185EDE740B3D1ECCE" {
+	if first["thumbprint"] != "7777777777777777777777777777777777777777" {
 		t.Errorf("thumbprint = %v", first["thumbprint"])
 	}
 	if first["displayName"] != "МИЉАН ТЕСТОЈЕВИЋ" {

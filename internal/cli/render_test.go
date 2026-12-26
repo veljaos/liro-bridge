@@ -21,7 +21,7 @@ func sampleReport() Report {
 			{
 				OnHardware: true,
 				Info: classify.Info{
-					Thumbprint:    "AABBCCDDEEFF00112233445566778899B3D1ECCE",
+					Thumbprint:    "AABBCCDDEEFF0011223344556677889977777777",
 					Subject:       classify.Subject{DisplayName: "МИЉАН ТЕСТОЈЕВИЋ"},
 					IssuerCN:      "MUP Gradjani CA 4",
 					NotBefore:     time.Date(2021, 9, 23, 0, 0, 0, 0, time.UTC),
@@ -64,7 +64,7 @@ func sampleReport() Report {
 func TestRenderTextThumbprintShowsLastEightCharacters(t *testing.T) {
 	var buf bytes.Buffer
 	RenderText(&buf, sampleReport(), i18n.Load("en"), referenceTime, false)
-	if !strings.Contains(buf.String(), "…B3D1ECCE") {
+	if !strings.Contains(buf.String(), "…77777777") {
 		t.Fatalf("output missing the 8-character thumbprint suffix: %s", buf.String())
 	}
 }

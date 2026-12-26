@@ -203,8 +203,8 @@ const serialPrefix = "SN "
 // read aloud down a telephone, and groups of four are the length at
 // which people reliably do all three.
 //
-// It costs width — "SN 20F0 48A7 68F5 6F09 9E" is 25 characters where
-// "SN 20F048A768F56F099E" was 21 — and the stamp's width is fixed at
+// It costs width — "SN 7777 7777 7777 7777 77" is 25 characters where
+// "SN 777777777777777777" was 21 — and the stamp's width is fixed at
 // 190 points (SPEC §13.1), so the grouped line has to be measured, not
 // assumed to fit. TestGroupedSerialFitsTheStampAtNominalSize measures
 // it against the real MUP serial.
@@ -239,7 +239,7 @@ type stampLine struct {
 //
 //	Електронски потписано         the label, in the interface's language
 //	МИЉАН ТЕСТОЈЕВИЋ              the signer, bold, in the certificate's own script
-//	SN 20F0 48A7 68F5 6F09 9E     the certificate serial, in groups of four
+//	SN 7777 7777 7777 7777 77     the certificate serial, in groups of four
 //	04.09.2026. 15:04:33          the signing date and time
 //
 // then the caller's reference line, then the identity document number,

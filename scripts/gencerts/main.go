@@ -317,7 +317,7 @@ func main() {
 		nationalID:        "0000000000000",
 		issuerAssignedRef: "000000",
 		emailInSubject:    "miran.testovanovic@example.rs", // trap 3: Halcom puts it in the DN
-		keyUsage:          x509.KeyUsageContentCommitment, // trap: NOT digitalSignature (SPEC §11.4)
+		keyUsage:          x509.KeyUsageContentCommitment,  // trap: NOT digitalSignature (SPEC §11.4)
 		policies:          []asn1.ObjectIdentifier{oidQCPnQSCD, oidPolicyHalcom},
 		qc: []qcStatement{
 			{StatementID: oidQcCompliance},

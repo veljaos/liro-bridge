@@ -2,9 +2,12 @@ package guards
 
 import (
 	"bytes"
+	"crypto/sha1" //nolint:gosec // see identityOf
+	"crypto/sha256"
 	"crypto/x509"
 	"encoding/asn1"
 	"encoding/hex"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -82,10 +85,10 @@ type treeFile struct {
 	body []byte
 }
 
-var skippedDirs = map[string]bool{".git": true, "node_modules": true, "dist": true, "local": true, ".claude": true}
+var skippedDirs = map[string]bool{".git": true, "node_modules": true, "dist": true, "local": true, ".claude": true, "liro-demo": true}
 
 // tree reads every file a person writes or commits as a fixture. The
-// directories named local are never committed (.gitignore) and are where
+// directories named local, and liro-demo, are never committed (.gitignore) and are where
 // the real documents live.
 func tree(t *testing.T, exts ...string) []treeFile {
 	t.Helper()
@@ -324,6 +327,7 @@ type identity struct {
 	numbers        []string // the serialNumber values with their prefix taken off
 	national       []string // those of them that were PNORS-, IDCRS- or a passport's
 	emails         []string
+	certs          []string // the certificate's own numbers: serial, thumbprints, and the eight characters the windows show
 }
 
 func identityOf(c *x509.Certificate) identity {
@@ -349,14 +353,22 @@ func identityOf(c *x509.Certificate) identity {
 		}
 	}
 	id.emails = append(id.emails, c.EmailAddresses...)
+
+	serial := fmt.Sprintf("%x", c.SerialNumber)
+	one, two := fmt.Sprintf("%x", sha1.Sum(c.Raw)), fmt.Sprintf("%x", sha256.Sum256(c.Raw)) //nolint:gosec // a name for a certificate (SPEC §12.4), not a signature
+	id.certs = append(id.certs, serial, inFours(serial), c.SerialNumber.String(),
+		one, one[:8], one[len(one)-8:], two, two[:8])
 	return id
 }
 
-// awaitingTheOwner are the dated records that still carry a real name or
-// the number an issuer gave a person: whether a record is edited is the
-// owner's decision (D-530). They are counted out loud and do not fail.
-// **A national identity number or an address in them does fail.**
-var awaitingTheOwner = regexp.MustCompile(`^docs/(decisions|open-items|ftest-report|walkthrough|(f1[0-9]|handover|s3[0-9])[-\w]*)\.md$`)
+// inFours is how the stamp prints a serial.
+func inFours(s string) string {
+	var out []string
+	for ; len(s) > 4; s = s[4:] {
+		out = append(out, s[:4])
+	}
+	return strings.Join(append(out, s), " ")
+}
 
 // theMaintainersByline is where a real name belongs.
 var theMaintainersByline = map[string]bool{"README.md": true, "LICENSE": true, "build/linux/nfpm.yaml": true}
@@ -378,6 +390,11 @@ func TestNoIdentityFromTheRealDocumentsIsInTheTree(t *testing.T) {
 		for _, n := range id.national {
 			needles = append(needles, needle{"identity number", n})
 		}
+		for _, n := range id.certs {
+			if len(n) >= 8 {
+				needles = append(needles, needle{"certificate's number", n})
+			}
+		}
 		for _, e := range id.emails {
 			needles = append(needles, needle{"address", strings.ToLower(e)})
 		}
@@ -389,7 +406,6 @@ func TestNoIdentityFromTheRealDocumentsIsInTheTree(t *testing.T) {
 
 	files := tree(t, append([]string{".md", ".html", ".txt", ".yml", ".yaml", ".csv", ".der", ".pem", ".pdf"}, codeExts...)...)
 	var bad []string
-	recorded := map[string]int{}
 	for _, f := range files {
 		low := bytes.ToLower(f.body)
 		where := map[string]bool{}
@@ -404,19 +420,12 @@ func TestNoIdentityFromTheRealDocumentsIsInTheTree(t *testing.T) {
 				if n.kind == "name" && theMaintainersByline[f.path] {
 					continue
 				}
-				if (n.kind == "name" || n.kind == "issuer's number") && awaitingTheOwner.MatchString(f.path) {
-					recorded[f.path]++
-					continue
-				}
 				where[f.path+":"+lineOf(f.body, i)+" ("+n.kind+")"] = true
 			}
 		}
 		for w := range where {
 			bad = append(bad, w)
 		}
-	}
-	for p, n := range recorded {
-		t.Logf("%s carries a real person's name or issuer's number %d time(s): the owner's to decide (D-530)", p, n)
 	}
 	t.Logf("%d real identities, %d needles, %d files", len(people), len(needles), len(files))
 	report(t, "something from a real person's certificate", bad)

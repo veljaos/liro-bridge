@@ -76,7 +76,7 @@ Row 1.2 done: both halves held. **Held:** P1d–P1k, P1m and P1o (as entry 322).
 - **The last signature with no PIN:** about 16:51:28 (D-491).
 - **The documents:** `Desktop\liro-s35\e1.pdf`, `e3.pdf`, `e4.pdf`, each a copy of `testdata/pdfs/blank.pdf` (`b9749fdb…`).
 - **The watcher:** `flashwatch.py`, started by me before step 0 and left running to the end. It logs every new process (PID, parent, image) and every new visible top-level window (class, owning PID, size). It sees image names, not command lines; probes and workers are told apart by whether they exit, and the workers' command lines are read with `Get-CimInstance` afterwards.
-- **E2's probe:** `e2probe.py`, its `find` mode run (the store only; the card untouched). It found the signing certificate, `EE8EC0F3…`, in `CurrentUser\My`.
+- **E2's probe:** `e2probe.py`, its `find` mode run (the store only; the card untouched). It found the signing certificate, `[thumbprint removed]…`, in `CurrentUser\My`.
 
 **What E2 signs, exactly, written here before it runs:**
 - **The message:** the 31 ASCII bytes `liro-bridge E2 probe 2026-10-24`. Hex `6c69726f2d6272696467652045322070726f626520323032362d31302d3234`.

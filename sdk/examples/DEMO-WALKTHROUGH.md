@@ -58,7 +58,7 @@ You can confirm the soft token is visible before starting anything:
 The third entry should be `Liro Bridge Soft Token … (TEST KLJUČ) ✓ upotrebljiv`.
 
 **So: no card needed.** Put your card in only if you want to watch the
-real thing, in which case pass `LIRO_THUMBPRINT=…B3D1ECCE` — or just say
+real thing, in which case pass `LIRO_THUMBPRINT=…77777777` — or just say
 `yes` at the prompt.
 
 ---

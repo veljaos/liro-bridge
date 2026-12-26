@@ -37,7 +37,7 @@ Nothing here is carried over from session 35; every line was read today.)**
   `preferPKCS11` absent, i.e. false.
 - **The card:** the MUP card, in the reader, with the new certificate —
   issuer `MUP Gradjani CA 4`, valid 2026-09-22 to 2031-09-22, thumbprint
-  `EE8EC0F36917D9E5EC4A05A52FE93645FA7671BD`, Non-Repudiation. The owner
+  `[thumbprint removed]`, Non-Repudiation. The owner
   says so and the reader shows one card; the certificate store is not
   evidence of which card is in, because it keeps stale card certificates
   (the expired 2021 pair is still in it). The Pošta card is out.
@@ -145,7 +145,7 @@ is somehow still up then, I will say so before touching it.
 
 1. **Mine:** `POST /v2/pair/request`, name "Row 1.3 (b-lt)", origin `https://test.local`.
 2. **The owner's hands:** read the six-digit code off the window and tell me. (Valid 5 minutes.)
-3. **Mine:** `POST /v2/pair/confirm`; then `POST /v2/sign/pdf` with `certificateThumbprint` `EE8EC0F3…`, one document `row-1.3.pdf`, **`"level": "b-lt"`**, and `stamp` supplied in full — so there is no certificate chooser and no stamp step, and the owner meets one window.
+3. **Mine:** `POST /v2/pair/confirm`; then `POST /v2/sign/pdf` with `certificateThumbprint` `[thumbprint removed]…`, one document `row-1.3.pdf`, **`"level": "b-lt"`**, and `stamp` supplied in full — so there is no certificate chooser and no stamp step, and the owner meets one window.
 4. **The owner's hands:** approve the consent window (**120 seconds**, countdown in the last 30) and type the PIN.
 5. **Mine:** poll the result; then read the log, the audit chain, the folder and `config.json`.
 
@@ -167,7 +167,7 @@ is somehow still up then, I will say so before touching it.
 | P11h | **What the caller gets** | **Least certain of P11. HTTP 422 with `{"code":"LEVEL_NOT_REACHED"}` — not a 200 carrying a `failures` array.** Every document failed, so `job.Fail` is taken and no body is ever marshalled, and the result endpoint answers with the job's code. **PROTOCOL.md §5.2's worked example shows `documents`, `failures` and `counts`, which is what a reader would expect here and is not what the code does when *every* document fails.** If it is 422, §5.2 needs a sentence; if it is 200 with `counts {1, 0, 1}`, I have misread `jobhandlers.go:241` and the row still holds |
 | P11i | Nothing saved | **No file anywhere.** The protocol path's output is a response, not a file: `Desktop\liro-s36` gains nothing, `row-1.3.pdf` is unchanged at `b9749fdb…`, and no temporary or partial file appears |
 | P11j | Audit entry **331** | `outcome` **failed**, `failureCode` **LEVEL_NOT_REACHED**, `documentCount` 1, `application` **"Row 1.3 (b-lt)"** (not "local"), `channel` **"api-documents"**, `backend` `windows-cng`, `isTestKey` false, `achievedLevel` **empty**. The chain verifies from 330 |
-| P11k | The log | One WARN with `role=signer` for `EE8EC0F3…` (by design, D-480), then the B-LT shortfall note — "larger than the cap" with `bytes` about 30,000,000 against `cap=5242880`, or "no OCSP response or CRL could be had" — then `LEVEL_NOT_REACHED`. WARNs with `role=timestamp` for Pošta's test unit and its test CA (D-484) may come too; I do not predict their content. **No name and no JMBG in any new line** |
+| P11k | The log | One WARN with `role=signer` for `[thumbprint removed]…` (by design, D-480), then the B-LT shortfall note — "larger than the cap" with `bytes` about 30,000,000 against `cap=5242880`, or "no OCSP response or CRL could be had" — then `LEVEL_NOT_REACHED`. WARNs with `role=timestamp` for Pošta's test unit and its test CA (D-484) may come too; I do not predict their content. **No name and no JMBG in any new line** |
 | P11l | What the card did | **The card signed, and the signature was thrown away.** `sign.go:361` refuses only after the card has produced a real signature value and the timestamp has been fetched. So the PIN bought a signature nobody will ever see. That is the row holding, and it is also worth saying plainly |
 | P11m | `config.json` | **Unchanged.** A caller's level is this batch's only (`protocolserver.go:166` writes `m.cfg`, a copy). `signatureLevel` still `""`, `signatureLevelChosen` still absent |
 

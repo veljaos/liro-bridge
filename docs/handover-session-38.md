@@ -43,8 +43,8 @@ measurement; a green suite failed to predict D-504 and would fail again.
 ### 1.3 D-525 — the owner's own name is still in the tree, and it needs a yes or no
 
 `scripts/gencerts/main.go:273–277` builds a fixture whose subject is the
-name on this account, with `nationalID: "0114454790123"` — **thirteen
-digits, the shape SPEC §3 gives a JMBG** — and `011445479`. **18 files**
+name on this account, with `nationalID: "[number removed]"` — **thirteen
+digits, the shape SPEC §3 gives a JMBG** — and `[number removed]`. **18 files**
 carry one or the other; `testdata/certs/mup_signing.der` is the
 committed output. **A36 replaced this class of value in 16 files and
 missed the generator**, and D-509's guard skips `_test.go` and only
