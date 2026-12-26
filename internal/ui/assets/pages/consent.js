@@ -76,6 +76,9 @@
     var noticeEl = document.getElementById("cert-notice");
     window.liroSetText(noticeEl, notice);
     noticeEl.hidden = notice === "";
+    var pinStaysEl = document.getElementById("pin-stays");
+    window.liroSetText(pinStaysEl, model.pinStaysText || "");
+    pinStaysEl.hidden = !model.pinStaysText;
     document.getElementById("select-prompt").hidden = !anyUsable;
   }
 

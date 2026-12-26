@@ -45,7 +45,7 @@ It is a **single binary**, written in Go. On Windows it links against nothing be
 
 Everything in this specification follows from one idea:
 
-> **The private key never leaves the card, the document never leaves the machine, and no signature is ever created without a human clicking a button.**
+> **The private key never leaves the card, the document never leaves the machine except back to the program or server that asked for it to be signed, and no signature is ever created without a human clicking a button.**
 
 If a design choice conflicts with any of those three, the design choice is wrong.
 
@@ -370,7 +370,7 @@ That is permitted, narrowly. The gate is the consent screen (§6.5). A PIN held 
 
 The alternatives are worse. Refusing modules with no protected path leaves the MUP card unusable on macOS and Linux, where there is no CNG to pick it up; relying on CNG makes the same cards Windows-only. Either would make F12 and F13 pointless for most Serbian users.
 
-*Amended 2026-12-26 (D-529).* The earlier text gave a further ground, that the card itself caches the PIN for every process. It was refuted for CNG and never measured for PKCS#11 (§6.5), so it is removed. Whether the two grounds that remain are enough for the permission is the owner's question, listed in D-529.
+*Amended 2026-12-26 (D-529).* The earlier text gave a further ground, that the card itself caches the PIN for every process. It was refuted for CNG and never measured for PKCS#11 (§6.5), so it is removed. The owner decided on the same day that the two grounds that remain are enough: the consent screen is the gate, and without the permission the MUP card cannot be used on macOS or Linux (D-536).
 
 Every clause below is a requirement.
 
@@ -414,7 +414,7 @@ This bites only on the PKCS#11 path, and within it only on modules that do not a
 
 On Wayland a client cannot raise its own window; the compositor decides. **This subsection states rules, not measurements.** The readings behind it are in D-337 and D-355, with their limits, and they stay there: a reading written into a specification stops being re-measured, and one of this subsection's earlier readings was overturned within a week of being written.
 
-**What is built, as of D-529:** a new window for every request, the notification and the timeout. **What is not built** (open-items E9): asking GTK for the Wayland backend, the consent window's own sentence on an Xorg session, and recording the display server in the log and the audit entry. Those clauses are requirements the program does not meet yet, not descriptions of it.
+**What is built, as of D-529:** a new window for every request, the notification and the timeout. **What is not built** (open-items E9): asking GTK for the Wayland backend, the consent window's own sentence on an Xorg session, and recording the display server in the log and the audit entry. Those clauses are requirements the program does not meet yet, not descriptions of it. **They are built before v1 is released for Linux** (the owner's decision, D-536).
 
 What the rules rest on, and nothing more:
 
@@ -1122,7 +1122,9 @@ Sign with a fixed test key and a fixed timestamp, compare the output **byte for 
 
 ### 16.3 Real-document fixtures
 
-Three real signed PDFs, one from each issuer, live in `testdata/pdfs/local/`. **They carry real people's data and are never committed**, so they exist on the owner's machine and nowhere else: in CI, and in anyone else's checkout, the tests below skip. A green CI run says nothing about them. Required tests, run on the owner's machine:
+Three real signed PDFs, one from each issuer, live in `testdata/pdfs/local/`. **They carry real people's data and are never committed**, so they exist on the owner's machine and nowhere else: in CI, and in anyone else's checkout, the tests on them skip.
+
+`testdata/pdfs/made-up/` holds documents of the same shapes, signed by invented people with keys made for the purpose, so that the second test below runs in CI too (D-536). They stand in for the shape and not for the issuers: what a real CA's software writes is still read only on the owner's machine. Required tests:
 
 - Parse all three; extract certificates, signatures and timestamps correctly.
 - **Sign an already-signed document** and confirm that both the old and the new signature verify afterwards. Incremental update must not disturb the earlier revision. This is the single most important test in the project; if it fails, nothing else matters.
@@ -1152,7 +1154,7 @@ Two hard requirements:
 
 ### 16.7 Manual acceptance
 
-Before any release, output is checked in all four of: Adobe Acrobat Reader, the PKS qualified validation service, the Inception validation service, and the eUprava validator.
+**Before any release that changes signing or the PDF this program writes**, output is checked in all four of: Adobe Acrobat Reader, the PKS qualified validation service, the Inception validation service, and the eUprava validator. A release that changes neither says so in its record in `docs/decisions.md`, naming what it changes. (The owner's decision, D-536; the earlier text asked for it before every release.) **v1 changes signing, so v1 needs it.** What to sign, where to take it and what to write down is `docs/v1-validators.md`.
 
 **This has not been done for any release up to and including 0.9.3** (D-523). 0.9.3 was released without it knowingly, by the owner's decision, because it changes no signing code (D-527).
 

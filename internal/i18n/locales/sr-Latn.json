@@ -103,6 +103,7 @@
   "consent.output_exists_rename": "Sačuvaj kao %s",
   "consent.output_exists_title": "Datoteka već postoji",
   "consent.per_signature_pin_warning": "Ova kartica će tražiti PIN pre svakog potpisa.",
+  "consent.pin_stays": "Posle prvog unosa PIN-a program može ponovo da potpiše bez PIN-a, sve dok ne izvadite karticu ili ne isključite program.",
   "consent.role_authentication": "za prijavu",
   "consent.role_signing": "za potpisivanje",
   "consent.role_unknown": "nepoznata namena",

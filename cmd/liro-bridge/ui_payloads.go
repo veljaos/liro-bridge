@@ -16,6 +16,7 @@ import (
 	"github.com/veljaos/liro-bridge/internal/consent"
 	"github.com/veljaos/liro-bridge/internal/i18n"
 	"github.com/veljaos/liro-bridge/internal/pades"
+	"github.com/veljaos/liro-bridge/internal/trust/classify"
 	"github.com/veljaos/liro-bridge/internal/ui"
 )
 
@@ -54,6 +55,9 @@ type jsConsentModel struct {
 	// card can be used for signing", asserts a card that may not exist
 	// (D-236).
 	CertNoticeText string `json:"certNoticeText"`
+
+	// PINStaysText is what the PIN goes on allowing, where it does.
+	PINStaysText string `json:"pinStaysText"`
 }
 
 func roleText(c *i18n.Catalogue, r consent.Role) string {
@@ -105,7 +109,10 @@ func buildCertOptions(c *i18n.Catalogue, certs []consent.CertificateOption) []js
 // buildConsentInit builds the certificate step's payload. notice is the
 // sentence for a screen with nothing to choose from — see
 // jsConsentModel.CertNoticeText — and is empty when there is.
-func buildConsentInit(c *i18n.Catalogue, vm consent.ViewModel, notice string) map[string]any {
+//
+// pinStays is E11's sentence, or empty where it is not true: see
+// pinStaysSentence.
+func buildConsentInit(c *i18n.Catalogue, vm consent.ViewModel, notice, pinStays string) map[string]any {
 	certs := buildCertOptions(c, vm.Certificates)
 
 	filesOverflow := ""
@@ -136,8 +143,27 @@ func buildConsentInit(c *i18n.Catalogue, vm consent.ViewModel, notice string) ma
 			FilesOverflowText: filesOverflow,
 			Certificates:      certs,
 			CertNoticeText:    notice,
+			PINStaysText:      pinStays,
 		},
 	}
+}
+
+// pinStaysSentence says what a person's PIN goes on allowing (E11,
+// D-536): after the first one the agent signs again without it, until the
+// card is out or the agent has gone. Measured through Windows' own
+// provider (D-491 to D-495), and said only there: through a PKCS#11
+// module this program asks for the PIN for every batch, and a test key
+// has none.
+func pinStaysSentence(c *i18n.Catalogue, goos string, preferPKCS11 bool, certs []classify.Info) string {
+	if goos != "windows" || preferPKCS11 {
+		return ""
+	}
+	for _, cert := range certs {
+		if cert.Usable && !cert.IsTestKey {
+			return c.T("consent.pin_stays")
+		}
+	}
+	return ""
 }
 
 // jsAsk is one of the three questions asked between the approval and

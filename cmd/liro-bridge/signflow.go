@@ -40,6 +40,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -427,7 +428,8 @@ func (m *mainWindow) advance(ctx context.Context) bool {
 // be done twice for one batch.
 func (m *mainWindow) postCertificateStep() {
 	vm := consent.BuildViewModel(m.applicationName(), m.digests(), m.fileNames(), m.certInfos)
-	payload := buildConsentInit(m.c, vm, m.certificateNotice())
+	payload := buildConsentInit(m.c, vm, m.certificateNotice(),
+		pinStaysSentence(m.c, runtime.GOOS, m.cfg.PreferPKCS11, m.certInfos))
 	payload["step"] = m.headerFor(stepCertificate)
 	if err := m.win.PostJSON(payload); err != nil {
 		slog.Error("signing flow: could not post the certificate step", "error", err)
