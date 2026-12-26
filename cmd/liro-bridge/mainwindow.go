@@ -1066,7 +1066,6 @@ func (m *mainWindow) staticStrings() map[string]string {
 		"tray.quit", "tray.settings", "tray.certificates", "auditwindow.title",
 		// The questions asked between the approval and the first
 		// signature live on this page now, so its static labels do too.
-		"consent.tsa_choice_title", "consent.tsa_choice_explain",
 		"consent.tsa_save_without_timestamp", "consent.tsa_configure",
 		"consent.output_exists_title", "consent.output_exists_explain",
 		"consent.output_exists_path_label", "consent.output_exists_overwrite",
@@ -1138,7 +1137,7 @@ func (m *mainWindow) startSigning(ctx context.Context) bool {
 		}
 		tsaClient = client
 		if tsaClient == nil {
-			cfg, next, bb, proceed := resolveTSAChoice(m.win, m.messages, m.c, m.cfg, m.locale, consent.TSAReasonNotConfigured, m.levelRequested)
+			cfg, next, bb, proceed := resolveTSAChoice(m.win, m.messages, m.c, m.cfg, consent.TSAReasonNotConfigured, m.levelAsked(level))
 			if !proceed {
 				m.deny()
 				m.backToStart()
@@ -1459,10 +1458,10 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 				}
 			}
 		case reply := <-tsaAsk:
-			// The timestamp authority stopped answering. The same three
-			// actions as before signing began, now about an authority
-			// that was actually tried.
-			cfg, client, bb, proceed := resolveTSAChoice(m.win, m.messages, m.c, m.cfg, m.locale, consent.TSAReasonUnreachable, m.levelRequested)
+			// The timestamp authority stopped answering. The same
+			// question as before signing began, now about an authority
+			// that was actually tried (DECISION 4, D-519).
+			cfg, client, bb, proceed := resolveTSAChoice(m.win, m.messages, m.c, m.cfg, consent.TSAReasonUnreachable, m.levelAsked(d.level))
 			m.cfg = cfg
 			reply <- tsaAnswer{client: client, allowBB: bb, proceed: proceed}
 			if proceed {

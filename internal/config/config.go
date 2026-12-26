@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/veljaos/liro-bridge/internal/platform"
 )
@@ -31,7 +32,19 @@ type Config struct {
 	// that is simply there, not something the user remembers to launch.
 	StartWithWindows bool `json:"startWithWindows"`
 
-	// TSAURL is the configured timestamp authority (F5 §7). Empty means
+	// TimestampChoice is which item of Settings' timestamp list was
+	// chosen (DECISION 3 of D-519, D-531): one of the Timestamp…
+	// constants, or empty when nobody has chosen — a new installation,
+	// or a configuration written before the list existed.
+	//
+	// It decides who is asked: TimestampServer reads it. The fields
+	// below keep what the person typed whatever is chosen, so trying
+	// FreeTSA for a day does not cost them their contract's credentials
+	// — and the credentials go to nobody but the address they were typed
+	// beside.
+	TimestampChoice string `json:"timestampChoice,omitempty"`
+
+	// TSAURL is the timestamp authority's address as typed (F5 §7). Empty means
 	// "none configured" — D-067 (F3) already established that sign
 	// fails rather than falling back to a hard-coded default endpoint
 	// when a level is requested and no TSA is set; this field is what
@@ -268,6 +281,72 @@ type Config struct {
 	PreferPKCS11 bool `json:"preferPKCS11,omitempty"`
 }
 
+// The items of Settings' timestamp list, in the order it shows them
+// (the owner, 2026-12-26).
+const (
+	TimestampQualified = "qualified" // a qualified authority; its contract gives the address
+	TimestampFree      = "free"      // FreeTSA.org, at FreeTSAURL
+	TimestampNone      = "none"      // signed at B-B, and nobody is asked
+	TimestampOther     = "other"     // any other RFC 3161 address
+)
+
+// FreeTSAURL is the one timestamp address this program knows. It is used
+// only when the person chooses it (D-519 replaces D-434's "none is built
+// in"); its terms allow it (D-521).
+const FreeTSAURL = "https://freetsa.org/tsr"
+
+// FreeTSAInterval keeps this program inside FreeTSA's published limit of
+// one request a second from one address (D-521), with room for the clock.
+const FreeTSAInterval = 1100 * time.Millisecond
+
+// TimestampServer is the authority to ask, and everything it is sent to
+// let us in. An empty URL means nobody is asked.
+type TimestampServer struct {
+	URL, User, Password                string
+	ClientCertPath, ClientCertPassword string
+	// MinInterval is the least time between two requests; zero is no limit.
+	MinInterval time.Duration
+}
+
+// TimestampServer is the only way to the configured authority. Reading
+// TSAURL and the credential fields directly would send one authority's
+// credentials to another as soon as the choice changed.
+func (c Config) TimestampServer() TimestampServer {
+	switch c.TimestampChoice {
+	case TimestampNone:
+		return TimestampServer{}
+	case TimestampFree:
+		return TimestampServer{URL: FreeTSAURL, MinInterval: FreeTSAInterval}
+	default:
+		return TimestampServer{
+			URL: c.TSAURL, User: c.TSAUser, Password: c.TSAPassword,
+			ClientCertPath: c.TSAClientCertPath, ClientCertPassword: c.TSAClientCertPassword,
+		}
+	}
+}
+
+// ShownTimestampChoice is the item Settings shows as chosen. B-B is "no
+// timestamp" whatever else is saved, because that is what will be signed;
+// an address from before the list existed is "other"; and a new
+// installation has chosen nothing, which is shown as nothing.
+func (c Config) ShownTimestampChoice() string {
+	switch {
+	case c.SignatureLevel == "b-b":
+		return TimestampNone
+	case c.TimestampChoice != "":
+		return c.TimestampChoice
+	case c.TSAURL != "":
+		return TimestampOther
+	default:
+		return ""
+	}
+}
+
+var validTimestampChoices = map[string]bool{
+	"": true, TimestampQualified: true, TimestampFree: true,
+	TimestampNone: true, TimestampOther: true,
+}
+
 const (
 	defaultLocale         = "sr-Latn"
 	defaultLogLevel       = "info"
@@ -473,6 +552,15 @@ func validate(cfg *Config) {
 	if !validSignatureLevels[cfg.SignatureLevel] {
 		slog.Warn("config: invalid signatureLevel, using default", "value", cfg.SignatureLevel, "default", defaultSignatureLevel)
 		cfg.SignatureLevel = defaultSignatureLevel
+	}
+	if !validTimestampChoices[cfg.TimestampChoice] {
+		slog.Warn("config: invalid timestampChoice, read as not chosen", "value", cfg.TimestampChoice)
+		cfg.TimestampChoice = ""
+	}
+	if cfg.TimestampChoice == TimestampNone {
+		// "No timestamp" is B-B. Settings writes the two together; a file
+		// edited by hand may not.
+		cfg.SignatureLevel = "b-b"
 	}
 	if !validStampPositions[cfg.StampPosition] {
 		slog.Warn("config: invalid stampPosition, using default", "value", cfg.StampPosition, "default", defaultStampPosition)

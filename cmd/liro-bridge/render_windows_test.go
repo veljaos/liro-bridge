@@ -39,7 +39,11 @@ var settingsDataI18nKeys = []string{
 	"settings.window_title",
 	"settings.language_label",
 	"settings.start_with_windows",
-	"settings.tsa_label",
+	"settings.tsa_label", "settings.tsa_not_chosen",
+	"settings.tsa_qualified", "settings.tsa_qualified_recipient",
+	"settings.tsa_free", "settings.tsa_free_recipient",
+	"settings.tsa_none", "settings.tsa_none_recipient",
+	"settings.tsa_other", "settings.tsa_other_recipient",
 	"settings.tsa_url_label",
 	"settings.tsa_url_hint",
 	"settings.tsa_user_label",
@@ -48,7 +52,6 @@ var settingsDataI18nKeys = []string{
 	"settings.tsa_client_cert_password_label",
 	"settings.output_suffix_label",
 	"settings.signature_level_label",
-	"settings.level_bb",
 	"settings.level_bt",
 	"settings.level_blt",
 	"settings.level_best",
@@ -122,22 +125,77 @@ func jsStringLiteral(key string) string {
 	return string(b)
 }
 
-// TestSettingsOffersNoTimestampService is D-434: the two presets were a
-// hard-coded service with a friendly name, and there are none now — no
-// radio to choose one, and an empty URL field out of the box, with the
-// sentence that says what to put in it.
-func TestSettingsOffersNoTimestampService(t *testing.T) {
+// chooseTimestamp presses one item of the list, as a person does.
+func chooseTimestamp(t *testing.T, win ui.Window, value string) {
+	t.Helper()
+	if _, err := win.Eval("document.getElementById('tsa-" + value + "').click()"); err != nil {
+		t.Fatalf("Eval(click tsa-%s): %v", value, err)
+	}
+}
+
+// TestTheTimestampListIsAConsciousChoice is DECISION 3 (D-519): four
+// items in the owner's order, none chosen out of the box and the page
+// saying what that means, each with its sentence about the recipient on
+// screen; an address asked for only where one is needed; and the choice
+// collected as it was made.
+func TestTheTimestampListIsAConsciousChoice(t *testing.T) {
 	c := i18n.Load("sr-Latn")
 	win, _ := sharedSettingsWindow(t, c, config.Default())
+	visible := func(id string) string {
+		return evalString(t, win, "String(document.getElementById('"+id+"').getBoundingClientRect().height > 0)")
+	}
 
-	if got := evalString(t, win, "String(document.querySelectorAll('input[type=radio][name=tsa-preset]').length)"); got != "0" {
-		t.Fatalf("%s timestamp presets are offered; D-434 removed them", got)
+	if got := evalString(t, win, "Array.prototype.map.call(document.querySelectorAll('input[name=tsa-choice]'),function(r){return r.value}).join(',')"); got != "qualified,free,none,other" {
+		t.Fatalf("the list is %q, want the owner's order", got)
 	}
-	if got := evalString(t, win, "document.getElementById('tsa-url').value"); got != "" {
-		t.Fatalf("the URL field holds %q out of the box, want empty", got)
+	if got := evalString(t, win, "String(document.querySelectorAll('input[name=tsa-choice]:checked').length)"); got != "0" {
+		t.Errorf("%s items are chosen out of the box, want none", got)
 	}
-	if got := evalString(t, win, "String(document.body.textContent.indexOf("+jsStringLiteral(c.T("settings.tsa_url_hint"))+") >= 0)"); got != "true" {
-		t.Fatalf("the hint under the URL field is not on the page")
+	if visible("tsa-not-chosen") != "true" || visible("tsa-fields") != "false" || visible("level-group") != "true" {
+		t.Error("out of the box: want the not-chosen sentence, no address, and the levels")
+	}
+	for _, v := range []string{"qualified", "free", "none", "other"} {
+		sel := "[data-i18n=\"settings.tsa_" + v + "_recipient\"]"
+		if got := evalString(t, win, "document.querySelector("+jsStringLiteral(sel)+").textContent"); got != c.T("settings.tsa_"+v+"_recipient") {
+			t.Errorf("%s says %q", v, got)
+		}
+	}
+
+	for _, tc := range []struct{ value, fields, levels string }{
+		{"qualified", "true", "true"},
+		{"free", "false", "true"},
+		{"none", "false", "false"},
+		{"other", "true", "true"},
+	} {
+		chooseTimestamp(t, win, tc.value)
+		if got := visible("tsa-fields"); got != tc.fields {
+			t.Errorf("%s: the address fields visible: %s, want %s", tc.value, got, tc.fields)
+		}
+		if got := visible("level-group"); got != tc.levels {
+			t.Errorf("%s: the levels visible: %s, want %s", tc.value, got, tc.levels)
+		}
+		if visible("tsa-not-chosen") != "false" {
+			t.Errorf("%s: the page still says nothing is chosen", tc.value)
+		}
+		if state := collectSettingsState(t, win); state.TimestampChoice != tc.value {
+			t.Errorf("%s was collected as %q", tc.value, state.TimestampChoice)
+		}
+	}
+
+	saved := contractSettings()
+	saved.SignatureLevel = "b-b"
+	for _, tc := range []struct {
+		why  string
+		cfg  config.Config
+		want string
+	}{
+		{"an address from before the list", contractSettings(), "other"},
+		{"B-B, whatever else is saved", saved, "none"},
+	} {
+		win, _ = sharedSettingsWindow(t, c, tc.cfg)
+		if got := evalString(t, win, "document.querySelector('input[name=tsa-choice]:checked').value"); got != tc.want {
+			t.Errorf("%s: shown as %q, want %q", tc.why, got, tc.want)
+		}
 	}
 }
 
@@ -191,6 +249,7 @@ func TestSettingsStatusLineRendersWhatAnActionDid(t *testing.T) {
 func TestSettingsWindowFitsWithoutHorizontalOverflow(t *testing.T) {
 	c := i18n.Load("sr-Cyrl")
 	cfg := config.Default()
+	cfg.TimestampChoice = config.TimestampOther
 	cfg.TSAURL = "https://" + strings.Repeat("a", 200) + ".example/tsa"
 	cfg.TSAClientCertPath = "C:\\" + strings.Repeat("b", 200) + ".p12"
 	win, _ := sharedSettingsWindow(t, c, cfg)

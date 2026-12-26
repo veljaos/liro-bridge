@@ -292,3 +292,41 @@ func TestClientBasicAuthIsSent(t *testing.T) {
 		t.Fatal("Timestamp with wrong Basic auth succeeded, want an error")
 	}
 }
+
+// TestRequestsKeepTheAuthoritysInterval: an authority that publishes a
+// limit (FreeTSA, one request a second) is not asked faster than it,
+// retries included; and a cancelled batch does not wait its turn.
+func TestRequestsKeepTheAuthoritysInterval(t *testing.T) {
+	const interval = 150 * time.Millisecond
+	var times []time.Time
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		times = append(times, time.Now())
+		http.Error(w, "no", http.StatusForbidden)
+	}))
+	defer srv.Close()
+
+	c := NewClient(srv.URL, Auth{})
+	c.MinInterval = interval
+	digest := sha256.Sum256([]byte("x"))
+	for range 3 {
+		_, _ = c.Timestamp(context.Background(), digest[:])
+	}
+	if len(times) != 3 {
+		t.Fatalf("%d requests, want 3", len(times))
+	}
+	for i := 1; i < len(times); i++ {
+		// Ten milliseconds for the clock and the loopback round trip.
+		if gap := times[i].Sub(times[i-1]); gap < interval-10*time.Millisecond {
+			t.Errorf("request %d came %v after the one before it, want at least %v", i+1, gap, interval)
+		}
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := c.Timestamp(ctx, digest[:]); !errors.Is(err, context.Canceled) {
+		t.Errorf("a cancelled batch got %v", err)
+	}
+	if len(times) != 3 {
+		t.Error("a cancelled batch still sent a request")
+	}
+}

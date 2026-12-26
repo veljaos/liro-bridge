@@ -360,8 +360,8 @@ signature will hold up over time:</p>
   <li><strong>B-T</strong> — signature and timestamp.</li>
   <li><strong>B-B</strong> — signature only, no timestamp. Still valid,
     but it does not prove <em>when</em> it was made. If you see this and
-    expected more, no timestamp authority is configured in
-    <em>Settings</em>, or the one that is did not answer.</li>
+    expected more, <em>Bez vremenskog žiga</em> (no timestamp) is chosen
+    in <em>Settings</em>, or no authority is chosen, or it did not answer.</li>
 </ul>
 </div>
 
@@ -422,7 +422,7 @@ its digest, not by its holder's name.</p>
 <table>
   <tr><td><strong>Jezik</strong> — Language</td><td>Serbian (Latin), Serbian (Cyrillic) or English.</td></tr>
   <tr><td><strong>Pokreni uz Windows</strong> — Start with Windows</td><td>ready as soon as you sign in.</td></tr>
-  <tr><td><strong>Izdavalac vremenskog žiga</strong> — Timestamp authority</td><td>without one, signatures stay at B-B. Some authorities need a contract and a client certificate.</td></tr>
+  <tr><td><strong>Izdavalac vremenskog žiga</strong> — Timestamp authority</td><td>four choices: a qualified authority (contract needed), the free FreeTSA.org, no timestamp, or another authority by address. Each says what the recipient will see. Until you choose, the program asks every time you sign.</td></tr>
   <tr><td><strong>Nivo potpisa</strong> — Signature level</td><td><em>Najbolji dostupan</em> (the best available) is the default: B-LT where your certificate's issuer allows it, B-T where it does not. Choose a level only if you need exactly that one: a signature that cannot reach it is then not saved at all.</td></tr>
   <tr><td><strong>Nastavak imena</strong> — Name suffix</td><td><span class="path">-signed</span> unless you change it.</td></tr>
 </table>

@@ -268,9 +268,10 @@
     // Asked after the approval, so the flow is past its steps.
     window.liroRenderStep(null);
     if (ask.state === "tsaChoice") {
+      window.liroSetText(document.getElementById("tsa-title"), ask.tsaTitleText || "");
       window.liroSetText(document.getElementById("tsa-reason"), ask.tsaReasonText || "");
-      // Offered only when nobody asked for a level and no authority has
-      // failed (C26, D-469); absent means not offered.
+      window.liroSetText(document.getElementById("tsa-explain"), ask.tsaExplainText || "");
+      // Go decides when (offersWithoutTimestamp); absent means not offered.
       document.getElementById("tsa-without-btn").hidden = ask.offerWithoutTimestamp !== true;
       show("state-tsachoice");
       // Nothing that proceeds is focused first: Cancel gets it, the

@@ -179,14 +179,17 @@
 <!-- SPEC §12.8's choice, made by the person signing, after the
      approval and before the card is touched (D-095). Never preselected,
      and never taken silently — "Sign without a timestamp" says what it
-     produces (B-B) right on the button's own explanation, above it. -->
+     produces (B-B) right on the button's own explanation, above it.
+     The title and that explanation come with the question, because they
+     differ when it is not offered (D57). The order is the owner's
+     (DECISION 4, D-519). -->
 <main id="state-tsachoice" hidden>
-  <p class="liro-display" data-i18n="consent.tsa_choice_title"></p>
+  <p id="tsa-title" class="liro-display"></p>
   <p id="tsa-reason" class="liro-text-secondary"></p>
-  <p class="liro-text-small" data-i18n="consent.tsa_choice_explain"></p>
+  <p id="tsa-explain" class="liro-text-small"></p>
   <div class="stacked-actions">
-    <button id="tsa-without-btn" class="liro-btn liro-btn-primary" data-i18n="consent.tsa_save_without_timestamp"></button>
-    <button id="tsa-configure-btn" class="liro-btn liro-btn-secondary" data-i18n="consent.tsa_configure"></button>
+    <button id="tsa-configure-btn" class="liro-btn liro-btn-primary" data-i18n="consent.tsa_configure"></button>
+    <button id="tsa-without-btn" class="liro-btn liro-btn-secondary" data-i18n="consent.tsa_save_without_timestamp"></button>
     <button id="tsa-cancel-btn" class="liro-btn liro-btn-quiet" data-i18n="consent.cancel"></button>
   </div>
 </main>

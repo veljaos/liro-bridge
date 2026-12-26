@@ -514,7 +514,7 @@ quietly. That is what append-only logs do.
 
 | | To | When | What it sends |
 |---|---|---|---|
-| 1. **TSA** | the timestamp authority the person set in Settings; none is set out of the box (§12.7) | once per document signed at B-T or above, up to three attempts | an RFC 3161 request: a SHA-256 digest of the signature value, a nonce, and the user name and password or client certificate the person entered for it. Never the document. |
+| 1. **TSA** | the timestamp authority the person chose in Settings; none is chosen out of the box (§12.7) | once per document signed at B-T or above, up to three attempts | an RFC 3161 request: a SHA-256 digest of the signature value, a nonce, and the user name and password or client certificate the person entered for it. Never the document. |
 | 2. **OCSP / CRL** | the addresses inside the certificates in the signature's chain, the timestamp's and the responders' | when B-LT is attempted, which the default does (§12.6) | OCSP: an `http` POST naming one certificate by its serial number and hashes of its issuer. CRL: a plain GET for the issuer's whole list. |
 | 3. **TSL** | `www.mit.gov.rs`, the Ministry's published list | each time the program lists the person's certificates | a plain GET. |
 | 4. **Update check** | `github.com`, this project's releases | once a day while the tray runs, unless switched off in Settings; when the person presses *Check for updates*; and for the installer itself, on Windows, only after the person presses *Install now* | a plain GET with the fixed `User-Agent: liro-bridge`. No version, no identifier. |
@@ -948,12 +948,12 @@ Output that we generate is DER.
 
 | Level | Contents | What the program does |
 |---|---|---|
-| B-B | Signature only | Produced when the person chooses B-B in Settings, when the request asks for it, on the hash-only path (the caller timestamps its own CMS), and when no timestamp could be had and the person agreed to sign without one — the signing window asks every time. |
-| B-T | + signature timestamp | Produced when the timestamp authority the person entered in Settings answered. **No authority is built in** (D-433, D-434): the field is empty out of the box. |
+| B-B | Signature only | Produced when the person chooses *no timestamp* in Settings, with no question asked (D-531), when the request asks for it, on the hash-only path (the caller timestamps its own CMS), and when no timestamp could be had and the person agreed to sign without one (§12.8). |
+| B-T | + signature timestamp | Produced when the timestamp authority the person chose in Settings answered. **None is chosen out of the box** (§12.7). |
 | B-LT | + `/DSS` with certificates, OCSP responses, CRLs | **Reached only when every certificate that needs validation data got it** — see below. A level a calling program names, or a person **chooses** in Settings, is reached or refused with `LEVEL_NOT_REACHED`, and nothing weaker is saved (C26, D-469; D-476). |
 | B-LTA | + archive timestamp | Not produced. |
 
-**The default is "the best available", not a level (the owner, D-476).** Out of the box `signatureLevel` is empty, which means the most the evidence allows: B-LT where the issuer's revocation evidence can be had, B-T where it cannot, with no warning, because nobody asked for more. The report states the level reached. A level the person picks in Settings (B-B, B-T or B-LT) is a request and is held to the rule above. A configuration written before this rule, which cannot say whether its `b-lt` was chosen or was the old default, is read as the best available; a person who wants B-LT held as a request picks it again. **Built in D-478** (`docs/measure-before-release.md` 0.7). Until then the program did what D-469 built: the Settings level was kept at B-T with a warning when B-LT fell short. Since D-478, a level chosen in Settings is also a request at the timestamp question: with no authority configured, signing without a timestamp is offered only at the best available.
+**The default is "the best available", not a level (the owner, D-476).** Out of the box `signatureLevel` is empty, which means the most the evidence allows: B-LT where the issuer's revocation evidence can be had, B-T where it cannot, with no warning, because nobody asked for more. The report states the level reached. A level the person picks in Settings (B-B, B-T or B-LT) is a request and is held to the rule above, with the one exception in §12.8: the person may settle for less than they themselves chose. A configuration written before this rule, which cannot say whether its `b-lt` was chosen or was the old default, is read as the best available; a person who wants B-LT held as a request picks it again. **Built in D-478** (`docs/measure-before-release.md` 0.7). Until then the program did what D-469 built: the Settings level was kept at B-T with a warning when B-LT fell short. Since D-478, a level chosen in Settings is also a request at the timestamp question: with no authority configured, signing without a timestamp is offered only at the best available.
 
 **What this replaces, and for how long.** From F0 (2026-08-31) until session 33 (2026-10-11), this table called B-T the "minimum" and B-LT the "default". The program could keep neither for anyone: no timestamp authority is built in, so a default install reaches neither B-T nor B-LT until the person configures one, and the citizens' ID card (MUP) cannot reach B-LT at all (D-076, D-466). The session 33 draft kept "requested by default" until D-476.
 
@@ -965,7 +965,16 @@ Output that we generate is DER.
 
 ### 12.7 Timestamp authorities
 
-**The program works with any RFC 3161 authority and ships configured with none** (§12.6, D-434, D-519). Whether a signature carries a qualified timestamp depends on the authority the person configures, and on nothing this program does. No authority is a default and none is preset.
+**The program works with any RFC 3161 authority and ships with none chosen** (§12.6, D-519). Whether a signature carries a qualified timestamp depends on the authority the person chooses, and on nothing this program does.
+
+**Settings offers four items, in this order, and each says in one sentence what the recipient of the document will see** (D-519, D-531):
+
+1. a qualified authority, such as Pošta Srbije: contract needed; the person enters the address and credentials it gave them;
+2. FreeTSA.org, free: labelled as an authority that neither Adobe Acrobat, Windows nor the Serbian Trusted List recognises (D-521). Its address is the only one the program knows, and requests to it are at least 1.1 seconds apart, inside its published limit;
+3. no timestamp: B-B, and nobody is asked;
+4. any other authority, by address.
+
+**Nothing is chosen for the person, and the page says so.** The credentials entered for items 1 and 4 are sent only to the address entered beside them. A second free authority is added only if its published terms allow this use; on 2026-12-26 none did (D-531).
 
 **Development and CI use Pošta's public test TSA:**
 
@@ -978,7 +987,9 @@ The credentials are the ones Pošta publishes for testing. RFC 3161 version 1, `
 
 ### 12.8 TSA failure must never block
 
-Three attempts with backoff. Then a clear choice presented to the user: save without a timestamp (B-B, visibly marked) or cancel.
+Three attempts with backoff. Then a clear choice presented to the user: choose another authority, sign without a timestamp (B-B, visibly marked), or cancel (DECISION 4, D-519; built in D-531).
+
+**Signing without one is not offered, and nothing is saved, where that is not the person's to decide:** B-LT that was asked for, and any level a calling program named (C26). A program's own batch is not asked mid-run: the failure goes back to the program.
 
 **Never silently downgrade the level. Never hang.** A TSA outage must not leave the user staring at a frozen window.
 

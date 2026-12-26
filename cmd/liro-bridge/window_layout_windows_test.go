@@ -110,7 +110,9 @@ func populatedSettings() config.Config {
 	cfg.TSAClientCertPath = `C:\Users\Miljan\Documents\Sertifikati\posta-tsa-client.p12`
 	cfg.TSAClientCertPassword = "1234"
 	cfg.OutputSuffix = "-potpisan"
-	cfg.SignatureLevel = "b-b"
+	// The item that shows the most: its address and credential fields.
+	cfg.TimestampChoice = config.TimestampQualified
+	cfg.SignatureLevel = "b-t"
 	return cfg
 }
 
@@ -479,6 +481,7 @@ func questionsAfterApproval(t *testing.T, locale string) {
 		payload map[string]any
 	}{
 		{"tsaChoice", askTSAChoicePayload(consent.TSAReasonNotConfigured, c, true)},
+		{"tsaNeeded", askTSAChoicePayload(consent.TSAReasonUnreachable, c, false)},
 		{"outputExists", askOutputExistsPayload(
 			`C:\Users\Miljan\Documents\Ugovori\ugovor-potpisan.pdf`,
 			`C:\Users\Miljan\Documents\Ugovori\ugovor-potpisan-2.pdf`, c)},

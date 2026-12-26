@@ -148,6 +148,11 @@ func TestTSAChoiceScreenRoundTrips(t *testing.T) {
 		}
 	}
 
+	// The owner's order (DECISION 4, D-519).
+	if got := evalString(t, win, "Array.prototype.map.call(document.querySelectorAll('#state-tsachoice button'),function(b){return b.id}).join(',')"); got != "tsa-configure-btn,tsa-without-btn,tsa-cancel-btn" {
+		t.Errorf("the buttons are %q", got)
+	}
+
 	for _, tc := range []struct{ id, want string }{
 		{"tsa-without-btn", "withoutTimestamp"},
 		{"tsa-configure-btn", "configure"},
@@ -175,10 +180,17 @@ func TestTSAChoiceScreenRoundTrips(t *testing.T) {
 	if err := win.PostJSON(askTSAChoicePayload(consent.TSAReasonUnreachable, c, false)); err != nil {
 		t.Fatalf("PostJSON: %v", err)
 	}
-	// After an authority has failed, signing without a timestamp is not
-	// on offer (C26, D-469).
+	// Where the level that was asked for needs one, signing without a
+	// timestamp is not on offer (C26), and the screen is not titled as
+	// though it were (D57).
+	if got := evalString(t, win, "document.getElementById('tsa-title').textContent"); got != c.T("consent.tsa_needed_title") {
+		t.Errorf("the title says %q", got)
+	}
+	if got := evalString(t, win, "document.getElementById('tsa-explain').textContent"); got != c.T("consent.tsa_needed_explain") {
+		t.Errorf("the explanation says %q", got)
+	}
 	if got := evalString(t, win, "String(document.getElementById('tsa-without-btn').hidden)"); got != "true" {
-		t.Errorf("after a failed authority, 'sign without a timestamp' is still on screen")
+		t.Errorf("'sign without a timestamp' is still on screen where it is not offered")
 	}
 	if got := readTSAChoice(win); got != "" {
 		t.Errorf("a freshly shown choice screen already reports %q", got)

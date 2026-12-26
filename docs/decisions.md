@@ -51323,3 +51323,90 @@ with one value planted: in a `_test.go`, in the generator, in SPEC.
    JMBG. A36 redacted this class of value in records; the guard counts
    them aloud and does not fail until the owner says.
 4. **`master`** still has all of it until this branch is merged.
+
+## D-531 — DECISIONS 3 and 4 built: the timestamp authority is a list of four, each with what the recipient will see; "no timestamp" is B-B with no question; a failed authority brings three buttons. **No second free authority: none allows this use on published terms.** And one thing found on the way: the program would have sent one authority's password to another
+
+**Date:** 2026-12-26. **Phase:** F12, session 39, block 5. The owner's
+order for the list: qualified, free, no timestamp, other. Predictions:
+P21, `d4e92f7`.
+
+### What was built
+
+- **Settings.** Four items in that order, one sentence each. Nothing is
+  chosen out of the box, and the page says so. The address and credential
+  fields appear only for *qualified* and *other*.
+- **"Bez vremenskog žiga" and B-B are one choice.** B-B left the level
+  list, where it was a second way to say the same thing and could have
+  contradicted the first; with *no timestamp* chosen, the level list is
+  hidden. This replaces "B-B comes first" (D-105, D-476).
+- **The question.** *Podesi izdavaoca vremenskog žiga*, *Potpiši bez
+  vremenskog žiga*, *Otkaži*, in that order. Choosing *no timestamp* in
+  the Settings it opens answers the question too.
+- **D57 closed.** Where signing without one is still withheld, the title
+  is "Potreban je vremenski žig" and the text says why.
+- The report already said B-B in words and in the warning colour.
+
+| An authority is chosen and does not answer | |
+|---|---|
+| the best available, or B-T chosen in Settings | three buttons |
+| B-LT asked for by anyone | two buttons; nothing saved (C26) |
+| any level a calling program named | its failure goes back to the program |
+
+### Found on the way: credentials followed the address
+
+`buildTSAClient` attached the saved user name, password and client
+certificate to whatever address was configured. **Choosing FreeTSA by
+swapping the address would have sent FreeTSA the contract's password.**
+`config.TimestampServer()` is now the only way to an authority and gives
+each item its own; what was typed for a contract stays saved and goes only
+to the address typed beside it.
+
+**FreeTSA's limit, one request a second, was kept by nobody** (D-521). The
+client for it now leaves at least 1.1 s between requests, retries included.
+
+### No second free authority
+
+Read from their own documents, without sending a request:
+
+| | |
+|---|---|
+| **Open TSA** (`tsr.open-tsa.eu`) | the clearest permission found, commercial use and use in products included; **but from 15 January 2027 every commercial user needs their own free key**, and without one 30 requests an hour. As a one-click item it would stop being allowed in twenty days. With a key it works today through *other*. |
+| **Sigstore** | general terms allow reasonable use; document signing rests on one operator's reply in an issue, who adds they "cannot interpret terms of service for you" |
+| Certum, GlobalSign, Microsoft, Apple, IdenTrust, Actalis, DFN, SwissSign, SK, ACCV, CESNET | restricted to customers, members, private persons or code signing |
+| **DigiCert, Sectigo**, SSL.com, Entrust, Belgian eID, GitHub | not established. Sectigo also asks scripts for 15 seconds between requests |
+
+This stays unfortunate for DigiCert and Sectigo, the two D-521 measured as
+anchored in both Acrobat and Windows. **An answer in writing from either
+would change the list;** asking is the owner's to do.
+
+### P21 read
+
+- **P21a held**, and is a guard now.
+- **P21b held.** Two requests over a random digest through our own client:
+  granted, nonce and imprint accepted. This machine's clock is about 3.5 s
+  from FreeTSA's.
+- **P21c held**, on a local server, red without the interval.
+- **P21d held**, though I named it least certain: one scrolling region, no
+  sideways overflow. The layout tests now use the item that shows the most.
+- **P21e held.** An address from before the list is used with its
+  credentials and shown as *other*; B-B from before is shown as *no
+  timestamp*.
+
+Seven rules were broken on purpose, one at a time, and each turned its
+guard red. The settings and question tests ran here on real windows, with
+the profile redirected; `Run` and the audit chain read the same before and
+after. **Not measured: the three buttons with a card and a dead
+authority.** Row 1.5 measured the old two (D-506).
+
+### Three consequences, said rather than buried
+
+1. A person who had B-B chosen **and** an address entered, and saves
+   Settings again, is saved as *no timestamp*. A calling program that then
+   asks for B-T gets the question instead of using that address.
+2. **With no authority chosen and B-T picked in Settings, the question
+   still offers only two buttons** (D-478). DECISION 4 speaks of an
+   authority chosen and failing, so I left it. It now reads as an
+   inconsistency; the owner's.
+3. A FreeTSA signature is B-T, and **the report shows B-T in the positive
+   colour** although the list says it proves nothing to the recipient.
+   That is open item D61, unchanged.

@@ -218,35 +218,20 @@ func TestInteractiveLevelMapsConfiguredLevels(t *testing.T) {
 	}
 }
 
-// TestSettingsOffersFourLevelsWithBBFirst is Task 3 in the window: the
-// user who does not want a timestamp has something to choose, and it
-// is the first option. Since D-476 the best available is the fourth,
-// and the default.
-func TestSettingsOffersFourLevelsWithBBFirst(t *testing.T) {
+// TestSettingsOffersThreeLevelsAndNoTimestampIsTheFourth: B-B is not in
+// the level list since D-531; it is "no timestamp" in the list above it,
+// so the two cannot contradict each other. The best available is the
+// default, and is saved back empty, not as a level (D-476).
+func TestSettingsOffersThreeLevelsAndNoTimestampIsTheFourth(t *testing.T) {
 	c := i18n.Load("sr-Latn")
-	cfg := populatedSettings() // SignatureLevel "b-b"
-	win, _ := sharedSettingsWindow(t, c, cfg)
+	win, _ := sharedSettingsWindow(t, c, populatedSettings())
 
 	values := evalString(t, win,
 		"Array.prototype.map.call(document.querySelectorAll('input[name=level]'),function(r){return r.value}).join(',')")
-	if want := "b-b,b-t,b-lt,"; values != want {
-		t.Errorf("level radios = %q, want %q (B-B first)", values, want)
-	}
-	if got := evalString(t, win, "document.querySelector('input[name=level]:checked').value"); got != "b-b" {
-		t.Errorf("with b-b configured, the checked radio is %q", got)
-	}
-	if got := evalString(t, win, "document.querySelector('[data-i18n=\"settings.level_bb\"]').textContent"); got != c.T("settings.level_bb") {
-		t.Errorf("B-B label = %q, want %q", got, c.T("settings.level_bb"))
+	if want := "b-t,b-lt,"; values != want {
+		t.Errorf("level radios = %q, want %q", values, want)
 	}
 
-	// And the form reports it back — the value that is actually saved.
-	state := collectSettingsState(t, win)
-	if state.SignatureLevel != "b-b" {
-		t.Errorf("__liroCollectState reported level %q, want b-b", state.SignatureLevel)
-	}
-
-	// The default checks the best available, and saves it back empty,
-	// not as a level (D-476).
 	best := populatedSettings()
 	best.SignatureLevel = ""
 	win, _ = sharedSettingsWindow(t, c, best)

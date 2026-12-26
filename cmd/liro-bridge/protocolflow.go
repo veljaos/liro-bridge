@@ -204,6 +204,32 @@ func levelIsARequest(cfg config.Config) bool {
 	return cfg.SignatureLevel != ""
 }
 
+// levelAsked is what the timestamp question needs to know about the
+// batch's level: what it is, whether somebody asked for it, and whether
+// that was a calling program rather than the person at the window. The
+// person may settle for less than they chose; they may not on a caller's
+// behalf.
+type levelAsked struct {
+	level     pades.Level
+	requested bool
+	byCaller  bool
+}
+
+func (m *mainWindow) levelAsked(level pades.Level) levelAsked {
+	return levelAsked{
+		level:     level,
+		requested: m.levelRequested,
+		byCaller:  m.remote != nil && m.remote.req.Level != "",
+	}
+}
+
+// choseNoTimestamp is the person answering the timestamp question from
+// inside Settings, by choosing "no timestamp" there. Not where a calling
+// program named the level: that is not theirs to lower.
+func choseNoTimestamp(cfg config.Config, asked levelAsked) bool {
+	return cfg.ShownTimestampChoice() == config.TimestampNone && !asked.byCaller
+}
+
 // signRemoteOne signs one document of a protocol batch.
 //
 // Two shapes, one rule. On the hash path the card signs the digest the

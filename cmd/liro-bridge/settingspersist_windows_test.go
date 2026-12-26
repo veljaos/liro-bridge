@@ -72,6 +72,11 @@ func settingsProbes() []settingsProbe {
 			func(c config.Config) string { return boolText(c.StartWithWindows) },
 		},
 		{
+			"timestamp choice", `document.getElementById('tsa-other').click()`,
+			`document.querySelector('input[name=tsa-choice]:checked').value`, "other",
+			func(c config.Config) string { return c.TimestampChoice },
+		},
+		{
 			"TSA URL", `document.getElementById('tsa-url').value='https://tsa.example/tsr'`,
 			`document.getElementById('tsa-url').value`, "https://tsa.example/tsr",
 			func(c config.Config) string { return c.TSAURL },

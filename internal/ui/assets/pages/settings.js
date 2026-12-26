@@ -76,6 +76,21 @@
     });
   }
 
+  function chosenTimestamp() {
+    var checked = document.querySelector("input[name=tsa-choice]:checked");
+    return checked ? checked.value : "";
+  }
+
+  // syncTimestamp shows what the chosen item needs and nothing else: an
+  // address only where one is typed, and no level where there is no
+  // timestamp, because that is B-B.
+  function syncTimestamp() {
+    var choice = chosenTimestamp();
+    document.getElementById("tsa-not-chosen").hidden = choice !== "";
+    document.getElementById("tsa-fields").hidden = choice !== "qualified" && choice !== "other";
+    document.getElementById("level-group").hidden = choice === "none";
+  }
+
   function showStatus(status) {
     var el = document.getElementById("action-status");
     window.liroSetText(document.getElementById("action-status-text"), status.text);
@@ -109,6 +124,9 @@
     var m = payload.model;
     document.getElementById("locale").value = m.locale;
     document.getElementById("start-with-windows").checked = !!m.startWithWindows;
+    document.querySelectorAll("input[name=tsa-choice]").forEach(function (r) {
+      r.checked = r.value === m.timestampChoice;
+    });
     document.getElementById("tsa-url").value = m.tsaURL || "";
     document.getElementById("tsa-user").value = m.tsaUser || "";
     document.getElementById("tsa-password").value = m.tsaPassword || "";
@@ -133,14 +151,12 @@
       : "liro-text-small liro-text-secondary";
     renderPairings(m.pairings);
     renderCloudOrigins(m.cloudOrigins);
-    // Task 3 (F5 fourth-real-run review): B-B included; and since
-    // D-476 the best available, the empty value and the default. An
-    // unrecognised saved value falls back to it rather than leaving
-    // every radio unchecked — Go validates the same way
-    // (config.validate), so this only ever fires for a value that was
-    // already replaced there.
-    var levelIDs = { "": "level-best", "b-b": "level-bb", "b-t": "level-bt", "b-lt": "level-blt" };
+    // The best available, the empty value, is the default (D-476). A
+    // saved "b-b" lands on it too: that is "no timestamp" in the list
+    // above, which hides this group.
+    var levelIDs = { "": "level-best", "b-t": "level-bt", "b-lt": "level-blt" };
     document.getElementById(levelIDs[m.signatureLevel] || "level-best").checked = true;
+    syncTimestamp();
   };
 
   // __liroCollectState is read back by Go via Window.Eval (never a
@@ -155,6 +171,7 @@
       removeOrigin: pendingOrigin,
       locale: document.getElementById("locale").value,
       startWithWindows: document.getElementById("start-with-windows").checked,
+      timestampChoice: chosenTimestamp(),
       tsaURL: document.getElementById("tsa-url").value,
       tsaUser: document.getElementById("tsa-user").value,
       tsaPassword: document.getElementById("tsa-password").value,
@@ -174,6 +191,10 @@
     pendingAction = action;
     window.liroSend("approve");
   }
+
+  document.querySelectorAll("input[name=tsa-choice]").forEach(function (r) {
+    r.addEventListener("change", syncTimestamp);
+  });
 
   document.getElementById("stamp-settings-btn").addEventListener("click", function () {
     act("stampSettings");

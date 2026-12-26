@@ -435,3 +435,37 @@ func TestALevelFromBeforeTheBestAvailableIsReadByWhatItCouldHaveMeant(t *testing
 		}
 	}
 }
+
+// TestTheTimestampChoiceIsReadBack: an unknown item is not chosen, "no
+// timestamp" is B-B even in a file edited by hand, and a file from before
+// the list keeps its address and shows it as "other" (D-531).
+func TestTheTimestampChoiceIsReadBack(t *testing.T) {
+	for _, tc := range []struct {
+		why, file, shown, url, level string
+	}{
+		{"a new installation", `{}`, "", "", ""},
+		{"from before the list", `{"tsaURL":"https://tsa.example/tsr"}`, TimestampOther, "https://tsa.example/tsr", ""},
+		{"from before the list, at B-B", `{"tsaURL":"https://tsa.example/tsr","signatureLevel":"b-b"}`, TimestampNone, "https://tsa.example/tsr", "b-b"},
+		{"free", `{"timestampChoice":"free","tsaURL":"https://tsa.example/tsr"}`, TimestampFree, FreeTSAURL, ""},
+		{"none, edited by hand", `{"timestampChoice":"none","tsaURL":"https://tsa.example/tsr"}`, TimestampNone, "", "b-b"},
+		{"an unknown item", `{"timestampChoice":"cheap"}`, "", "", ""},
+	} {
+		path := filepath.Join(t.TempDir(), "config.json")
+		if err := os.WriteFile(path, []byte(tc.file), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := Load(path)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.why, err)
+		}
+		if got := cfg.ShownTimestampChoice(); got != tc.shown {
+			t.Errorf("%s: shown as %q, want %q", tc.why, got, tc.shown)
+		}
+		if got := cfg.TimestampServer().URL; got != tc.url {
+			t.Errorf("%s: asks %q, want %q", tc.why, got, tc.url)
+		}
+		if cfg.SignatureLevel != tc.level {
+			t.Errorf("%s: level %q, want %q", tc.why, cfg.SignatureLevel, tc.level)
+		}
+	}
+}

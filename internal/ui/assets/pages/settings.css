@@ -128,3 +128,24 @@ legend {
 .pairing-revoke {
   flex: 0 0 auto;
 }
+
+/* The timestamp list: a name, and under it what the recipient will see.
+   The radio sits beside the name, not halfway down the sentence. */
+.tsa-item {
+  align-items: flex-start;
+}
+
+.tsa-item > span > span {
+  display: block;
+}
+
+.tsa-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--liro-space-2);
+}
+
+.tsa-fields[hidden],
+#level-group[hidden] {
+  display: none;
+}

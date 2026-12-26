@@ -219,11 +219,13 @@ func isTSAFailure(err error) bool {
 //
 // "Configure a timestamp authority" opens the Settings window and, when
 // that closes, re-reads the configuration from disk and rebuilds the
-// client — so a user who fills in a URL there continues at the level
-// they asked for, and one who closes Settings without setting anything
-// is asked the same question again rather than silently continuing.
-func resolveTSAChoice(win ui.Window, messages chan ui.Message, c *i18n.Catalogue, cfg config.Config, locale string, reason consent.TSAReason, levelRequested bool) (config.Config, *tsa.Client, bool, bool) {
-	offerBB := offersWithoutTimestamp(reason, levelRequested)
+// client — so a user who chooses an authority there continues at the
+// level they asked for, one who chooses "no timestamp" there has
+// answered this question too (DECISION 4, D-519), and one who closes
+// Settings without setting anything is asked the same question again
+// rather than silently continuing.
+func resolveTSAChoice(win ui.Window, messages chan ui.Message, c *i18n.Catalogue, cfg config.Config, reason consent.TSAReason, asked levelAsked) (config.Config, *tsa.Client, bool, bool) {
+	offerBB := offersWithoutTimestamp(reason, asked)
 	for {
 		// D58: a timestamp authority that failed, and the question a
 		// person was then asked, reached no log line at all — three
@@ -233,9 +235,10 @@ func resolveTSAChoice(win ui.Window, messages chan ui.Message, c *i18n.Catalogue
 		// and is not personal data; no credential is logged.
 		slog.Info("tsa: asking the person what to do about the timestamp authority",
 			"reason", string(reason),
-			"authority", safeAuthority(cfg.TSAURL),
+			"authority", safeAuthority(cfg.TimestampServer().URL),
 			"offersWithoutTimestamp", offerBB,
-			"levelRequested", levelRequested,
+			"levelRequested", asked.requested,
+			"namedByACaller", asked.byCaller,
 		)
 
 		_ = win.PostJSON(askTSAChoicePayload(reason, c, offerBB))
@@ -244,7 +247,7 @@ func resolveTSAChoice(win ui.Window, messages chan ui.Message, c *i18n.Catalogue
 		if msg.Type != ui.MessageTypeApprove {
 			// Cancel, Escape, or the window being closed.
 			slog.Info("tsa: the person cancelled the timestamp question, so nothing is signed",
-				"reason", string(reason), "authority", safeAuthority(cfg.TSAURL))
+				"reason", string(reason), "authority", safeAuthority(cfg.TimestampServer().URL))
 			return cfg, nil, false, false
 		}
 		switch acceptedTSAChoice(readTSAChoice(win), offerBB) {
@@ -270,6 +273,10 @@ func resolveTSAChoice(win ui.Window, messages chan ui.Message, c *i18n.Catalogue
 			} else {
 				cfg = newCfg
 			}
+			if choseNoTimestamp(cfg, asked) {
+				slog.Info("tsa: the person chose no timestamp in Settings, and the batch carries on at B-B")
+				return cfg, nil, true, true
+			}
 			client, buildErr := buildTSAClient(cfg)
 			if buildErr != nil {
 				slog.Warn("consent: building the TSA client after Settings failed", "error", buildErr)
@@ -277,7 +284,7 @@ func resolveTSAChoice(win ui.Window, messages chan ui.Message, c *i18n.Catalogue
 			}
 			if client != nil {
 				slog.Info("tsa: the person configured an authority and the batch carries on",
-					"authority", safeAuthority(cfg.TSAURL))
+					"authority", safeAuthority(cfg.TimestampServer().URL))
 				return cfg, client, false, true
 			}
 			// Still nothing configured: ask again rather than proceed.
@@ -476,15 +483,16 @@ func openInteractiveSession(ctx context.Context, thumbprint keysource.Thumbprint
 // --tsa-client-cert-password flags already do (internal/cli/sign.go) —
 // the interactive path had never read them at all, silently signing
 // with no TSA authentication even when Settings had credentials saved.
-// A nil, nil return means no TSA is configured (cfg.TSAURL == ""),
-// exactly like RunSign's own *tsa.Client stays nil in that case.
+// A nil, nil return means nobody is to be asked (no authority chosen, or
+// "no timestamp"), exactly like RunSign's own *tsa.Client stays nil.
 func buildTSAClient(cfg config.Config) (*tsa.Client, error) {
-	if cfg.TSAURL == "" {
+	server := cfg.TimestampServer()
+	if server.URL == "" {
 		return nil, nil
 	}
-	auth := tsa.Auth{BasicUsername: cfg.TSAUser, BasicPassword: cfg.TSAPassword}
-	if cfg.TSAClientCertPath != "" {
-		p12, err := os.ReadFile(cfg.TSAClientCertPath)
+	auth := tsa.Auth{BasicUsername: server.User, BasicPassword: server.Password}
+	if server.ClientCertPath != "" {
+		p12, err := os.ReadFile(server.ClientCertPath)
 		if err != nil {
 			// Task 4: each of these has one clear cause and one clear
 			// remedy — a wrong path, a wrong password — and neither is
@@ -492,13 +500,15 @@ func buildTSAClient(cfg config.Config) (*tsa.Client, error) {
 			// they ask the user for different corrections.
 			return nil, errs.New(errs.CodeTSAClientCertUnreadable, fmt.Errorf("reading TSA client certificate: %w", err))
 		}
-		cert, err := tsa.LoadPKCS12ClientCert(p12, cfg.TSAClientCertPassword)
+		cert, err := tsa.LoadPKCS12ClientCert(p12, server.ClientCertPassword)
 		if err != nil {
 			return nil, errs.New(errs.CodeTSAClientCertInvalid, fmt.Errorf("loading TSA client certificate: %w", err))
 		}
 		auth.ClientCertificate = &cert
 	}
-	return tsa.NewClient(cfg.TSAURL, auth), nil
+	client := tsa.NewClient(server.URL, auth)
+	client.MinInterval = server.MinInterval
+	return client, nil
 }
 
 func interactiveTrustStore(ctx context.Context) []*x509.Certificate {

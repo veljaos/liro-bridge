@@ -146,10 +146,14 @@ func buildConsentInit(c *i18n.Catalogue, vm consent.ViewModel, notice string) ma
 type jsAsk struct {
 	State string `json:"state"`
 
-	TSAReasonText string `json:"tsaReasonText"`
+	// The title and the explanation follow what is offered (D57): the
+	// screen was headed "No timestamp" and explained B-B while it was
+	// withholding exactly that.
+	TSATitleText   string `json:"tsaTitleText"`
+	TSAReasonText  string `json:"tsaReasonText"`
+	TSAExplainText string `json:"tsaExplainText"`
 	// OfferWithoutTimestamp is whether the timestamp question offers
-	// "Sign without a timestamp" at all (C26, D-469): not after an
-	// authority has failed, and not when a caller named the level.
+	// "Sign without a timestamp" at all: see offersWithoutTimestamp.
 	OfferWithoutTimestamp bool `json:"offerWithoutTimestamp"`
 
 	// Task 4: the existing file's path, and the label of the button
@@ -233,22 +237,38 @@ func askTSAChoicePayload(reason consent.TSAReason, c *i18n.Catalogue, offerWitho
 	if reason == consent.TSAReasonNotConfigured {
 		key = "consent.tsa_reason_not_configured"
 	}
+	title, explain := "consent.tsa_needed_title", "consent.tsa_needed_explain"
+	if offerWithoutTimestamp {
+		title, explain = "consent.tsa_choice_title", "consent.tsa_choice_explain"
+	}
 	return map[string]any{"type": "ask", "ask": jsAsk{
 		State:                 string(consent.StateTSAChoice),
+		TSATitleText:          c.T(title),
 		TSAReasonText:         c.T(key),
+		TSAExplainText:        c.T(explain),
 		OfferWithoutTimestamp: offerWithoutTimestamp,
 	}}
 }
 
 // offersWithoutTimestamp is when the timestamp question may offer
-// "Sign without a timestamp" (C26, D-469, the owner's ruling: refuse
-// wherever someone asked for a specific level). Never after an
-// authority that was configured has failed — then the choice is to fix
-// it or stop, not to take less. Never when a level was asked for: named
-// by a calling program, or, since D-476, chosen in Settings. Only before
-// a batch, with no authority configured at all, at the best available.
-func offersWithoutTimestamp(reason consent.TSAReason, levelRequested bool) bool {
-	return reason == consent.TSAReasonNotConfigured && !levelRequested
+// "Sign without a timestamp".
+//
+// Never for a level a calling program named (C26, D-469): it asked for
+// that level, and the person at the window cannot take less for it.
+//
+// After an authority that was chosen has failed, yes, since DECISION 4
+// (D-519) — except for B-LT that somebody asked for, which still refuses
+// and saves nothing. With no authority chosen at all, only at the best
+// available, as D-478 left it.
+func offersWithoutTimestamp(reason consent.TSAReason, asked levelAsked) bool {
+	switch {
+	case asked.byCaller:
+		return false
+	case reason == consent.TSAReasonUnreachable:
+		return !asked.requested || asked.level != pades.LevelBLT
+	default:
+		return !asked.requested
+	}
 }
 
 // acceptedTSAChoice is the page's recorded answer, or "" for one the

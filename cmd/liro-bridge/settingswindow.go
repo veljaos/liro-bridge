@@ -34,6 +34,7 @@ type settingsFormState struct {
 	RemoveOrigin          string `json:"removeOrigin"`
 	Locale                string `json:"locale"`
 	StartWithWindows      bool   `json:"startWithWindows"`
+	TimestampChoice       string `json:"timestampChoice"`
 	TSAURL                string `json:"tsaURL"`
 	TSAUser               string `json:"tsaUser"`
 	TSAPassword           string `json:"tsaPassword"`
@@ -203,10 +204,7 @@ func handleSettingsAction(win ui.Window, c *i18n.Catalogue, cfg config.Config, p
 		newCfg.ExplorerMenuEnabled = explorerMenuSetting(runtime.GOOS, cfg.ExplorerMenuEnabled, state.ExplorerMenu)
 		newCfg.DocumentSigningEnabled = state.DocumentSigning
 		newCfg.CertificateListingEnabled = state.CertificateListing
-		newCfg.SignatureLevel = state.SignatureLevel
-		// A level saved from here was chosen (D-476); only the best
-		// available, the empty value, was not.
-		newCfg.SignatureLevelChosen = state.SignatureLevel != ""
+		applyTimestampAndLevel(&newCfg, state)
 		newCfg.UpdateCheckEnabled = state.CheckUpdatesDaily
 		if err := config.Save(config.DefaultPath(), newCfg); err != nil {
 			slog.Warn("settings: saving config failed", "error", err)
@@ -292,6 +290,20 @@ func handleSettingsAction(win ui.Window, c *i18n.Catalogue, cfg config.Config, p
 	}
 }
 
+// applyTimestampAndLevel writes the two answers that are one decision.
+// "No timestamp" is B-B, so choosing it sets the level (DECISION 4,
+// D-519) and the level list, which is hidden then, is not read.
+func applyTimestampAndLevel(cfg *config.Config, state settingsFormState) {
+	cfg.TimestampChoice = state.TimestampChoice
+	cfg.SignatureLevel = state.SignatureLevel
+	if state.TimestampChoice == config.TimestampNone {
+		cfg.SignatureLevel = "b-b"
+	}
+	// A level saved from here was chosen (D-476); only the best
+	// available, the empty value, was not.
+	cfg.SignatureLevelChosen = cfg.SignatureLevel != ""
+}
+
 // startAtLoginKey is the catalogue key for the autostart row's label.
 // The page asks for one key whatever the platform; on Linux, where the
 // row is an XDG autostart entry (F12 §8), the text must not say
@@ -329,6 +341,15 @@ func buildSettingsInit(c *i18n.Catalogue, cfg config.Config, pairings []api.Pair
 			"settings.language_label":                 c.T("settings.language_label"),
 			"settings.start_with_windows":             c.T(startAtLoginKey(runtime.GOOS)),
 			"settings.tsa_label":                      c.T("settings.tsa_label"),
+			"settings.tsa_not_chosen":                 c.T("settings.tsa_not_chosen"),
+			"settings.tsa_qualified":                  c.T("settings.tsa_qualified"),
+			"settings.tsa_qualified_recipient":        c.T("settings.tsa_qualified_recipient"),
+			"settings.tsa_free":                       c.T("settings.tsa_free"),
+			"settings.tsa_free_recipient":             c.T("settings.tsa_free_recipient"),
+			"settings.tsa_none":                       c.T("settings.tsa_none"),
+			"settings.tsa_none_recipient":             c.T("settings.tsa_none_recipient"),
+			"settings.tsa_other":                      c.T("settings.tsa_other"),
+			"settings.tsa_other_recipient":            c.T("settings.tsa_other_recipient"),
 			"settings.tsa_custom_url_placeholder":     c.T("settings.tsa_custom_url_placeholder"),
 			"settings.tsa_url_label":                  c.T("settings.tsa_url_label"),
 			"settings.tsa_url_hint":                   c.T("settings.tsa_url_hint"),
@@ -348,7 +369,6 @@ func buildSettingsInit(c *i18n.Catalogue, cfg config.Config, pairings []api.Pair
 			"settings.certificate_listing_hint":       c.T("settings.certificate_listing_hint"),
 			"settings.stamp_settings":                 c.T("settings.stamp_settings"),
 			"settings.signature_level_label":          c.T("settings.signature_level_label"),
-			"settings.level_bb":                       c.T("settings.level_bb"),
 			"settings.level_bt":                       c.T("settings.level_bt"),
 			"settings.level_blt":                      c.T("settings.level_blt"),
 			"settings.level_best":                     c.T("settings.level_best"),
@@ -370,6 +390,7 @@ func buildSettingsInit(c *i18n.Catalogue, cfg config.Config, pairings []api.Pair
 		"model": map[string]any{
 			"locale":                cfg.Locale,
 			"startWithWindows":      cfg.StartWithWindows,
+			"timestampChoice":       cfg.ShownTimestampChoice(),
 			"tsaURL":                cfg.TSAURL,
 			"tsaUser":               cfg.TSAUser,
 			"tsaPassword":           cfg.TSAPassword,

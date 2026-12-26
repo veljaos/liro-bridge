@@ -9,6 +9,7 @@ import (
 	"io"
 	"math/big"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -48,6 +49,37 @@ type Client struct {
 	Endpoint   string
 	Auth       Auth
 	HTTPClient *http.Client // nil means build one from Auth
+
+	// MinInterval is the least time between two requests from this
+	// client, retries included. Zero is no limit. It is for an authority
+	// that publishes one (FreeTSA: one a second per address, D-521).
+	MinInterval time.Duration
+
+	mu       sync.Mutex
+	nextSend time.Time
+}
+
+// waitTurn holds a request back until MinInterval has passed since the
+// one before it.
+func (c *Client) waitTurn(ctx context.Context) error {
+	if c.MinInterval <= 0 {
+		return nil
+	}
+	c.mu.Lock()
+	now := time.Now()
+	at := c.nextSend
+	if at.Before(now) {
+		at = now
+	}
+	c.nextSend = at.Add(c.MinInterval)
+	c.mu.Unlock()
+
+	select {
+	case <-time.After(at.Sub(now)):
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // NewClient returns a Client for endpoint, building an *http.Client
@@ -120,6 +152,9 @@ func (c *Client) Timestamp(ctx context.Context, digest []byte) (*Response, error
 			}
 		}
 
+		if err := c.waitTurn(ctx); err != nil {
+			return nil, err
+		}
 		resp, err := c.doOnce(ctx, reqDER)
 		if err == nil {
 			if verr := validateResponse(resp, digest, nonce); verr != nil {
