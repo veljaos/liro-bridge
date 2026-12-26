@@ -432,7 +432,7 @@ front of the same person.
 
 ```json
 {
-  "certificateThumbprint": "7758D4D4B8973EA619B3225185EDE740B3D1ECCE",
+  "certificateThumbprint": "7777777777777777777777777777777777777777",
   "digestAlgorithm": "SHA256",
   "digests": ["<base64>", "..."],
   "labels": ["ugovor.pdf", "..."]
@@ -574,8 +574,8 @@ GET /v2/certificates
 {
   "certificates": [
     {
-      "thumbprint": "7758D4D4B8973EA619B3225185EDE740B3D1ECCE",
-      "displayName": "ВЕЉКО СТАНОЈЕВИЋ",
+      "thumbprint": "7777777777777777777777777777777777777777",
+      "displayName": "МИЉАН ТЕСТОЈЕВИЋ",
       "issuer": "MUPGradjaniCA4",
       "purpose": "signing",
       "qualified": true,
@@ -584,7 +584,7 @@ GET /v2/certificates
     },
     {
       "thumbprint": "1B2C3D4E5F60718293A4B5C6D7E8F90102030405",
-      "displayName": "Zoran Milovanović",
+      "displayName": "Miran Testovanović",
       "issuer": "Halcom CA PO 2",
       "purpose": "signing",
       "qualified": true,

@@ -52,7 +52,7 @@ func TestBuildCertificateOptionsRoleFromPurpose(t *testing.T) {
 // — the thumbprint tail and role must be enough to tell them apart even
 // when DisplayName and Issuer are identical.
 func TestBuildCertificateOptionsDistinguishesIdenticalSubjects(t *testing.T) {
-	shared := classify.Subject{DisplayName: "Zoran Milovanović"}
+	shared := classify.Subject{DisplayName: "Miran Testovanović"}
 	certs := []classify.Info{
 		{Thumbprint: "0123456789ABCDEF01234567", Subject: shared, IssuerCN: "Halcom", Purpose: classify.PurposeSigning},
 		{Thumbprint: "FEDCBA9876543210FEDCBA98", Subject: shared, IssuerCN: "Halcom", Purpose: classify.PurposeAuthentication},

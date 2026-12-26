@@ -4,7 +4,7 @@ thisUpdate  2026-09-19T04:02:30Z
 nextUpdate  2026-09-20T04:09:58Z
 bytes       30017248
 entries     852923
-serial      20F048A768F56F099E
+serial      [serial removed]
 present     no
 sample      every 1705-th entry
 --- serials ---

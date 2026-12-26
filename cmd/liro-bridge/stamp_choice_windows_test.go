@@ -326,8 +326,8 @@ func TestOutputExistsScreenShowsBothPaths(t *testing.T) {
 	m, _ := testMainWindow(t, "sr-Latn", config.Default(), nil)
 	win := m.win
 
-	existing := `C:\Users\Veljko\Documents\ugovor-potpisan.pdf`
-	rename := `C:\Users\Veljko\Documents\ugovor-potpisan-2.pdf`
+	existing := `C:\Users\Miljan\Documents\ugovor-potpisan.pdf`
+	rename := `C:\Users\Miljan\Documents\ugovor-potpisan-2.pdf`
 	if err := win.PostJSON(askOutputExistsPayload(existing, rename, c)); err != nil {
 		t.Fatalf("PostJSON: %v", err)
 	}

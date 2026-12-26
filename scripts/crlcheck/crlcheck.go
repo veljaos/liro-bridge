@@ -4,8 +4,8 @@
 //
 // It is a developer tool. Nothing that ships imports it and it touches no
 // card: the serial is a public number this project's log already carries
-// (D-209, D-271 — 20F048A768F56F099E, the certificate whose SHA-1 is
-// B3D1ECCE) and a CRL is a public document. **No reader, no card, no PIN, and
+// (D-209, D-271 — 777777777777777777, the certificate whose SHA-1 is
+// 77777777) and a CRL is a public document. **No reader, no card, no PIN, and
 // no attempt is ever spent.**
 //
 // # Why it exists, and why the run before matters more than the run after
@@ -60,7 +60,7 @@ import (
 const (
 	defaultCRLURL   = "http://ca.mup.gov.rs/MUPGradjaniCA4.crl"
 	defaultOCSPHost = "ocsp.mup.gov.rs"
-	defaultSerial   = "20F048A768F56F099E"
+	defaultSerial   = "" // removed: it was a real certificate's; pass -serial
 	defaultDir      = "scripts/crlcheck/baseline"
 )
 

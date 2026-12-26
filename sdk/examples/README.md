@@ -105,8 +105,8 @@ a row, and every example avoids all four by construction:
 
 ## Two things a Windows console will do to you
 
-**Serbian names.** A certificate's display name is `Zoran Milovanović` or
-`ВЕЉКО СТАНОЈЕВИЋ`; that is the normal case for this product, not an edge one. A
+**Serbian names.** A certificate's display name is `Miran Testovanović` or
+`МИЉАН ТЕСТОЈЕВИЋ`; that is the normal case for this product, not an edge one. A
 Windows console runs on a legacy code page, and Python **raises
 `UnicodeEncodeError` and dies** on such a name unless `sys.stdout` is
 reconfigured — measured, on the certificate listing, first run. `sign.py`,

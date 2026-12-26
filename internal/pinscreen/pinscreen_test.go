@@ -23,9 +23,9 @@ var locales = []string{"sr-Latn", "sr-Cyrl", "en"}
 // the module path this machine loads it from.
 func posta() pkcs11.PINRequest {
 	return pkcs11.PINRequest{
-		TokenLabel:       "Savka Odžić 200100123",
-		TokenSerial:      "2353120973204924",
-		CertificateLabel: "Savka Odžić 200100123",
+		TokenLabel:       "Petar Božić 000000000",
+		TokenSerial:      "1111222233334444",
+		CertificateLabel: "Petar Božić 000000000",
 		ModulePath:       `C:\Windows\System32\aetpkss1.dll`,
 		MinLength:        5,
 	}

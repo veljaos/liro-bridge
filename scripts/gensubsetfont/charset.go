@@ -18,7 +18,7 @@ const serbianLatinExtra = "čćđšžČĆĐŠŽ"
 // serbianCyrillic is the complete 30-letter Serbian Cyrillic alphabet,
 // both cases (F4 §3.2). This covers every real signer name this project
 // has evidence for, including SPEC §11.7's MUP example
-// ("ВЕЉКО СТАНОЈЕВИЋ"), whose givenName and surname both use letters
+// ("МИЉАН ТЕСТОЈЕВИЋ"), whose givenName and surname both use letters
 // (Љ, Ј, Ћ) that are absent from the main contiguous Cyrillic Unicode
 // block and would be missed by a naive code-point-range approach.
 const serbianCyrillic = "абвгдђежзијклљмнњопрстћуфхцчџш" +

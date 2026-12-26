@@ -567,10 +567,10 @@ both are absent. No regular expression or string-splitting is ever
 applied to CN.
 
 **Why.** SPEC §11.7 gives three real CN values that make any CN-parsing
-regex unreliable by construction: `"ВЕЉКО СТАНОЈЕВИЋ 011445479 Sign"`
+regex unreliable by construction: `"[name and number removed] Sign"`
 (Cyrillic, trailing CA number, literal English word " Sign" appended),
-`"Zoran Milovanović 246275"` (Latin name plus trailing number, no
-suffix word), and `"Redžvel Mešković 200094362"` (same shape, different
+`"[name and number removed]"` (Latin name plus trailing number, no
+suffix word), and `"[name and number removed]"` (same shape, different
 issuer). No single pattern separates the name from the trailing content
 across all three without issuer-specific special-casing, and a fourth
 issuer would break it again. `givenName`/`surname` are separate,
@@ -1992,7 +1992,7 @@ outside-the-generator check exists too: `internal/pades/appearance/font_test.go`
 *committed* `notosans-subset.ttf` asset with the same independent
 decoder and compares every CID `EncodeCIDs` produces for SPEC §11.7's
 real MUP name against that decoder's own `GlyphIndex` — and a rendered
-visual check (a 900×80 rasterisation of "ВЕЉКО СТАНОЈЕВИЋ čćđšž АБВ" via
+visual check (a 900×80 rasterisation of "[name removed] čćđšž АБВ" via
 `golang.org/x/image/vector`, done once during this phase's manual
 development and not committed as a test, since it duplicates what the
 geometry and CID-matching tests already assert byte-for-byte) confirmed
@@ -2599,9 +2599,9 @@ weigh):**
   D-019 established for F1's certificate listing, applied here to the
   stamp: `internal/pades.signerDisplayName` reproduces SPEC §11.7's
   three real, measured CN values directly in
-  `TestSignerDisplayNameUsesGivenNameAndSurname` (`ВЕЉКО СТАНОЈЕВИЋ
-  011445479 Sign`, `Zoran Milovanović 246275`, `Redžvel Mešković
-  200094362`) and asserts the built name is exactly the given/surname
+  `TestSignerDisplayNameUsesGivenNameAndSurname` (`[name removed]
+  [number removed] Sign`, `[name and number removed]`, `[name removed]
+  [number removed]`) and asserts the built name is exactly the given/surname
   pair, containing neither the CA number nor MUP's literal " Sign"
   suffix. See D-054 for why this logic lives in `internal/pades` rather
   than being imported from `internal/trust/classify`.
@@ -7835,8 +7835,8 @@ on its own line, left-aligned beside the logo:
 
 ```
 Дигитално потписано
-ВЕЉКО СТАНОЈЕВИЋ
-SN 20F048A768F56F099E
+[name removed]
+SN [serial removed]
 04.09.2026. 15:04:33
 ```
 
@@ -7864,12 +7864,12 @@ whatever language the interface is in. A MUP certificate reads Cyrillic
 and a Halcom one Latin in all three interfaces. Rendered and looked at,
 both:
 
-- MUP, Cyrillic interface: `Дигитално потписано` / `ВЕЉКО СТАНОЈЕВИЋ`
-- Halcom, English interface: `Digitally signed` / `ZORAN MILOVANOVIĆ`
+- MUP, Cyrillic interface: `Дигитално потписано` / `[name removed]`
+- Halcom, English interface: `Digitally signed` / `[name removed]`
 
 The second is also what proves the upper-casing is a change of case and
-not of script: `strings.ToUpper` is Unicode-aware, so `Milovanović`
-becomes `MILOVANOVIĆ` with its Ć intact — a character the font subset
+not of script: `strings.ToUpper` is Unicode-aware, so `[name removed]`
+becomes `[name removed]` with its Ć intact — a character the font subset
 already carries (F4 §3.2).
 
 **The date is not localised either.** `02.01.2006. 15:04:05` in every
@@ -8071,7 +8071,7 @@ real left side bearing — its own outline's `xMin` — instead of zero, and
 than left at zero. The committed `notosans-subset.ttf` is regenerated.
 
 **What the owner saw.** Accepting the reworked stamp on a real signed
-document: everything correct except that in `ВЕЉКО СТАНОЈЕВИЋ` the Ј and
+document: everything correct except that in `[name removed]` the Ј and
 the Е were too close together. Blown up from the rendered stamp, they
 touch.
 
@@ -8122,7 +8122,7 @@ tables agree, so the reason this letter showed first is recorded where
 someone will read it.
 
 **An assertion that was tried and is wrong, recorded so it is not tried
-again.** The first version of that second test walked `СТАНОЈЕВИЋ` glyph
+again.** The first version of that second test walked `[name removed]` glyph
 by glyph and required each letter's ink to start after the previous
 letter's ink ended. It fails on a *correct* font: Ј's ink legitimately
 begins 18 units before О's ends, because the two overlap horizontally
@@ -8178,7 +8178,7 @@ their own designers.
 
 **Verified by looking at it, before and after.** The 190 × 48 stamp,
 signed with the real MUP certificate's Subject and rasterised at 10× and
-cropped to the stamp's own rectangle: before, `СТАНОЈЕВИЋ` has a visible
+cropped to the stamp's own rectangle: before, `[name removed]` has a visible
 gap between О and Ј and none between Ј and Е; after, the word is evenly
 spaced. Both images were looked at, not measured — the defect was
 reported by eye and is settled by eye.
@@ -9828,8 +9828,8 @@ byte-for-byte identical (SPEC §11.5), and on a MUP card the name and the
 issuer match too. So what the list actually showed was this:
 
 ```
-ВЕЉКО СТАНОЈЕВИЋ
-za prijavu — MUP Gradjani CA 4          DA534AC6
+[name removed]
+za prijavu — MUP Gradjani CA 4          [thumbprint removed]
 Ovaj sertifikat se ne može koristiti za potpisivanje.
 ```
 
@@ -13221,7 +13221,7 @@ name, on both screens, in all three locales. At 210 it fails with
 answers with one entry per certificate a person would be offered:
 
 ```json
-{"certificates":[{"thumbprint":"52EA0BAB…","displayName":"Zoran Milovanović",
+{"certificates":[{"thumbprint":"[thumbprint removed]…","displayName":"[name removed]",
   "issuer":"Halcom BG CA PL e-signature","purpose":"signing","qualified":true,
   "usable":false,"notUsableReason":"CARD_NOT_PRESENT","isTestKey":false}]}
 ```
@@ -14069,7 +14069,7 @@ there is no darker grey to reach for.
 
 ### 4. The serial is grouped in fours, and it fits
 
-`SN 20F0 48A7 68F5 6F09 9E`, from the left, so the short group falls at
+`SN [serial removed]`, from the left, so the short group falls at
 the end where a reader comparing digit by digit has already stopped
 counting. Eighteen unbroken hexadecimal digits is not something a person
 can read off a page, check against a certificate viewer, or read down a
@@ -14081,8 +14081,8 @@ stamp's width is fixed, so it was measured rather than assumed:
 
 | Line | Width at 7pt | Text column |
 |---|---|---|
-| `SN 20F048A768F56F099E` (was) | 82.30 pt | 142 pt |
-| `SN 20F0 48A7 68F5 6F09 9E` (is) | **89.58 pt** | 142 pt |
+| `SN [serial removed]` (was) | 82.30 pt | 142 pt |
+| `SN [serial removed]` (is) | **89.58 pt** | 142 pt |
 
 The text column is `190 − (4 + 36 + 4) − 4 = 142` points. The grouped
 line is 89.58 of them at the nominal 7pt, with 52 points to spare.
@@ -14120,7 +14120,7 @@ leading over the box and read as a paragraph rather than a stamp.
 ### How this was verified
 
 - **A real document, signed with a real card.** The MUP certificate on
-  this machine (`…B3D1ECCE`, ВЕЉКО СТАНОЈЕВИЋ, MUP Gradjani CA 4),
+  this machine (`[thumbprint removed]`, [name removed], MUP Gradjani CA 4),
   B-B — the command line was given no `--tsa`, so B-T degraded under
   `--on-tsa-failure b-b` and said so, which is [[D-067]] and [[D-047]]
   and not this change's business. The result verifies:
@@ -14675,7 +14675,7 @@ decision entry alone.
 the point of F8 §8's rule and it earned itself immediately:
 
 1. **`sign.py` died on a Serbian name.** `UnicodeEncodeError: 'charmap'
-   codec can't encode character 'ć'` — printing `Milovanović` to a
+   codec can't encode character 'ć'` — printing `[name removed]` to a
    Windows console under cp1252, on the certificate listing, first run.
    Every real certificate has such a name; the example would have failed
    for every user of this product. Fixed by reconfiguring `sys.stdout`,
@@ -20203,7 +20203,7 @@ Every one was looked at, not grepped.
 | 04 metod | — | none | clean |
 | 05 napredak | — | the same invented file names | clean |
 | 06 izvestaj | — | invented path `C:\Users\Ana\Dokumenti\Fakture` | clean |
-| 07 dnevnik | — | **`B3D1ECCE`, four times** | **finding, below** |
+| 07 dnevnik | — | **`[thumbprint removed]`, four times** | **finding, below** |
 | 08 podesavanja | — | every field empty or a default | clean |
 | 09 upozorenje-izdavac | **was 1.0.2** | **was the owner's profile and an agent directory** | recaptured here |
 | 10 smartscreen | — | none | clean |
@@ -20216,9 +20216,9 @@ is the reason this sweep found one thing rather than nine.
 
 ### The one other finding, reported rather than fixed
 
-**`07-dnevnik.png` shows `B3D1ECCE` on all four audit entries. That is
+**`07-dnevnik.png` shows `[thumbprint removed]` on all four audit entries. That is
 the owner's own MUP certificate**, named in [[D-209]] in as many words:
-"The MUP certificate on this machine (`…B3D1ECCE`, ВЕЉКО СТАНОЈЕВИЋ, MUP
+"The MUP certificate on this machine (`[thumbprint removed]`, [name removed], MUP
 Gradjani CA 4)".
 
 It is the same class as the defect this entry fixes — real data from the
@@ -20272,7 +20272,7 @@ button in both languages, which is the trade [[D-242]] made and
 **Phase:** F10
 
 **What this closes.** [[D-261]] swept every figure in both guides and
-found one carrying something real: `07-dnevnik.png` showed `B3D1ECCE` on
+found one carrying something real: `07-dnevnik.png` showed `[thumbprint removed]` on
 all four audit entries, which [[D-209]] names as the owner's own MUP
 certificate — three figures after the certificate step shows an invented
 signer with an invented thumbprint `7E5B3F2A`. It was reported and left.
@@ -21244,7 +21244,7 @@ built 2024-12-12 — chosen over the five-year-older `MUP RS\Celik` build
 because SPEC §11.11 names TrustEdgeID as the middleware MUP and Pošta both
 use, so one answer covers two issuers. Cryptoki 2.20, `CardEdge PKCS#11
 Library` 1.0. Token `NetSeT's CardEdge Token`, model `SSCD v1`, serial
-`ID011445479`, `minPin=4 maxPin=8`. A read-only public session
+`ID[number removed]`, `minPin=4 maxPin=8`. A read-only public session
 (`CKF_SERIAL_SESSION` alone), handle 32776, state `CKS_RO_PUBLIC_SESSION`.
 
 **The PIN counter, read immediately before and immediately after, so that
@@ -21807,9 +21807,9 @@ violation, reproduced twice.
 because `CKR_OK` is exactly what a wrong layout returns.** Both certificates
 come off the MUP card through both NetSeT modules and parse with
 `crypto/x509`, and four facts already in this log agree: serial
-`20F048A768F56F099E` is [[D-209]]'s stamp example, SHA-1 `…B3D1ECCE` is
+`[serial removed]` is [[D-209]]'s stamp example, SHA-1 `[thumbprint removed]` is
 [[D-209]]'s and [[D-243]]'s, the authentication twin is [[D-149]]'s
-`…DA534AC6`, and the key usages are SPEC §11.4's MUP row exactly — 3 on the
+`[thumbprint removed]`, and the key usages are SPEC §11.4's MUP row exactly — 3 on the
 signing certificate (`digitalSignature`+`contentCommitment`) and 5 on the twin
 (`digitalSignature`+`keyEncipherment`).
 
@@ -22147,7 +22147,7 @@ demand, the control becomes cheap and worth taking then.
 Nothing was found that moves the rate. Checked and rejected: something the
 module writes on first contact with an unknown card — the only thing the
 machine wrote in the window was
-`AppData\Roaming\Microsoft\SystemCertificates\My\Certificates\AF5063BB…AA54`,
+`AppData\Roaming\Microsoft\SystemCertificates\My\Certificates\[thumbprint removed]…AA54`,
 the Pošta signing certificate, **created 2026-09-05** and merely re-touched
 today by Windows' own `CertPropSvc`, which is that service doing its job with a
 card in the reader and not this session's doing; the preceding module; a second
@@ -22295,8 +22295,8 @@ attempt spent, and none could have been ([[D-268]]'s guard is a property of the
 probe rather than of anybody's discipline).
 
 ```
-slot 52481  label   "Savka Odžić 200100123"
-            serial  "2353120973204924"
+slot 52481  label   "[name and number removed]"
+            serial  "[token serial removed]"
             model   "19C11A06010D0000"
             flags   0x40D   RNG | LOGIN_REQUIRED | USER_PIN_INITIALIZED | TOKEN_INITIALIZED
             PROTECTED_AUTHENTICATION_PATH: false
@@ -22437,11 +22437,11 @@ Measured through SafeSign 3.9.32.1, read-only, and independently re-taken here:
 ```
 slot 52481: 2 certificates on the token, 1 of them CAs
 
-object 10  label    "Savka Odžić 200100123"
-           subject  "Savka Odžić 200100123"
+object 10  label    "[name and number removed]"
+           subject  "[name and number removed]"
            issuer   "Pošta Srbije CA 1"
-           serial   54849CDCD4415E3BCA
-           sha1     AF5063BB74378BD503AB46DD08AEAD205BA2AA54
+           serial   [serial removed]
+           sha1     [thumbprint removed]
            keyUsage 3
 
 object 14  label    "Root CA Certificate"
@@ -22482,7 +22482,7 @@ A chain-completion routine that matched by name, by prefix, by "the token's own
 CA", or by anything short of the exact issuer bytes would build
 
 ```
-Savka Odžić 200100123  ->  Pošta Srbije CA Root
+[name and number removed]  ->  Pošta Srbije CA Root
 ```
 
 which is **a chain that is wrong rather than short**. Nothing signed the first
@@ -23267,7 +23267,7 @@ signature 0: ByteRangeDigestOK=true SignatureOK=true
 
 **That is a real card, a real module, and a card this project had never signed
 with** — F11 §6's condition in its own words. The card is a Pošta e-ID
-("Savka Odžić 200100123", serial 2353120973204924), the module is
+("[name and number removed]", serial [token serial removed]), the module is
 `C:\Windows\System32\aetpkss1.dll`, SafeSign 3.9.32.1, and the path taken is
 PKCS#11 rather than CNG from `C_Initialize` to `C_Sign`.
 
@@ -28286,15 +28286,15 @@ over**, which is the whole reason it was built with one:
 ```
 PIN COUNTER BEFORE  flags=0x40D   COUNT_LOW false  FINAL_TRY false  LOCKED false
 ENUMERATE   2 certificate(s) in 919.0447ms
-  [0]* 2219 bytes  AF5063BB74378BD503AB46DD08AEAD205BA2AA54
-        subject Savka Odžić 200100123   issuer Pošta Srbije CA 1   keyUsage 3
+  [0]* 2219 bytes  [thumbprint removed]
+        subject [name and number removed]   issuer Pošta Srbije CA 1   keyUsage 3
   [1]  1520 bytes  F2E88F597862C490F36C38474C51CC338DCDFB0D
         subject Pošta Srbije CA Root     issuer Pošta Srbije CA Root  keyUsage 96
 ```
 
 Two things fall out of it that are worth more than "it ran".
 
-**Both thumbprints are ones this log already carries.** `AF5063BB…AA54` and
+**Both thumbprints are ones this log already carries.** `[thumbprint removed]…AA54` and
 `F2E88F59…FB0D` are exactly what D-274 measured off this card through this
 module, which means the thumbprint this tool computes agrees with the backend
 and with a measurement taken independently four days earlier.
@@ -28568,9 +28568,9 @@ the card, and that the answer would have been measured either way.
 
 ```
 opening a session and logging in, once, at 13:25:01.217
-  THE CARD IS ASKING.  card Savka Odžić 200100123  accepts 5 to 15 characters
+  THE CARD IS ASKING.  card [name and number removed]  accepts 5 to 15 characters
  IT WORKED. The card accepted the PIN and the session is open.
-   certificate  AF5063BB74378BD503AB46DD08AEAD205BA2AA54
+   certificate  [thumbprint removed]
    chain        0 certificate(s) the token supplied
 VERDICT: the token's flags are IDENTICAL before and after (0x40D).
 ```
@@ -28926,7 +28926,7 @@ this log ([[D-209]], [[D-271]]) — and it stops being available in five days.
 Run at **14:47 CEST** and again at **14:55**:
 
 ```
-serial 20F048A768F56F099E  (SHA-1 ...B3D1ECCE)
+serial [serial removed]  (SHA-1 [thumbprint removed])
 
 OCSP ocsp.mup.gov.rs:80   no connection after 10.0s: dial tcp 195.222.96.163:80: i/o timeout
 OCSP ocsp.mup.gov.rs:443  no connection after 10.0s: dial tcp 195.222.96.163:443: i/o timeout
@@ -28973,7 +28973,7 @@ And `cngprobe` (§7 below) supplied the number that changes the plan:
 |---|---|
 | 2026-09-19 (Sat) | today; baseline taken |
 | 2026-09-22 (Tue) | new card issued, old one cancelled |
-| **2026-09-24** | **B3D1ECCE `notAfter`** |
+| **2026-09-24** | **[thumbprint removed] `notAfter`** |
 
 **The certificate expires two days after it is revoked.** So the state
 "revoked and not yet expired" — the only state in which a revocation check
@@ -29030,20 +29030,20 @@ session, no PIN — was written to answer a planning question, and answered a
 larger one. Five certificates; the two that matter:
 
 ```
-[1] AF5063BB74378BD503AB46DD08AEAD205BA2AA54
+[1] [thumbprint removed]
      provider "Microsoft Smart Card Key Storage Provider"  onHardware true
-     subject  CN=Savka Odžić 200100123      issuer Pošta Srbije CA 1
+     subject  CN=[name and number removed]      issuer Pošta Srbije CA 1
      keyUsage 3     valid 2025-10-08 .. 2030-10-08
 
-[2] 7758D4D4B8973EA619B3225185EDE740B3D1ECCE
+[2] [thumbprint removed]
      provider "Microsoft Smart Card Key Storage Provider"  onHardware true
-     subject  CN=ВЕЉКО СТАНОЈЕВИЋ 011445479 Sign   issuer MUP Gradjani CA 4
-     serial   20F048A768F56F099E    keyUsage 3     valid 2021-09-23 .. 2026-09-24
+     subject  CN=[name and number removed] Sign   issuer MUP Gradjani CA 4
+     serial   [serial removed]    keyUsage 3     valid 2021-09-23 .. 2026-09-24
 ```
 
-`AF5063BB74378BD503AB46DD08AEAD205BA2AA54` is **byte-for-byte the thumbprint
+`[thumbprint removed]` is **byte-for-byte the thumbprint
 `aetpkss1.dll` reported through the worker 32 minutes earlier** ([[D-309]],
-`[0]* 2219 bytes AF5063BB...`). Two processes, two APIs, two vendors, no shared
+`[0]* 2219 bytes [thumbprint removed]...`). Two processes, two APIs, two vendors, no shared
 code path, one number.
 
 `dedupe` in `certificate.go` carries a comment asserting this identity, and
@@ -29061,11 +29061,11 @@ Tuesday.
 
 ### 8. What Tuesday actually changes, so it does not read as a defect later
 
-B3D1ECCE is a cross-check in [[D-149]], [[D-209]], [[D-243]] and the worker
+[thumbprint removed] is a cross-check in [[D-149]], [[D-209]], [[D-243]] and the worker
 measurements. None of them become wrong. But after 2026-09-22 the card in the
 reader answers with a different thumbprint and a different serial, so **a
 measurement taken after Tuesday will not agree with them, and that is the card
-changing rather than the program changing.** Anything needing B3D1ECCE
+changing rather than the program changing.** Anything needing [thumbprint removed]
 specifically has until Tuesday.
 
 One consequence is free and worth taking: **`CodeCertExpired` becomes
@@ -29646,7 +29646,7 @@ was already in the reader, so it was measured rather than scheduled.
 nothing touched the owner's own configuration:
 
 ```
-AF5063BB74378BD503AB46DD08AEAD205BA2AA54   Savka Odžić / Pošta Srbije CA 1
+[thumbprint removed]   [name removed] / Pošta Srbije CA 1
     backends  ["windows-cng", "pkcs11"]
     modules   ["C:\\WINDOWS\\System32\\aetpkss1.dll"]
     usable    true
@@ -29663,7 +29663,7 @@ Three more things the same listing established, none of them asked for:
   a module did.** The merge is not only collapsing duplicates; it is adding what
   CNG cannot reach, which is the whole point of F12 and had never been
   demonstrated in the product.
-- **`…B3D1ECCE` reports `CARD_NOT_PRESENT`**, correctly: the MUP card is not in
+- **`[thumbprint removed]` reports `CARD_NOT_PRESENT`**, correctly: the MUP card is not in
   the reader, the Pošta one is.
 - **Two module failures, and the listing survived both.**
 
@@ -29979,14 +29979,14 @@ would have gone red.
 
 Run by the owner, at the machine, with the Pošta card in the reader.
 
-What he saw, in order: the certificate chooser with `Savka Odžić` selected, the
+What he saw, in order: the certificate chooser with `[name removed]` selected, the
 consent screen, the method screen, an output-file-exists screen, then
 **"Priprema kartice..."** with the document listed as *čeka* — **and the PIN
 dialog immediately, in front, inside the agent's window. He did not have to hunt
 for it.**
 
 The dialog was this program's: title *Unesite PIN*, heading *Liro Bridge traži
-PIN vaše kartice*, *Kartica: Savka Odžić 200100123*, the hint naming 5 to 15
+PIN vaše kartice*, *Kartica: [name and number removed]*, the hint naming 5 to 15
 characters, `Otkaži` / `Potvrdi`.
 
 **He pressed `Otkaži`. Nothing else appeared — no Windows credential dialog, no
@@ -30110,7 +30110,7 @@ the next thing.
 
 The owner opened the certificate chooser with the Pošta card in the reader:
 
-- **`Savka Odžić` appears once. One row.** F11 §4 step 3, on a screen, by a
+- **`[name removed]` appears once. One row.** F11 §4 step 3, on a screen, by a
   person looking at it.
 - The MUP certificate is listed and marked *"Ubacite karticu u čitač"* — that
   card is not in the reader, and the screen says so rather than hiding it.
@@ -30313,7 +30313,7 @@ timestamp     2026-09-19T16:53:07Z
 outcome       approved
 documentCount 1
 achievedLevel B-B
-thumbprint    AF5063BB74378BD503AB46DD08AEAD205BA2AA54
+thumbprint    [thumbprint removed]
 application   local
 backend       pkcs11
 module        C:\WINDOWS\System32\aetpkss1.dll
@@ -30347,9 +30347,9 @@ ByteRangeDigestOK      true   (SHA-256 recomputed over the signed span)
 SignatureOK            true   (RSA over the signed attributes re-tagged as SET OF)
 SigningCertificateOK   true   (signingCertificateV2 certHash against the signer used)
 SignerChainTrusted     true
-signer subject        Savka Odžić 200100123
+signer subject        [name and number removed]
 signer issuer         Pošta Srbije CA 1
-signer serial         54849CDCD4415E3BCA
+signer serial         [serial removed]
 ```
 
 That is the whole claim, end to end: **a private key operation performed on a
@@ -30371,7 +30371,7 @@ kartice..."** with the document listed as *čeka*, then the PIN dialog **within
 about a second, in front, inside the agent's window.**
 
 The dialog was this program's — *Unesite PIN*, *Liro Bridge traži PIN vaše
-kartice*, *Kartica: Savka Odžić 200100123*, the hint naming 5 to 15 characters.
+kartice*, *Kartica: [name and number removed]*, the hint naming 5 to 15 characters.
 SPEC §6.5.1 clause 6 satisfied on hardware, in front of the person it is for.
 
 **No Windows credential dialog appeared at any point**, in either run. That was
@@ -36704,7 +36704,7 @@ in GNOME's path; the dead units are what showed it.
   it trusted would answer GNOME's security question on somebody's behalf.
   That is the shape SPEC §1.1 and §6.5.1 already have — one rule, conditioned
   on the platform.
-- **Maintainer: Veljko Stanojević**, no address; the contact belongs in the
+- **Maintainer: [name removed]**, no address; the contact belongs in the
   README.
 - **Package signing: to be built now rather than carried** — the plan, and
   what a person does to check a signature, are in the session 6 handover and
@@ -37245,7 +37245,7 @@ The four commits before this entry were pushed from this machine at about
   once ([[D-360]]'s fix, measured before the card went in).
 - **`certs`**, 6.2 s: one certificate offered — signing, qualified on QSCD,
   Pošta Srbije CA 1, 2025-10-08 to 2030-10-08, usable, thumbprint
-  `…5BA2AA54` — and a second, hidden (the card's other certificate). Both
+  `[thumbprint removed]` — and a second, hidden (the card's other certificate). Both
   only through SafeSign; OpenSC sees neither.
 - **Request:** `sdk/examples/sign.py ugovor.pdf` (a copy of
   `testdata/pdfs/blank.pdf`). The first pairing expired: `PairingCodeTTL` is
@@ -37259,7 +37259,7 @@ The four commits before this entry were pushed from this machine at about
 
 | | the signed file | control |
 |---|---|---|
-| `scripts/verifypdf` (SPEC §16.4) | `ByteRangeDigestOK`, `SignatureOK`, `SigningCertificateOK`, **`SignerChainTrusted`** all true — signer Savka Odžić, Pošta Srbije CA 1, serial `54849CDCD4415E3BCA` | one byte flipped at offset 100: `ByteRangeDigestOK false`, exit 1 |
+| `scripts/verifypdf` (SPEC §16.4) | `ByteRangeDigestOK`, `SignatureOK`, `SigningCertificateOK`, **`SignerChainTrusted`** all true — signer [name removed], Pošta Srbije CA 1, serial `[serial removed]` | one byte flipped at offset 100: `ByteRangeDigestOK false`, exit 1 |
 | OpenSSL `cms -verify` over the `/ByteRange` span | `CMS Verification successful` | one byte of the content changed: `content verify error`; a certificate that did not sign: `signer certificate not found` |
 
 The chain is trusted against the embedded Trusted List (sequence 36). The
@@ -37270,7 +37270,7 @@ unchanged.
 **The stamp**: a widget at `[393 782 583 830]` — top right, 190 × 48 pt —
 with the logo and three lines drawn in an embedded font subset. The second
 line's glyph pattern (eleven glyphs, a space, the same glyph second and
-fifth) is consistent with "SAVKA ODŽIĆ"; I read the pattern, not the name,
+fifth) is consistent with "[name removed]"; I read the pattern, not the name,
 and the owner can confirm it by opening the file.
 
 ### What the owner watched
@@ -37441,7 +37441,7 @@ app-grid entry with the icon, and the `MimeType=application/pdf` association.
   a signature, and the Windows version installed today may report what it
   did not establish.
 - **The stamp (C14) is closed** by the owner's reading of the signed PDF:
-  "SAVKA ODŽIĆ", Ž and Ć rendered, top right, every line legible.
+  "[name removed]", Ž and Ć rendered, top right, every line legible.
 - **Sentence (7)** of D-362 reads "`ldd %s` pokazuje koja nedostaje", the
   owner's correction.
 
@@ -40351,14 +40351,14 @@ after it had been dropped at a reboot; the owner's Pošta card, SafeSign; the
 installed agent, pid 4923. Predictions were written before either demo.
 
 **Demo A** — windows, in the owner's order: pairing (six digits, typed at the
-demo's prompt), certificate chooser (Savka Odžić), approval with the PIN, the
+demo's prompt), certificate chooser ([name removed]), approval with the PIN, the
 final screen.
 
 | | predicted | measured |
 |---|---|---|
 | A2: certificates listed through the modules | 2 `pkcs11-worker` children, staying | 5796 OpenSC, 5815 SafeSign, by `/proc/PID/cmdline`, alive to the tray's end |
 | A5: a written PDF (**least certain**: never confirmed on either platform) | yes | **three**, `liro-demo/out/demo-a/Ugovor-00{1,2,3}-signed.pdf`, 104 688 bytes each, B-B |
-| both verifiers | valid | `scripts/verifypdf`: every check true, chain trusted, signer "Savka Odžić 200100123", issuer "Pošta Srbije CA 1", exit 0 on each; `pdfsig`: "Signature is Valid", "Total document signed" on each |
+| both verifiers | valid | `scripts/verifypdf`: every check true, chain trusted, signer "[name and number removed]", issuer "Pošta Srbije CA 1", exit 0 on each; `pdfsig`: "Signature is Valid", "Total document signed" on each |
 | the verifiers could fail | — | one byte flipped in a copy of 001: `verifypdf` `ByteRangeDigestOK false`, exit **1**; `pdfsig` "Digest Mismatch" |
 
 `pdfsig`'s "Certificate issuer is unknown" is its own trust store, not a
@@ -43465,9 +43465,9 @@ happened at 14:45:58.
 
 ### The card
 
-`liro-bridge certs` (14:48): one certificate offered — Savka Odžić,
+`liro-bridge certs` (14:48): one certificate offered — [name removed],
 Pošta Srbije CA 1, signing, qualified, on a QSCD, 2025-10-08..2030-10-08,
-thumbprint `…5BA2AA54`, through `/usr/lib64/libaetpkss.so` only — and one
+thumbprint `[thumbprint removed]`, through `/usr/lib64/libaetpkss.so` only — and one
 hidden, **Pošta Srbije CA Root** (`F2E88F59…`, `CERT_NOT_USABLE`), which
 the card itself carries. The prediction I was least sure of, pcscd's polkit
 check on a process outside a logind session scope, did not bite: this
@@ -43568,10 +43568,10 @@ at the file's end.
 
 | | the file | controls |
 |---|---|---|
-| `pdfsig` (poppler) | "Signature is Valid."; signer Savka Odžić 200100123; ranges [0–38667], [104205–104690], "Total document signed"; SHA-256, `ETSI.CAdES.detached`; signing time 15:45:32. Certificate: **"Certificate issuer is unknown"** — no Serbian root in NSS (the prediction said "isn't Trusted"; the wording differs) | byte 500, inside a stream, `i` → `I`: **Digest Mismatch**, exit 1. Byte 100 (`]`) also: Digest Mismatch, but it broke the syntax too, so 500 is the clean one |
+| `pdfsig` (poppler) | "Signature is Valid."; signer [name and number removed]; ranges [0–38667], [104205–104690], "Total document signed"; SHA-256, `ETSI.CAdES.detached`; signing time 15:45:32. Certificate: **"Certificate issuer is unknown"** — no Serbian root in NSS (the prediction said "isn't Trusted"; the wording differs) | byte 500, inside a stream, `i` → `I`: **Digest Mismatch**, exit 1. Byte 100 (`]`) also: Digest Mismatch, but it broke the syntax too, so 500 is the clean one |
 | OpenSSL `cms -verify -binary` over the span, `-noverify` | **CMS Verification successful** | one content byte changed: **content verify error**; an unrelated certificate as signer (`-nointern -certfile`): **signer certificate not found** |
 
-The signer is D-361's: SHA-1 `AF5063BB…5BA2AA54`, serial `54849CDCD4415E3BCA`.
+The signer is D-361's: SHA-1 `[thumbprint removed]`, serial `[serial removed]`.
 
 **Not checked** — recorded as not checked, not as checked another way:
 
@@ -44876,7 +44876,7 @@ rather finish the condition I set than tick a box I did not earn."
 | R1 | **Podešavanja**: painted | 21:21:04.863 "opening from the main window" door=settings; 21:21:05.133 "settings: window open" |
 | R2 | **Izvezi dnevnik revizije**: the portal's folder chooser, "Izaberite fasciklu…", Select; Documents. Settings: "Dnevnik revizije je izvezen u /home/velja/Documents", `liro-audit-20261005-212209.jsonl` — 9 zapisa, the report, "provera ispravnosti: u redu" | 21:22:09.868 "settings: audit log exported"; **both files 0600** (umask 0022 here, so `os.Create` would have given 0644 — could fail); the report `entryCount` 9, one chain, OK, `BrokenAt` −1 |
 | R3 | Settings closed with the **title bar's ×** | 21:23:23.558 "settings: the window was closed from outside the page, not by Zatvori" |
-| R4 | **Sertifikati**: painted — the Pošta signing certificate, CA 1, …5BA2AA54, "kvalifikovan"; closed with its Zatvori | 21:23:27.718 door=certificates; the certificates window logs no close |
+| R4 | **Sertifikati**: painted — the Pošta signing certificate, CA 1, [thumbprint removed], "kvalifikovan"; closed with its Zatvori | 21:23:27.718 door=certificates; the certificates window logs no close |
 | R5 | **Dnevnik revizije**: painted, nine entries matching the export | 21:25:37.785 door=auditLog |
 
 **The least certain prediction was R2's chooser** — the helper's folder

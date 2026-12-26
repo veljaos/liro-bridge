@@ -95,7 +95,7 @@ func TestMUPDisplayNameExcludesTrailingNumberAndSignSuffix(t *testing.T) {
 	if strings.ContainsAny(info.Subject.DisplayName, "0123456789") {
 		t.Fatalf("DisplayName = %q, must not contain the CA number from CN", info.Subject.DisplayName)
 	}
-	want := "Вељко Станојевић"
+	want := "Миљан Тестојевић"
 	if info.Subject.DisplayName != want {
 		t.Fatalf("DisplayName = %q, want %q", info.Subject.DisplayName, want)
 	}

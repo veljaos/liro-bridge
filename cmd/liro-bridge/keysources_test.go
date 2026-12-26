@@ -59,12 +59,12 @@ func TestAConfiguredModulesPathIsNotWrittenIntoTheAuditLog(t *testing.T) {
 			module string
 			want   string
 		}{
-			{"windows, under a user profile", `C:\Users\Veljko\Desktop\vendor\netsetpkcs11_x64.dll`, "netsetpkcs11_x64.dll"},
-			{"windows, typed with forward slashes", `C:/Users/Veljko/vendor/lib.dll`, "lib.dll"},
+			{"windows, under a user profile", `C:\Users\Miljan\Desktop\vendor\netsetpkcs11_x64.dll`, "netsetpkcs11_x64.dll"},
+			{"windows, typed with forward slashes", `C:/Users/Miljan/vendor/lib.dll`, "lib.dll"},
 			{"windows, drive-relative with no separator", `C:netsetpkcs11_x64.dll`, "netsetpkcs11_x64.dll"},
-			{"windows, a UNC share named after a person", `\\fileserver\Veljko\vendor\lib.dll`, "lib.dll"},
-			{"linux, under a home directory", "/home/veljko/vendor/libaetpkss.so", "libaetpkss.so"},
-			{"linux, a deeper path", "/opt/veljko/lib/pkcs11/libsofthsm2.so", "libsofthsm2.so"},
+			{"windows, a UNC share named after a person", `\\fileserver\Miljan\vendor\lib.dll`, "lib.dll"},
+			{"linux, under a home directory", "/home/miljan/vendor/libaetpkss.so", "libaetpkss.so"},
+			{"linux, a deeper path", "/opt/miljan/lib/pkcs11/libsofthsm2.so", "libsofthsm2.so"},
 			{"already a bare file name", "netsetpkcs11_x64.dll", "netsetpkcs11_x64.dll"},
 		} {
 			t.Run(c.what, func(t *testing.T) {
@@ -81,7 +81,7 @@ func TestAConfiguredModulesPathIsNotWrittenIntoTheAuditLog(t *testing.T) {
 						"SPEC §6.7 says this log never contains personal names, and a configured "+
 						"path can be under a user profile (GOOS=%s)", got, i, runtime.GOOS)
 				}
-				if strings.Contains(strings.ToLower(got), "veljko") {
+				if strings.Contains(strings.ToLower(got), "miljan") {
 					t.Errorf("auditModule() = %q, which carries a personal name (GOOS=%s)", got, runtime.GOOS)
 				}
 			})

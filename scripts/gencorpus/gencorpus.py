@@ -32,8 +32,8 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
-CYRILLIC = "Уговор о пружању услуга. Странка: ВЕЉКО СТАНОЈЕВИЋ."
-LATIN = "Ugovor o pruzanju usluga. Stranka: Zoran Milovanovic."
+CYRILLIC = "Уговор о пружању услуга. Странка: МИЉАН ТЕСТОЈЕВИЋ."
+LATIN = "Ugovor o pruzanju usluga. Stranka: Miran Testovanovic."
 MIXED = "Račun / Рачун br. 2026-0417 — čćđšž ЧЋЂШЖ"
 
 

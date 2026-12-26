@@ -21,7 +21,7 @@ import (
 // *given* value rather than one computed here: Gather takes the enumerating
 // backend's word for it, exactly as it does in the product, so a test that
 // recomputed it would be checking something Gather never does.
-const collapseThumb = "AF5063BB74378BD503AB46DD08AEAD205BA2AA54"
+const collapseThumb = "9999999999999999999999999999999999999999"
 
 func collapseCertificate(t *testing.T) ([]byte, string) {
 	t.Helper()

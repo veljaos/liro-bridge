@@ -76,10 +76,10 @@ func (o signerOrigin) auditModule() string {
 //
 //	                                        filepath.Base on
 //	input                                   windows                 linux
-//	C:\Users\Veljko\vendor\lib.dll          lib.dll                 the whole path
+//	C:\Users\Miljan\vendor\lib.dll          lib.dll                 the whole path
 //	C:netsetpkcs11_x64.dll                  netsetpkcs11_x64.dll    the whole string
 //	\\server\share\vendor\lib.dll           lib.dll                 the whole path
-//	/home/veljko/vendor/libaetpkss.so       libaetpkss.so           libaetpkss.so
+//	/home/miljan/vendor/libaetpkss.so       libaetpkss.so           libaetpkss.so
 //
 // So the asymmetry is not that filepath.Base is "platform-dependent" in the
 // even-handed way that sounds. Windows' filepath already handles both
@@ -102,8 +102,8 @@ func (o signerOrigin) auditModule() string {
 //
 // What it does not promise, said here because the doc comment on
 // audit.Entry.Module can be read as promising it: a *file name* can itself
-// carry a personal name — `/opt/veljko-vendor-lib.so` reduces to
-// `veljko-vendor-lib.so` — and no rule at this layer can tell a person's name
+// carry a personal name — `/opt/miljan-vendor-lib.so` reduces to
+// `miljan-vendor-lib.so` — and no rule at this layer can tell a person's name
 // from a vendor's. Reducing a configured path to its file name is the decision
 // D-313 recorded; it bounds the exposure to one path element and does not
 // remove it.

@@ -31,7 +31,7 @@ it for real. The demos refuse to do that silently — they stop and make
 you type `yes` first — but the simplest thing is to run the right agent.
 
 There is also a **real MUP card in your reader right now**
-(`ВЕЉКО СТАНОЈЕВИЋ`, `…B3D1ECCE`), which is why this is worth spelling
+(`МИЉАН ТЕСТОЈЕВИЋ`, `…77777777`), which is why this is worth spelling
 out.
 
 ### Starting the soft-token agent
@@ -58,7 +58,7 @@ You can confirm the soft token is visible before starting anything:
 The third entry should be `Liro Bridge Soft Token … (TEST KLJUČ) ✓ upotrebljiv`.
 
 **So: no card needed.** Put your card in only if you want to watch the
-real thing, in which case pass `LIRO_THUMBPRINT=…B3D1ECCE` — or just say
+real thing, in which case pass `LIRO_THUMBPRINT=…77777777` — or just say
 `yes` at the prompt.
 
 ---

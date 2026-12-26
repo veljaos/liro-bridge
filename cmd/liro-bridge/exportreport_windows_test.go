@@ -107,7 +107,7 @@ func TestExportNamesBothFilesAndSaysWhatTheyAre(t *testing.T) {
 // with a real rendered height, and without widening the window (D-096).
 func TestExportConfirmationRendersBothFiles(t *testing.T) {
 	const (
-		target      = `C:\Users\Veljko\Desktop\Izvoz`
+		target      = `C:\Users\Miljan\Desktop\Izvoz`
 		entriesName = "liro-audit-20260905-143515.jsonl"
 		reportName  = "liro-audit-20260905-143515-report.json"
 	)

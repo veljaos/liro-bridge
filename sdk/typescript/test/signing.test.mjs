@@ -94,12 +94,12 @@ test('a level and a stamp are passed through as the caller asked', async (t) => 
   await bridge.signPdf(PDF, {
     level: 'b-lt',
     stamp: { visible: true, position: 'top-left' },
-    certificateThumbprint: '7758D4D4B8973EA619B3225185EDE740B3D1ECCE',
+    certificateThumbprint: '7777777777777777777777777777777777777777',
   });
   const body = JSON.parse(agent.state.requests.find((r) => r.path === '/v2/sign/pdf').body.toString('utf8'));
   assert.equal(body.level, 'b-lt');
   assert.deepEqual(body.stamp, { visible: true, position: 'top-left' });
-  assert.equal(body.certificateThumbprint, '7758D4D4B8973EA619B3225185EDE740B3D1ECCE');
+  assert.equal(body.certificateThumbprint, '7777777777777777777777777777777777777777');
 
   // An invisible stamp is a complete answer too, and it carries no
   // corner: the person is not asked either way.
@@ -279,7 +279,7 @@ test('signDigests sends SHA256, the digests and the labels, and returns signatur
   const digests = [Buffer.alloc(32, 1), Buffer.alloc(32, 2), Buffer.alloc(32, 3)].map((b) => new Uint8Array(b));
 
   const signatures = await bridge.signDigests(digests, {
-    certificateThumbprint: '7758d4d4b8973ea619b3225185ede740b3d1ecce',
+    certificateThumbprint: '7777777777777777777777777777777777777777',
     labels: ['a.pdf', 'b.pdf', 'c.pdf'],
   });
 
@@ -315,8 +315,8 @@ test('certificates() maps every field, including the test-key mark', async (t) =
   const { bridge } = await connected(t, {
     certificates: [
       {
-        thumbprint: '7758D4D4B8973EA619B3225185EDE740B3D1ECCE',
-        displayName: 'ВЕЉКО СТАНОЈЕВИЋ',
+        thumbprint: '7777777777777777777777777777777777777777',
+        displayName: 'МИЉАН ТЕСТОЈЕВИЋ',
         issuer: 'MUPGradjaniCA4',
         purpose: 'signing',
         qualified: true,
@@ -338,7 +338,7 @@ test('certificates() maps every field, including the test-key mark', async (t) =
 
   const certs = await bridge.certificates();
   assert.equal(certs.length, 2);
-  assert.equal(certs[0].displayName, 'ВЕЉКО СТАНОЈЕВИЋ');
+  assert.equal(certs[0].displayName, 'МИЉАН ТЕСТОЈЕВИЋ');
   assert.equal(certs[0].purpose, 'signing');
   assert.equal(certs[0].qualified, true);
   assert.equal(certs[0].usable, true);
