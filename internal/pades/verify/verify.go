@@ -65,6 +65,8 @@ type Result struct {
 	// own certificate against a granted TSA/QTST service.
 	TimestampChainTrusted bool
 
+	timestampToken []byte // for CheckChainTrust
+
 	Errors []string
 }
 
@@ -137,6 +139,7 @@ func VerifySignature(pdfBytes []byte, slot SignatureSlot) *Result {
 
 	if len(ci.timestampTokenDER) > 0 {
 		r.HasTimestamp = true
+		r.timestampToken = ci.timestampTokenDER
 		verifyTimestamp(r, ci.timestampTokenDER, ci.signature)
 	}
 

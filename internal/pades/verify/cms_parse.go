@@ -18,14 +18,16 @@ const (
 // extracted by walking the DER/BER tree directly rather than through
 // any structure internal/pades/cms defines.
 type parsedCMS struct {
-	certificates      [][]byte // raw DER, as embedded
-	issuer            []byte   // signerInfo.sid.issuer, raw DER Name
-	serialNumber      *big.Int
-	signedAttrsRaw    []byte // the implicit [0] TLV, tag byte included
-	messageDigest     []byte
-	signingCertHash   []byte
-	signature         []byte
-	timestampTokenDER []byte // raw signatureTimeStampToken attribute value, if present
+	certificates       [][]byte // raw DER, as embedded
+	issuer             []byte   // signerInfo.sid.issuer, raw DER Name
+	serialNumber       *big.Int
+	signedAttrsRaw     []byte // the implicit [0] TLV, tag byte included
+	messageDigest      []byte
+	signingCertHash    []byte
+	signature          []byte
+	digestAlgorithm    asn1.ObjectIdentifier
+	signatureAlgorithm asn1.ObjectIdentifier
+	timestampTokenDER  []byte // raw signatureTimeStampToken attribute value, if present
 }
 
 func parseCMS(der []byte) (*parsedCMS, error) {
@@ -102,6 +104,9 @@ func parseSignerInfo(n derNode, out *parsedCMS) error {
 		return fmt.Errorf("negative serial number is not supported")
 	}
 
+	out.digestAlgorithm = algorithmOID(fields[2])
+	out.signatureAlgorithm = algorithmOID(fields[4])
+
 	if fields[3].class != classContext || fields[3].tag != 0 {
 		return fmt.Errorf("signedAttrs is not tagged as implicit [0]")
 	}
@@ -160,6 +165,19 @@ func parseSignerInfo(n derNode, out *parsedCMS) error {
 		}
 	}
 	return nil
+}
+
+// algorithmOID is an AlgorithmIdentifier's algorithm, or nil.
+func algorithmOID(n derNode) asn1.ObjectIdentifier {
+	parts, err := n.sequence()
+	if err != nil || len(parts) < 1 {
+		return nil
+	}
+	var oid asn1.ObjectIdentifier
+	if _, err := asn1.Unmarshal(parts[0].raw, &oid); err != nil {
+		return nil
+	}
+	return oid
 }
 
 // extractESSCertIDv2Hash reads SigningCertificateV2 ::= SEQUENCE {

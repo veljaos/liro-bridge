@@ -168,6 +168,11 @@ type Result struct {
 	AchievedLevel Level
 	Notes         []string
 
+	// TimestampToken is the RFC 3161 token embedded in the signature, or
+	// nil when there is none. It is for the caller to say who it is from:
+	// verify.TimestampAuthority.
+	TimestampToken []byte
+
 	// RevocationTooLarge is true when B-LT was requested but at least
 	// one certificate's OCSP response or CRL exceeded
 	// Options.MaxRevocationArtefactSize and was therefore not embedded
@@ -303,6 +308,7 @@ func SignDocument(ctx context.Context, pdfBytes []byte, session keysource.Sessio
 			builder.AddUnsignedAttribute(cms.OIDSignatureTimeStampToken, resp.TokenDER)
 			result.AchievedLevel = LevelBT
 			timestamp = resp
+			result.TimestampToken = resp.TokenDER
 			// Task 3: the /M value (signingDate) was fixed before this
 			// round trip even began — it is the signer's own machine
 			// clock, unverified. Now that a qualified timestamp exists,

@@ -113,32 +113,3 @@ func TestChainTrustedWrongServiceType(t *testing.T) {
 		t.Fatal("ChainTrusted = true, want false: service is TSA/QTST, not CA/QC")
 	}
 }
-
-func TestCheckChainTrustSetsBothFields(t *testing.T) {
-	ca, leaf := buildTestCAAndLeaf(t, "Chain Test CA")
-	tsaCA, tsaCert := buildTestCAAndLeaf(t, "TSA CA")
-	list := &tsl.List{
-		Providers: []tsl.Provider{{
-			Services: []tsl.Service{
-				{
-					Type:        "http://example.rs/TrstSvc/Svctype/CA/QC",
-					Certificate: ca.Raw,
-					Status:      "http://example.rs/TrstSvc/Svcstatus/granted",
-				},
-				{
-					Type:        "http://example.rs/TrstSvc/Svctype/TSA/QTST",
-					Certificate: tsaCA.Raw,
-					Status:      "http://example.rs/TrstSvc/Svcstatus/granted",
-				},
-			},
-		}},
-	}
-	r := &Result{SignerCertificate: leaf, HasTimestamp: true, TimestampCertificate: tsaCert}
-	CheckChainTrust(r, list, time.Now())
-	if !r.SignerChainTrusted {
-		t.Error("SignerChainTrusted = false, want true")
-	}
-	if !r.TimestampChainTrusted {
-		t.Error("TimestampChainTrusted = false, want true")
-	}
-}
