@@ -72,6 +72,12 @@
         window.liroSetText(level, entry.levelText);
         row.appendChild(level);
       }
+      if (entry.stampedByText) {
+        var stampedBy = document.createElement("div");
+        stampedBy.className = "audit-level" + (entry.stampedByIntent ? " liro-outcome-" + entry.stampedByIntent : "");
+        window.liroSetText(stampedBy, entry.stampedByText);
+        row.appendChild(stampedBy);
+      }
 
       // Task 5: this entry opened a new chain, because the previous
       // one could not be continued. Said here as well as once on the

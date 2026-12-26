@@ -457,7 +457,7 @@ The application's display name shown on the screen is the one bound at pairing t
 
 Append-only, local, never transmitted.
 
-Each entry contains: timestamp, certificate SHA-1 thumbprint, document count, requesting application, outcome, on Linux the display server the consent window was shown on — Wayland or X11 (§6.5.2) — and the hash of the previous entry. The hash chain means an entry cannot be removed or altered without breaking every entry after it.
+Each entry contains: timestamp, certificate SHA-1 thumbprint, document count, requesting application, outcome, whether the documents' timestamps came from an issuer on the Trusted List (D61), on Linux the display server the consent window was shown on — Wayland or X11 (§6.5.2) — and the hash of the previous entry. The hash chain means an entry cannot be removed or altered without breaking every entry after it.
 
 **Never written to the audit log:** JMBG, email addresses, file names, document contents, personal names.
 

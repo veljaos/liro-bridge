@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/veljaos/liro-bridge/internal/errs"
+	"github.com/veljaos/liro-bridge/internal/pades/verify"
 	"github.com/veljaos/liro-bridge/internal/signing"
 )
 
@@ -15,6 +16,10 @@ import (
 type Outcome struct {
 	OutputPath    string
 	AchievedLevel string
+
+	// TimestampTrust is who this document's timestamp came from, in
+	// verify.TimestampTrust's words; empty when it has none.
+	TimestampTrust string
 
 	// StampAdjusted is set when a remembered stamp position did not fit
 	// this document as it stood and had to be brought inside the page's
@@ -126,6 +131,11 @@ type Report struct {
 	// reporting a batch as B-LT when one document in it fell back to
 	// B-B would be claiming a level that was not reached (SPEC §18.11).
 	AchievedLevel string
+
+	// TimestampTrust is the least any successful document's timestamp
+	// could be shown to be: one from an unlisted authority is not hidden
+	// behind ninety-nine from a listed one. Empty when none has one.
+	TimestampTrust string
 
 	// Stopped is true when the user pressed Stop and the run ended
 	// early with documents still waiting.
@@ -298,6 +308,7 @@ func (r *Runner) RunItems(ctx context.Context, items []Item, sign SignFunc, hook
 			items[i].AchievedLevel = outcome.AchievedLevel
 			report.Succeeded++
 			report.AchievedLevel = weakestLevel(report.AchievedLevel, outcome.AchievedLevel)
+			report.TimestampTrust = leastTrusted(report.TimestampTrust, outcome.TimestampTrust)
 			if outcome.StampAdjusted {
 				report.StampAdjusted++
 			}
@@ -404,6 +415,27 @@ func weakestLevel(a, b string) string {
 		return a
 	}
 	if levelRank(b) < levelRank(a) {
+		return b
+	}
+	return a
+}
+
+// leastTrusted is the worse of two documents' TimestampTrust. An unknown
+// word is worst of all: it is not to be shown as something better.
+func leastTrusted(a, b string) string {
+	rank := func(s string) int {
+		switch verify.TimestampTrust(s) {
+		case "":
+			return 3
+		case verify.TimestampQualified:
+			return 2
+		case verify.TimestampUnchecked:
+			return 1
+		default:
+			return 0
+		}
+	}
+	if rank(b) < rank(a) {
 		return b
 	}
 	return a

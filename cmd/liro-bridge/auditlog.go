@@ -83,6 +83,8 @@ type jsAuditEntry struct {
 	TestKeyLabel      string `json:"testKeyLabel"`
 	LevelText         string `json:"levelText"`
 	LevelIntent       string `json:"levelIntent"`
+	StampedByText     string `json:"stampedByText"`
+	StampedByIntent   string `json:"stampedByIntent"`
 
 	// ChainBreakText is set on the one entry that opened a new chain,
 	// and says which file could not be continued and why (Task 5). The
@@ -199,6 +201,16 @@ func auditLevelIntent(level string) string {
 	return ""
 }
 
+// auditTimestampText is the report's own two pieces on one line. Nothing
+// for an entry with no timestamp, or written before the log kept this.
+func auditTimestampText(c *i18n.Catalogue, trust string) string {
+	text := timestampTrustText(c, trust)
+	if text == "" {
+		return ""
+	}
+	return c.T("main.report_timestamp_label") + ": " + text
+}
+
 func buildAuditLogInit(c *i18n.Catalogue, entries []audit.Entry) map[string]any {
 	// Newest first: a plain append-only log is written oldest-first, but
 	// the window's whole point is "what happened most recently" (F5
@@ -218,6 +230,8 @@ func buildAuditLogInit(c *i18n.Catalogue, entries []audit.Entry) map[string]any 
 			TestKeyLabel:      c.T("certs.test_key_marker"),
 			LevelText:         auditLevelText(c, src.AchievedLevel),
 			LevelIntent:       auditLevelIntent(src.AchievedLevel),
+			StampedByText:     auditTimestampText(c, src.TimestampTrust),
+			StampedByIntent:   timestampTrustIntent(src.TimestampTrust),
 			ChainBreakText:    chainBreakText(c, src.Discontinuity),
 		}
 	}

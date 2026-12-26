@@ -16,6 +16,7 @@ import (
 	"github.com/veljaos/liro-bridge/internal/consent"
 	"github.com/veljaos/liro-bridge/internal/i18n"
 	"github.com/veljaos/liro-bridge/internal/pades"
+	"github.com/veljaos/liro-bridge/internal/pades/verify"
 	"github.com/veljaos/liro-bridge/internal/trust/classify"
 	"github.com/veljaos/liro-bridge/internal/ui"
 )
@@ -229,6 +230,36 @@ func achievedLevelIntent(level, requested string) string {
 	default:
 		return ""
 	}
+}
+
+// timestampTrustText says whose a batch's timestamps are (D61), empty when
+// there are none. timestampTrustIntent colours it and timestampTrustNote
+// says what it means for whoever receives the document.
+func timestampTrustText(c *i18n.Catalogue, trust string) string {
+	switch verify.TimestampTrust(trust) {
+	case "":
+		return ""
+	case verify.TimestampQualified:
+		return c.T("timestamp.qualified")
+	case verify.TimestampUnchecked:
+		return c.T("timestamp.unchecked")
+	default:
+		return c.T("timestamp.not_qualified")
+	}
+}
+
+func timestampTrustIntent(trust string) string {
+	if trust == "" || trust == string(verify.TimestampQualified) {
+		return ""
+	}
+	return string(ui.IntentWarning)
+}
+
+func timestampTrustNote(c *i18n.Catalogue, trust string) string {
+	if trust == string(verify.TimestampNotQualified) {
+		return c.T("timestamp.not_qualified_note")
+	}
+	return ""
 }
 
 // achievedLevelNote is the sentence a B-B batch gets under its level,

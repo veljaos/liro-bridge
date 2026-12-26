@@ -1056,7 +1056,7 @@ func (m *mainWindow) staticStrings() map[string]string {
 		"main.output_label", "main.output_change",
 		"main.output_beside", "main.stop", "main.stopping",
 		"main.report_failures_title", "main.report_output_label",
-		"main.report_level_label", "main.open_output", "main.export_report",
+		"main.report_level_label", "main.report_timestamp_label", "main.open_output", "main.export_report",
 		"main.new_batch", "main.finish", "consent.per_signature_pin_warning",
 		// The tray's own words for them, because they are the same
 		// actions and a second wording for one thing is how two of them
@@ -1316,7 +1316,7 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 	)
 
 	wrapped := signing.WrapSession(d.session)
-	trustStore := interactiveTrustStore(ctx)
+	trustStore, trustedList := interactiveTrustStore(ctx)
 	stampOpts := stampOptionsFor(m.c, m.cfg)
 	// One memory for this batch and no longer (J-10): a revocation
 	// endpoint that did not answer for the first document is not asked
@@ -1359,13 +1359,14 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 				return jobs.Outcome{}, jobs.ErrSkipDocument
 			}
 			opts := interactiveSignOptions{
-				level:      d.level,
-				trustStore: trustStore,
-				tsaClient:  tsaClient,
-				outPath:    out.path,
-				overwrite:  out.overwrite,
-				allowBB:    allowBB,
-				stamp:      stampOpts,
+				level:       d.level,
+				trustStore:  trustStore,
+				trustedList: trustedList,
+				tsaClient:   tsaClient,
+				outPath:     out.path,
+				overwrite:   out.overwrite,
+				allowBB:     allowBB,
+				stamp:       stampOpts,
 
 				keepBTIfBLTFails: !m.levelRequested,
 
@@ -1410,8 +1411,9 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 				return jobs.Outcome{}, err
 			}
 			return jobs.Outcome{
-				OutputPath:    out.path,
-				AchievedLevel: string(result.AchievedLevel),
+				OutputPath:     out.path,
+				AchievedLevel:  string(result.AchievedLevel),
+				TimestampTrust: timestampTrustOf(result, trustedList),
 				// A remembered position that did not fit this document
 				// as it stood is reported, not hidden (F6b §3).
 				StampAdjusted: result.StampMoved || result.StampPageFellBack,
@@ -1497,6 +1499,7 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 		"failed", report.Failed,
 		"skipped", report.Skipped,
 		"achievedLevel", levelOrDefault(report.AchievedLevel),
+		"timestampTrust", levelOrDefault(report.TimestampTrust),
 		"failureCodes", failureCodesOf(report),
 		"abortCode", string(report.AbortCode),
 		"pinPolicy", report.Timing.PINPolicy.String(),
@@ -1566,15 +1569,16 @@ func (m *mainWindow) recordAudit(d consentDecision, report jobs.Report) {
 		lastErr = errs.New(report.Failures[len(report.Failures)-1].Code, nil)
 	}
 	discontinuity := recordInteractiveAudit(store, err, auditRecord{
-		thumbprint:  d.thumbprint,
-		application: m.applicationName(),
-		channel:     m.auditChannel(),
-		documents:   m.documentCount(),
-		outcome:     outcome,
-		lastErr:     lastErr,
-		isTestKey:   d.session.Certificate().IsTestKey,
-		level:       report.AchievedLevel,
-		origin:      d.origin,
+		thumbprint:     d.thumbprint,
+		application:    m.applicationName(),
+		channel:        m.auditChannel(),
+		documents:      m.documentCount(),
+		outcome:        outcome,
+		lastErr:        lastErr,
+		isTestKey:      d.session.Certificate().IsTestKey,
+		level:          report.AchievedLevel,
+		timestampTrust: report.TimestampTrust,
+		origin:         d.origin,
 	})
 	// Told once, on the report screen, as a notice rather than an
 	// error: nothing about this batch went wrong, and the entry that
@@ -1838,8 +1842,12 @@ func (m *mainWindow) postReport(r jobs.Report) {
 		// and B-B — a signature with no proof of when it was made —
 		// says so in words rather than being left to read as just
 		// another level.
-		"levelIntent": achievedLevelIntent(r.AchievedLevel, string(m.requestedLevel)),
-		"levelNote":   achievedLevelNote(m.c, r.AchievedLevel, string(m.requestedLevel)),
+		// D61: whose the timestamp is, wherever there is one.
+		"timestampText":   timestampTrustText(m.c, r.TimestampTrust),
+		"timestampIntent": timestampTrustIntent(r.TimestampTrust),
+		"timestampNote":   timestampTrustNote(m.c, r.TimestampTrust),
+		"levelIntent":     achievedLevelIntent(r.AchievedLevel, string(m.requestedLevel)),
+		"levelNote":       achievedLevelNote(m.c, r.AchievedLevel, string(m.requestedLevel)),
 		// Signing more means going back to a document list, which a run
 		// that brought its own documents does not have.
 		"canSignMore": !m.documentsSupplied,
@@ -1963,6 +1971,9 @@ func (m *mainWindow) reportText(r jobs.Report) string {
 	fmt.Fprintf(&b, "%s\r\n", m.countsText(r))
 	if r.AchievedLevel != "" {
 		fmt.Fprintf(&b, "%s: %s\r\n", m.c.T("main.report_level_label"), r.AchievedLevel)
+	}
+	if text := timestampTrustText(m.c, r.TimestampTrust); text != "" {
+		fmt.Fprintf(&b, "%s: %s\r\n", m.c.T("main.report_timestamp_label"), text)
 	}
 	if r.OutputDir != "" {
 		fmt.Fprintf(&b, "%s: %s\r\n", m.c.T("main.report_output_label"), r.OutputDir)

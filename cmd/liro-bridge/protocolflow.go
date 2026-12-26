@@ -268,8 +268,9 @@ func (m *mainWindow) signRemoteOne(ctx context.Context, index int, session keyso
 		AchievedLevel: string(result.AchievedLevel),
 	}
 	return jobs.Outcome{
-		AchievedLevel: string(result.AchievedLevel),
-		StampAdjusted: result.StampMoved || result.StampPageFellBack,
+		AchievedLevel:  string(result.AchievedLevel),
+		TimestampTrust: timestampTrustOf(result, opts.trustedList),
+		StampAdjusted:  result.StampMoved || result.StampPageFellBack,
 	}, nil
 }
 

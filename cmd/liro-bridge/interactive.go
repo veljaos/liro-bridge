@@ -30,6 +30,7 @@ import (
 	"github.com/veljaos/liro-bridge/internal/pades/appearance"
 	"github.com/veljaos/liro-bridge/internal/pades/dss"
 	"github.com/veljaos/liro-bridge/internal/pades/tsa"
+	"github.com/veljaos/liro-bridge/internal/pades/verify"
 	"github.com/veljaos/liro-bridge/internal/platform"
 	"github.com/veljaos/liro-bridge/internal/trust/tsl"
 	"github.com/veljaos/liro-bridge/internal/ui"
@@ -131,6 +132,9 @@ type auditRecord struct {
 	isTestKey bool
 	level     string
 
+	// timestampTrust is jobs.Report's.
+	timestampTrust string
+
 	// origin is which backend produced the signature and, for PKCS#11, which
 	// module. Zero on a refusal, where nothing was opened.
 	origin signerOrigin
@@ -147,16 +151,17 @@ func recordInteractiveAudit(store *audit.Store, auditErr error, rec auditRecord)
 		return nil
 	}
 	entry, err := store.Append(audit.Entry{
-		Timestamp:     time.Now(),
-		Thumbprint:    rec.thumbprint,
-		Application:   application,
-		DocumentCount: rec.documents,
-		Outcome:       rec.outcome,
-		FailureCode:   codeOfInteractive(rec.lastErr),
-		IsTestKey:     rec.isTestKey,
-		AchievedLevel: rec.level,
-		Channel:       rec.channel,
-		Backend:       rec.origin.backend,
+		Timestamp:      time.Now(),
+		Thumbprint:     rec.thumbprint,
+		Application:    application,
+		DocumentCount:  rec.documents,
+		Outcome:        rec.outcome,
+		FailureCode:    codeOfInteractive(rec.lastErr),
+		IsTestKey:      rec.isTestKey,
+		AchievedLevel:  rec.level,
+		TimestampTrust: rec.timestampTrust,
+		Channel:        rec.channel,
+		Backend:        rec.origin.backend,
 		// Not rec.origin.module: what the log may keep of a path depends on
 		// whether the person configured it, and auditModule is where SPEC
 		// §6.7 is paid. Reading the field directly here would quietly undo it.
@@ -511,17 +516,40 @@ func buildTSAClient(cfg config.Config) (*tsa.Client, error) {
 	return client, nil
 }
 
-func interactiveTrustStore(ctx context.Context) []*x509.Certificate {
+// interactiveTrustStore is the Trusted List as it stands, and the CA
+// certificates in it. Both nil when there is none at all.
+func interactiveTrustStore(ctx context.Context) ([]*x509.Certificate, *tsl.List) {
 	cachePath := filepath.Join(platform.DefaultCacheDir(), "tsl-cache.xml")
 	store, err := tsl.NewFileStore(cachePath, tsl.DefaultURL, tsl.HTTPFetcher)
 	if err != nil {
-		return nil
+		return nil, nil
 	}
 	list, _, err := store.Current(ctx)
 	if err != nil {
-		return nil
+		return nil, nil
 	}
-	return list.CACertificates()
+	return list.CACertificates(), list
+}
+
+// timestampTrustOf says who result's timestamp came from, against list, or
+// "" when it has none (D61). The program tells the person; it does not
+// refuse: a free authority is a choice Settings offers, and says what it
+// costs.
+func timestampTrustOf(result *pades.Result, list *tsl.List) string {
+	if len(result.TimestampToken) == 0 {
+		return ""
+	}
+	trust, signer, err := verify.TimestampAuthority(result.TimestampToken, list)
+	attrs := []any{"trust", string(trust)}
+	if signer != nil {
+		// A timestamp unit is a machine: its subject names nobody.
+		attrs = append(attrs, "authority", signer.Subject.CommonName, "issuer", signer.Issuer.CommonName)
+	}
+	if err != nil {
+		attrs = append(attrs, "reason", err.Error())
+	}
+	slog.Info("timestamp: who it is from, against the Trusted List", attrs...)
+	return string(trust)
 }
 
 // interactiveSignOptions is everything one document's signature needs
@@ -532,8 +560,11 @@ func interactiveTrustStore(ctx context.Context) []*x509.Certificate {
 type interactiveSignOptions struct {
 	level      pades.Level
 	trustStore []*x509.Certificate
-	tsaClient  *tsa.Client
-	outPath    string
+	// trustedList is what trustStore was taken from, for saying whose the
+	// timestamp is.
+	trustedList *tsl.List
+	tsaClient   *tsa.Client
+	outPath     string
 
 	// overwrite is the user's own answer to Task 4's choice (or
 	// --force). Without it an existing file is refused, never replaced

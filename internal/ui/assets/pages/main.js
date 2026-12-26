@@ -254,6 +254,13 @@
     var levelNote = document.getElementById("report-level-note");
     window.liroSetText(levelNote, payload.levelNote || "");
     levelNote.hidden = !payload.levelNote;
+    document.getElementById("report-timestamp-row").hidden = !payload.timestampText;
+    var stampedBy = document.getElementById("report-timestamp");
+    window.liroSetText(stampedBy, payload.timestampText || "");
+    stampedBy.className = "liro-text-small" + (payload.timestampIntent ? " liro-outcome liro-outcome-" + payload.timestampIntent : "");
+    var timestampNote = document.getElementById("report-timestamp-note");
+    window.liroSetText(timestampNote, payload.timestampNote || "");
+    timestampNote.hidden = !payload.timestampNote;
     document.getElementById("report-open-btn").disabled = !payload.canOpenOutput;
     // Signing more means going back to a document list, which a run
     // that brought its own documents does not have.
