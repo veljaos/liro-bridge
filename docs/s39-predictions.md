@@ -58,6 +58,8 @@ the keys; nothing is opened by me. No card is needed and nothing is signed.
 | **P22d** | **Tab** in Settings moves a visible focus ring. |
 | **P22e** | **Least certain:** the *not clicked first* half of P22b. That window opens over other work, Windows may leave the keyboard with whatever was in front, and then no key of ours can arrive however right the page is (D-504 measured it opening without the foreground). If it fails there and works after one click, D55 is fixed and this is a different question. |
 
+**P22, read by the owner's hands on the installed session-39 build, 2026-12-26.** **a was half false:** with the focus in the language list Escape did nothing; after one click on empty space it closed Settings. The rule that spared an *open* list spared a closed one too. Fixed (D-537). b held, and so did e: Escape refused the server at once, **with no click**. c held: the first went back to the documents, the second closed the window, no clicks. The owner did not speak of the audit entry or the log. d: Tab moved the focus to the language list.
+
 ---
 
 ## P23 — the update button in 0.9.4, and the upgrade in Windows Sandbox (2026-12-26)
@@ -122,7 +124,7 @@ WebView2 applies Windows' text size as a zoom of the whole layout (D-502), so
 | **P26b** | With both calls made inside one C function, none does. |
 | **P26c** | dyld's words for a missing library, a missing symbol, the wrong architecture and a file that is not a library, produced for real on CI's Mac, match four of the four recalled patterns. **Least certain:** the last two. |
 
-**P26, read.** a held, and it was not "some": 147, 172 and 235 of 19,200 failed loads had no words. b held: none in 15 runs. **c is unread**: it needs CI's Mac.
+**P26, read.** a held, and it was not "some": 147, 172 and 235 of 19,200 failed loads had no words. b held: none in 15 runs. **c was false for two of the five phrases**, one of them one of the last two: read on CI's Mac (run 51974743054), and corrected (D-537).
 
 ## P27 — the missing tray icon, and an install over a running agent (2026-12-26)
 

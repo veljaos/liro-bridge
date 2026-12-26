@@ -51663,3 +51663,40 @@ in a browser; and somebody to look at the photographs.
 Inception publishes a service with a price. **No page where a person can
 upload a document was found for PKS or for eUprava**, by search and by the
 ministry's register. `docs/v1-validators.md` says so and does not guess.
+
+## D-537 — D55 passed by the owner's hands except in one place, which is fixed: **Escape with the language list in focus**. And CI's Mac says two of dyld's five phrases differently than we recalled
+
+**Date:** 2026-12-26
+**Phase:** session 39
+
+**The owner pressed Escape** in the installed build (P22). The server question
+closed at once and the signing window went back a step and then closed, both
+without a click. **Settings did not close while the language list had the
+focus**, and Tab puts the focus there first.
+
+**The cause was my rule in D-532**, which kept Escape from the window whenever
+the focus was in a list, because an open list uses it. A closed one does not.
+The rule is now *an open list*, asked of the browser (`:open`), in one place
+for both windows that have a list: Settings and the stamp. Those two are all
+there are.
+
+**Measured with a real keyboard event in Windows Sandbox**, never on the
+owner's screen: list open, the first Escape closes only the list; list closed,
+it closes the window. On the old pages Settings fails that as the owner saw.
+**The stamp window never had the fault**, though I first said it did: WebView2
+keeps the key while a list is open. The rule is there for WebKit, where nobody
+has looked.
+
+**An untrue green, avoided:** the first versions of that test pressed keys while
+Windows had the keyboard elsewhere and the page still said it had the focus. It
+now asks Windows.
+
+**SPEC §10.3 (the fifth sentence of D-529) is settled only as far as this
+goes**, and says so there.
+
+**dyld.** CI's Mac ran D51's test for the first time and failed it, rightly: a
+missing function is *symbol not found in flat namespace*, and a file that is no
+library is *not valid mach-o file*. The code expected other words, so a person
+would have been told the wrong reason or none. Corrected from the words in the
+log; not yet seen green there. The packaged application's test did not run,
+because it comes after.

@@ -713,6 +713,8 @@ reserved and can never resolve.
 
 Every interactive element reachable by keyboard. Focus visible. Approve is never the default focused button — the user must move to it deliberately.
 
+*What is proved of this (D-537, 2026-12-26), on Windows, by a person's hands:* Escape reaches the page without a click and closes the server question, steps back and then closes the signing window, and closes Settings; Tab moves the focus into Settings. **That every element of every window can be reached and used by keyboard has not been tried**, and neither has any of it on Linux or macOS. An open list takes Escape for itself; a list that only has the focus does not.
+
 ---
 
 ## 11. Certificate rules — ground truth

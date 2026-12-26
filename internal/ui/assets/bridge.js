@@ -95,6 +95,20 @@
     post(msg);
   };
 
+  // liroEscapeIsTheLists says whether an Escape belongs to an open list
+  // and not to the window: it closes the list, and the next one closes
+  // the window (D55, the owner's hands). A list that merely has the
+  // focus is closed, and its Escape is the window's. Where the browser
+  // does not know :open yet, the window answers.
+  window.liroEscapeIsTheLists = function (ev) {
+    if (ev.target.tagName !== "SELECT") return false;
+    try {
+      return ev.target.matches(":open");
+    } catch (_) {
+      return false;
+    }
+  };
+
   // liroClickFacts watches one button and returns a function that says,
   // for a click on it, what the page could see of what fired it (D34):
   // the click count, whether the browser made the event, and whether

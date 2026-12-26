@@ -208,12 +208,11 @@
   closeBtn.addEventListener("click", function (ev) {
     window.liroSend("cancel", { trigger: closeFacts(ev) });
   });
-  // Escape closes without saving, as Zatvori does (F5 5.6, D-532). Not
-  // from the language list: there it closes the open list, and taking
-  // the window with it would throw away what was typed. It sends no
-  // trigger, which is how the log tells it from Zatvori.
+  // Escape closes without saving, as Zatvori does (F5 5.6, D-532),
+  // unless the language list is open: then it closes the list. It sends
+  // no trigger, which is how the log tells it from Zatvori.
   document.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape" && ev.target.tagName !== "SELECT") {
+    if (ev.key === "Escape" && !window.liroEscapeIsTheLists(ev)) {
       window.liroSend("cancel");
     }
   });
