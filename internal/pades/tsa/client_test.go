@@ -293,19 +293,25 @@ func TestClientBasicAuthIsSent(t *testing.T) {
 	}
 }
 
+type roundTripper func(*http.Request) (*http.Response, error)
+
+func (f roundTripper) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
 // TestRequestsKeepTheAuthoritysInterval: an authority that publishes a
 // limit (FreeTSA, one request a second) is not asked faster than it,
 // retries included; and a cancelled batch does not wait its turn.
 func TestRequestsKeepTheAuthoritysInterval(t *testing.T) {
 	const interval = 150 * time.Millisecond
 	var times []time.Time
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	// The authority here is slow to receive one request and quick to
+	// receive the next, which is what brings two of them closer together
+	// than they were sent (CI, 2026-12-26: 138 ms for 150).
+	c := NewClient("http://tsa.invalid", Auth{})
+	c.HTTPClient = &http.Client{Transport: roundTripper(func(r *http.Request) (*http.Response, error) {
+		time.Sleep(time.Duration((len(times)+1)%2) * interval / 3)
 		times = append(times, time.Now())
-		http.Error(w, "no", http.StatusForbidden)
-	}))
-	defer srv.Close()
-
-	c := NewClient(srv.URL, Auth{})
+		return &http.Response{StatusCode: http.StatusForbidden, Body: http.NoBody, Request: r}, nil
+	})}
 	c.MinInterval = interval
 	digest := sha256.Sum256([]byte("x"))
 	for range 3 {
@@ -315,8 +321,7 @@ func TestRequestsKeepTheAuthoritysInterval(t *testing.T) {
 		t.Fatalf("%d requests, want 3", len(times))
 	}
 	for i := 1; i < len(times); i++ {
-		// Ten milliseconds for the clock and the loopback round trip.
-		if gap := times[i].Sub(times[i-1]); gap < interval-10*time.Millisecond {
+		if gap := times[i].Sub(times[i-1]); gap < interval {
 			t.Errorf("request %d came %v after the one before it, want at least %v", i+1, gap, interval)
 		}
 	}

@@ -60,26 +60,44 @@ type Client struct {
 }
 
 // waitTurn holds a request back until MinInterval has passed since the
-// one before it.
+// one before it, and takes the turn.
+//
+// The next turn is counted from when this one was really taken. It used to
+// be counted from when it was due, so a request that woke late was
+// followed by one that came too soon.
 func (c *Client) waitTurn(ctx context.Context) error {
 	if c.MinInterval <= 0 {
 		return nil
 	}
-	c.mu.Lock()
-	now := time.Now()
-	at := c.nextSend
-	if at.Before(now) {
-		at = now
-	}
-	c.nextSend = at.Add(c.MinInterval)
-	c.mu.Unlock()
+	for {
+		c.mu.Lock()
+		now := time.Now()
+		wait := c.nextSend.Sub(now)
+		if wait <= 0 {
+			c.nextSend = now.Add(c.MinInterval)
+			c.mu.Unlock()
+			return ctx.Err()
+		}
+		c.mu.Unlock()
 
-	select {
-	case <-time.After(at.Sub(now)):
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
+		select {
+		case <-time.After(wait):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
 	}
+}
+
+// turnDone counts the interval again from the end of a request. The
+// authority counts from when a request reaches it, which this side cannot
+// see: it is not later than the answer.
+func (c *Client) turnDone() {
+	if c.MinInterval <= 0 {
+		return
+	}
+	c.mu.Lock()
+	c.nextSend = time.Now().Add(c.MinInterval)
+	c.mu.Unlock()
 }
 
 // NewClient returns a Client for endpoint, building an *http.Client
@@ -156,6 +174,7 @@ func (c *Client) Timestamp(ctx context.Context, digest []byte) (*Response, error
 			return nil, err
 		}
 		resp, err := c.doOnce(ctx, reqDER)
+		c.turnDone()
 		if err == nil {
 			if verr := validateResponse(resp, digest, nonce); verr != nil {
 				return nil, verr // deterministic: retrying will not fix a wrong nonce or imprint

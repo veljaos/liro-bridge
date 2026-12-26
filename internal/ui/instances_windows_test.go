@@ -56,7 +56,7 @@ func withProcesses(t *testing.T, ps ...*fakeProcess) {
 				}
 			case msg == wmCommand && wparam == trayCmdQuit:
 				p.asked = append(p.asked, "quit")
-				if !p.stubborn && !(p.busy && p.window) {
+				if !p.stubborn && (!p.busy || !p.window) {
 					p.gone = true
 				}
 			default:
