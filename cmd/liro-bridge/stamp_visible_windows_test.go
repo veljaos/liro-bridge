@@ -29,6 +29,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/veljaos/liro-bridge/internal/config"
 	"github.com/veljaos/liro-bridge/internal/consent"
 	"github.com/veljaos/liro-bridge/internal/i18n"
 	"github.com/veljaos/liro-bridge/internal/keysource"
@@ -183,7 +184,8 @@ func TestInteractiveStampCornerReachesTheOutput(t *testing.T) {
 // the audit entry — is B-B, accurately.
 func TestConfiguredBBSignsWithoutATimestampAndReportsBB(t *testing.T) {
 	c := i18n.Load("sr-Latn")
-	cfg := populatedSettings() // SignatureLevel "b-b"
+	cfg := populatedSettings()
+	applyTimestampAndLevel(&cfg, settingsFormState{TimestampChoice: config.TimestampNone})
 	in := filepath.Join("..", "..", "testdata", "pdfs", "blank.pdf")
 	if _, err := os.Stat(in); err != nil {
 		t.Fatalf("reading the fixture: %v", err)

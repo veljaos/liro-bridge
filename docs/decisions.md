@@ -51410,3 +51410,35 @@ authority.** Row 1.5 measured the old two (D-506).
 3. A FreeTSA signature is B-T, and **the report shows B-T in the positive
    colour** although the list says it proves nothing to the recipient.
    That is open item D61, unchanged.
+
+## D-532 — D55, before the owner's hands: **Settings had no Escape listener**, so the acceptance D55 names could not have passed there. Added, with a guard over every page; and the branch's CI read to its end
+
+**Date:** 2026-12-26. **Phase:** F12, session 39, blocks 2 and 6.
+
+**Escape.** D55 closes when the owner presses Escape on the origin window,
+the consent window and Settings. The keyboard fix (`baa3e44`) gives a page
+its keys; `settings.js` did nothing with this one. D-524 counts eight pages
+with the listener; it is nine (`update.js` too), and Settings was the tenth
+page. F5 §5.6 names no exception and no record was found for one.
+
+- Escape closes Settings without saving, as *Zatvori* does.
+- **Not while the language list has the keyboard:** there Escape closes the
+  open list, and taking the window with it would lose what was typed.
+- The log says "Escape sent cancel", so a close is still attributed (D34).
+- `TestEveryPageAnswersEscape` reads all ten pages: red on `settings.js`
+  before, green after. **It cannot prove that a person's key arrives.** D55
+  stays open until the owner has pressed it.
+
+**CI on `dd0eb7b`** (runs 51944170762 and 51944166477, read job by job to
+the end): nine jobs of ten green in both, `linux-gui` and the three
+`linux-install` included. **`macos` was cancelled in both after fifteen
+minutes without a runner**: "The job was not acquired by Runner of type
+hosted even after multiple attempts". Not our code, and not evidence that
+macOS passes: the next push asks again. Both runs read `failure` for that
+one reason.
+
+**The suite, here, on this tree:** everything passes but
+`TestTheCommittedAssetIsWhatThisGeneratorProduces`, which is A7 and was red
+before the session. The profile was redirected; `Run`, the audit chain and
+`config.json` read the same before and after. One failure on the way was
+mine: a shared fixture I had moved from B-B to B-T.

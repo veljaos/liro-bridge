@@ -72,12 +72,15 @@ func settingsOnOpening(fallback config.Config, pairings *api.Pairings, secrets p
 var settingsClosedFromOutside = ui.Message{Type: ui.MessageTypeCancel, Trigger: ui.TriggerClosedFromOutside}
 
 // logSettingsMessage is where a message gets to, in the log (D-373), and
-// since D34 how a close came about: Zatvori — the page's only cancel —
-// with what fired it, or the window closed from outside.
+// since D34 how a close came about: Zatvori with what fired it, Escape,
+// which the page sends with no trigger (D-532), or the window closed from
+// outside.
 func logSettingsMessage(msg ui.Message) {
 	switch {
 	case msg.Trigger == ui.TriggerClosedFromOutside:
 		slog.Info("settings: the window was closed from outside the page, not by Zatvori")
+	case msg.Type == ui.MessageTypeCancel && msg.Trigger == "":
+		slog.Info("settings: Escape sent cancel")
 	case msg.Type == ui.MessageTypeCancel:
 		slog.Info("settings: Zatvori sent cancel", "trigger", msg.Trigger)
 	default:
