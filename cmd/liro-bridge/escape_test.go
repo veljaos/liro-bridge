@@ -17,10 +17,14 @@ func TestEveryPageAnswersEscape(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(scripts) < 10 {
-		t.Fatalf("found %d pages, want at least the ten there are", len(scripts))
-	}
+	pages := 0
 	for _, name := range scripts {
+		// A script with no page of its own (ask.js) is part of the pages
+		// that load it, and each of those is read here itself.
+		if _, err := fs.Stat(assetsFS, strings.TrimSuffix(name, ".js")+".html"); err != nil {
+			continue
+		}
+		pages++
 		b, err := fs.ReadFile(assetsFS, name)
 		if err != nil {
 			t.Fatal(err)
@@ -29,5 +33,8 @@ func TestEveryPageAnswersEscape(t *testing.T) {
 		if !strings.Contains(js, `addEventListener("keydown"`) || !strings.Contains(js, `=== "Escape"`) {
 			t.Errorf("%s does not answer Escape", path.Base(name))
 		}
+	}
+	if pages < 10 {
+		t.Fatalf("read %d pages, want at least the ten there are", pages)
 	}
 }

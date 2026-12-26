@@ -31,11 +31,11 @@ func TestAPersonIsToldWhoseTheTimestampIs(t *testing.T) {
 		} {
 			r := jobs.Report{Succeeded: 1, OutputDir: longOutputDir, AchievedLevel: "B-T", TimestampTrust: tc.trust}
 			m.postReport(r)
-			if got := evalString(t, m.win, "document.getElementById('report-timestamp-row').innerText"); (tc.text == "") != (got == "") ||
+			if got := evalString(t, m.win, "(function(e){return e.hidden?'':e.innerText})(document.getElementById('report-timestamp-row'))"); (tc.text == "") != (got == "") ||
 				!strings.Contains(got, tc.text) || (tc.text != "" && !strings.Contains(got, c.T("main.report_timestamp_label"))) {
 				t.Errorf("%s, %q: the report says %q", locale, tc.trust, got)
 			}
-			if got := evalString(t, m.win, "document.getElementById('report-timestamp-note').innerText"); (got != "") != tc.note {
+			if got := evalString(t, m.win, "(function(e){return e.hidden?'':e.innerText})(document.getElementById('report-timestamp-note'))"); (got != "") != tc.note {
 				t.Errorf("%s, %q: the note says %q", locale, tc.trust, got)
 			}
 			assertPageDoesNotScroll(t, m.win, "report ("+locale+", "+tc.trust+")", ".liro-scroll-region")

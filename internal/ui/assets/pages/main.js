@@ -257,7 +257,7 @@
     document.getElementById("report-timestamp-row").hidden = !payload.timestampText;
     var stampedBy = document.getElementById("report-timestamp");
     window.liroSetText(stampedBy, payload.timestampText || "");
-    stampedBy.className = "liro-text-small" + (payload.timestampIntent ? " liro-outcome liro-outcome-" + payload.timestampIntent : "");
+    stampedBy.className = "liro-text-small" + (payload.timestampIntent ? " report-notice liro-outcome-" + payload.timestampIntent : "");
     var timestampNote = document.getElementById("report-timestamp-note");
     window.liroSetText(timestampNote, payload.timestampNote || "");
     timestampNote.hidden = !payload.timestampNote;

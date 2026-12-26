@@ -319,10 +319,12 @@ body.drag-over #file-list {
 }
 
 #failed-message,
+#report-timestamp-note,
 #report-level-note {
   overflow-wrap: anywhere;
 }
 
+#report-timestamp-note,
 #report-level-note {
   margin: 0;
 }

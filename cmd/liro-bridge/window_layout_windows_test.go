@@ -26,6 +26,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"github.com/veljaos/liro-bridge/internal/audit"
 	"github.com/veljaos/liro-bridge/internal/config"
@@ -230,13 +231,26 @@ func resizeAndSettle(t *testing.T, win ui.Window, width, height int) {
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		got := evalNumbers(t, win, "window.innerWidth", "window.innerHeight")
-		if int(got[0]) == width && int(got[1]) == height {
+		if int(got[0]) == width && (int(got[1]) == height || (int(got[1]) < height && fillsTheScreen(win))) {
 			return
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("30s after Resize(%dx%d) the page still reports a %vx%v viewport", width, height, got[0], got[1])
 		}
 	}
+}
+
+// fillsTheScreen says the window is as tall as the screen has room for:
+// Resize goes no further than that (D54), and the screens these tests run
+// on are not all tall enough for the tallest window.
+func fillsTheScreen(win ui.Window) bool {
+	var area screenRect
+	const spiGetWorkArea = 0x30
+	if ok, _, _ := user32Test.NewProc("SystemParametersInfoW").Call(spiGetWorkArea, 0, uintptr(unsafe.Pointer(&area)), 0); ok == 0 {
+		return false
+	}
+	r := windowRectOf(win.Handle())
+	return r.Bottom-r.Top == area.Bottom-area.Top
 }
 
 // assertButtonsVisible is Task 5's third check: every button that is
