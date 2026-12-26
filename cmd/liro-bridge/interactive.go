@@ -225,7 +225,7 @@ func isTSAFailure(err error) bool {
 // Settings without setting anything is asked the same question again
 // rather than silently continuing.
 func resolveTSAChoice(win ui.Window, messages chan ui.Message, c *i18n.Catalogue, cfg config.Config, reason consent.TSAReason, asked levelAsked) (config.Config, *tsa.Client, bool, bool) {
-	offerBB := offersWithoutTimestamp(reason, asked)
+	offerBB := offersWithoutTimestamp(asked)
 	for {
 		// D58: a timestamp authority that failed, and the question a
 		// person was then asked, reached no log line at all — three

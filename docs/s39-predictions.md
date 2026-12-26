@@ -57,3 +57,24 @@ the keys; nothing is opened by me. No card is needed and nothing is signed.
 | **P22c** | **The signing window** at the certificate step: Escape goes back to the documents and the window stays; a second Escape closes it. One *denied* entry is added to the audit chain. |
 | **P22d** | **Tab** in Settings moves a visible focus ring. |
 | **P22e** | **Least certain:** the *not clicked first* half of P22b. That window opens over other work, Windows may leave the keyboard with whatever was in front, and then no key of ours can arrive however right the page is (D-504 measured it opening without the foreground). If it fails there and works after one click, D55 is fixed and this is a different question. |
+
+---
+
+## P23 — the update button in 0.9.4, and the upgrade in Windows Sandbox (2026-12-26)
+
+Written before the code and before the sandbox is opened. The old programs
+are the published 0.9.1, 0.9.2 and 0.9.3 packages. Nothing is installed on
+the owner's machine.
+
+| | predicted |
+|---|---|
+| **P23a** | Given a 0.9.4 manifest, the **unmodified** picker of v0.9.1, v0.9.2 and v0.9.3 takes the per-user package, and all three parse a manifest with one field they do not know. |
+| **P23b** | **A per-user 0.9.1, 0.9.2 and 0.9.3** given the per-user 0.9.4 as the old button gives it (`msiexec /i … /qb`): each is replaced, one product is left, the file is 0.9.4's, and the autostart entry is not left pointing at nothing. |
+| **P23c** | **A per-machine 0.9.2** given the per-user 0.9.4 by the old button: with no new rule in the package it installs a second copy beside the first. **With the rule: it refuses with a message, and the installed 0.9.2 is untouched.** |
+| **P23d** | A per-machine 0.9.2 given the per-machine 0.9.4 is replaced. |
+| **P23e** | **D-528's documented and unmeasured half:** the per-machine 0.9.3 given to a per-user 0.9.2 leaves two copies. |
+| **P23f** | 0.9.4's own choice, run from each installed place: per-user from the profile, per-machine from Program Files. |
+| **P23g** | **Least certain:** whether the agent is running after the update. The old agent stops itself and nothing in the package starts the new one, so I expect **no agent until the next sign-in**, as in every release so far. |
+
+**What would show each false:** the registry, the file's version and hash
+and the installer's own log, read inside the sandbox after each step.

@@ -256,19 +256,12 @@ func askTSAChoicePayload(reason consent.TSAReason, c *i18n.Catalogue, offerWitho
 // Never for a level a calling program named (C26, D-469): it asked for
 // that level, and the person at the window cannot take less for it.
 //
-// After an authority that was chosen has failed, yes, since DECISION 4
-// (D-519) — except for B-LT that somebody asked for, which still refuses
-// and saves nothing. With no authority chosen at all, only at the best
-// available, as D-478 left it.
-func offersWithoutTimestamp(reason consent.TSAReason, asked levelAsked) bool {
-	switch {
-	case asked.byCaller:
-		return false
-	case reason == consent.TSAReasonUnreachable:
-		return !asked.requested || asked.level != pades.LevelBLT
-	default:
-		return !asked.requested
-	}
+// Otherwise yes, except for B-LT that somebody asked for, which still
+// refuses and saves nothing. **Why there is no timestamp does not matter**:
+// an authority that failed and none chosen at all are the same rule
+// (DECISION 4 in D-519, and the owner's word in session 39, D-534).
+func offersWithoutTimestamp(asked levelAsked) bool {
+	return !asked.byCaller && (!asked.requested || asked.level != pades.LevelBLT)
 }
 
 // acceptedTSAChoice is the page's recorded answer, or "" for one the

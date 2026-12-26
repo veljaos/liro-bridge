@@ -51485,3 +51485,18 @@ name in recorded paths, which is left.
 all of it. A copy already taken cannot be recalled. What was exposed, whose
 by role and since when is written in a record for the owner outside this
 repository, **because it says where to look**.
+
+## D-534 — B-T chosen in Settings and no authority set: **three buttons there too**. One rule now covers both reasons for having no timestamp
+
+**Date:** 2026-12-26. **Phase:** F12, session 39. The owner's decision, on
+D-531's second consequence.
+
+"Sign without a timestamp" is offered unless a calling program named the
+level or the person asked for B-LT. Whether an authority failed or none was
+chosen is no longer an argument of `offersWithoutTimestamp`, so the two
+cannot drift apart again. The row "no authority, B-T chosen in Settings"
+was changed first and was red. SPEC §12.6's last sentence says it.
+
+**One line in the program's behaviour this changes and nothing else:** B-T
+picked, no authority, no caller. The document is then B-B, and the report
+says so as it does after a failed authority. Not tried with a card.

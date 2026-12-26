@@ -53,22 +53,20 @@ func TestWhenSigningWithoutATimestampIsOffered(t *testing.T) {
 	blt := levelAsked{level: pades.LevelBLT, requested: true}
 	callersBT := levelAsked{level: pades.LevelBT, requested: true, byCaller: true}
 	callersBLT := levelAsked{level: pades.LevelBLT, requested: true, byCaller: true}
+	// Why there is no timestamp, an authority that failed or none chosen, is
+	// not an argument: the two were different until D-534.
 	for _, tc := range []struct {
-		why    string
-		reason consent.TSAReason
-		asked  levelAsked
-		want   bool
+		why   string
+		asked levelAsked
+		want  bool
 	}{
-		{"no authority, the best available", consent.TSAReasonNotConfigured, best, true},
-		{"no authority, B-T chosen in Settings", consent.TSAReasonNotConfigured, bt, false},
-		{"no authority, a caller's B-T", consent.TSAReasonNotConfigured, callersBT, false},
-		{"it failed, the best available", consent.TSAReasonUnreachable, best, true},
-		{"it failed, B-T chosen in Settings", consent.TSAReasonUnreachable, bt, true},
-		{"it failed, B-LT chosen in Settings", consent.TSAReasonUnreachable, blt, false},
-		{"it failed, a caller's B-T", consent.TSAReasonUnreachable, callersBT, false},
-		{"it failed, a caller's B-LT", consent.TSAReasonUnreachable, callersBLT, false},
+		{"the best available", best, true},
+		{"B-T chosen in Settings", bt, true},
+		{"B-LT chosen in Settings", blt, false},
+		{"a caller's B-T", callersBT, false},
+		{"a caller's B-LT", callersBLT, false},
 	} {
-		if got := offersWithoutTimestamp(tc.reason, tc.asked); got != tc.want {
+		if got := offersWithoutTimestamp(tc.asked); got != tc.want {
 			t.Errorf("%s: offered %v, want %v", tc.why, got, tc.want)
 		}
 	}
