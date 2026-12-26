@@ -117,3 +117,22 @@ WebView2 applies Windows' text size as a zoom of the whole layout (D-502), so
 | **P26a** | On Linux too, with other goroutines keeping the scheduler busy, some of a few thousand failed loads come back with **no words** from the two-call code. |
 | **P26b** | With both calls made inside one C function, none does. |
 | **P26c** | dyld's words for a missing library, a missing symbol, the wrong architecture and a file that is not a library, produced for real on CI's Mac, match four of the four recalled patterns. **Least certain:** the last two. |
+
+## P27 — the missing tray icon, and an install over a running agent (2026-12-26)
+
+The owner's finding on this machine. Read before this was written: PID 13640
+started at 12:54:03 and logs commit `67695f6`, so it is the program from
+**before** the 16:06 install; Restart Manager's events 10006 say it "could not
+be shut down"; the new agent "handed it the request and stopped"; `HKCU\…\Run`
+had `LiroBridge` at 15:37 and has none now; Explorer's record of our icon's
+GUID was written at 15:40:56, during my window tests, and names a test's
+temporary `shared.exe`. **To be reproduced in Windows Sandbox with the
+published 0.9.2 and the built 0.9.4, unmodified:**
+
+| | predicted |
+|---|---|
+| **P27a** | A second agent process that does not see the first (another data folder) **takes the first one's icon away**: its `NIM_ADD` is refused because the GUID is in use, and our recovery deletes it. The first one's icon does not come back when the second ends. |
+| **P27b** | With the GUID now recorded for the other path, an agent started from the installed path gets its icon back or fails to start. **Least certain which**; Microsoft documents that a GUID is bound to its file's path. |
+| **P27c** | **0.9.4 installed over a running 0.9.2 by hand** (no update button) leaves the old one running, the new one gone, and no `Run` entry: no agent after the next sign-in, and the old code until then. |
+| **P27d** | The same with `/qn` leaves no `Run` entry either. |
+| **P27e** | After Explorer is restarted the agent has no icon: its window is message-only, and `TaskbarCreated` is a broadcast, which such a window does not receive. |
