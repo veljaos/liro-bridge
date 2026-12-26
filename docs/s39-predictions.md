@@ -97,6 +97,8 @@ whose *subject* is the certificate's *issuer*.
 | **P24e** | An audit log written before the new field verifies unchanged, and an entry whose field is altered does not. |
 | **P24f** | **Least certain:** that FreeTSA's real token passes the new signature check and is reported *not on the list*, rather than *could not be checked* because of a shape the parser does not read. |
 
+**P24, read.** a held: the old check called all seven timestamps in the real documents here untrusted, and five of them are Pošta's own, on the list. b, c and e held, by tests that were red first. d held for deciding the rule; the real documents are what showed the size of it. **f held:** the two real FreeTSA tokens pass the signature check and are *not on the list*; the five from `RS-GOV TSA` are qualified.
+
 ## P25 — the server question at any text size (D54, 2026-12-26)
 
 The page is laid out in a small window to stand for a large text size:
@@ -110,6 +112,8 @@ WebView2 applies Windows' text size as a zoom of the whole layout (D-502), so
 | **P25c** | With the window grown by what the page says it needs, the whole of both fits at 150 % on this machine's screen; at 225 % the 255-character one does not fit any window, and the page says so and does not offer *Allow* until the end of it has been on screen. |
 | **P25d** | **Least certain:** that the ratio a page can measure (its own view against what was asked for) is the ratio the window has to grow by, once the window's frame and rounding are in it. |
 
+**P25, read.** a and b held: the old pages gave 51 failures at the small sizes, the pairing window's among them. c held, in the sandbox, at sizes standing for 150 % and 225 %. d held. **Not measured with Windows' own text-size setting turned up**, only with the view it leaves.
+
 ## P26 — `dlerror` on another thread (D51, 2026-12-26)
 
 | | predicted |
@@ -117,6 +121,8 @@ WebView2 applies Windows' text size as a zoom of the whole layout (D-502), so
 | **P26a** | On Linux too, with other goroutines keeping the scheduler busy, some of a few thousand failed loads come back with **no words** from the two-call code. |
 | **P26b** | With both calls made inside one C function, none does. |
 | **P26c** | dyld's words for a missing library, a missing symbol, the wrong architecture and a file that is not a library, produced for real on CI's Mac, match four of the four recalled patterns. **Least certain:** the last two. |
+
+**P26, read.** a held, and it was not "some": 147, 172 and 235 of 19,200 failed loads had no words. b held: none in 15 runs. **c is unread**: it needs CI's Mac.
 
 ## P27 — the missing tray icon, and an install over a running agent (2026-12-26)
 
@@ -154,3 +160,20 @@ question answered by its own OK button, for each of its two answers.
 | **P28f** | After Explorer is restarted the icon is back within a second, and an icon taken by an old version's second copy is back within 15 seconds. |
 | **P28g** | An uninstall still removes `Run`. |
 | **P28h** | **Least certain:** that with Restart Manager turned off for this package the question does not appear at all and nothing asks for a restart. If so it is the better installer. |
+
+**P28, read in Windows Sandbox, through the installer's own windows.** a, b, c, d, e, f and g held; an icon taken by an old copy was back 4 s after that copy ended. **h was false:** with Restart Manager turned off the installer still asks, and with a window open it asks behind that window, where nobody sees it. So Restart Manager stays on, and an install over an open window takes 35 to 40 s, 30 of which are Windows waiting.
+
+## P29 — the packaged application on CI's Mac (2026-12-26)
+
+Written before `build/macos/drive.py` has ever run. Nothing in it has been
+tried: it was written on Windows.
+
+| | predicted |
+|---|---|
+| **P29a** | The runner lets the script press buttons and take pictures. |
+| **P29b** | The bundle, sealed, installs, launches, answers, shows its icon and its menu, and quits. |
+| **P29c** | The LaunchAgent, given to launchd, starts the agent. |
+| **P29d** | A `liro-bridge://` link reaches the running agent and starts no second one. |
+| **P29e** | **Cmd+V does not paste** into a field of a page: the application has no Edit menu. |
+| **P29f** | A document chosen in the file picker is signed with SoftHSM's key, through the approval and the PIN dialog, and our verifier reads it as whole. |
+| **P29g** | **Least certain:** that the script finds every button by its name at the first attempt. Its own mistakes will be more than the program's. |

@@ -51572,3 +51572,94 @@ too: the script took the progress window for a message and cancelled it.
 - **The whole path with a real signature**, from the old button to 0.9.4
   installed: it needs the release key, so it exists only after the tag.
 - An account that is not an administrator, and UAC.
+
+## D-536 — An install over a running program now ends it, in the installer's own windows, and 0.9.4 waits for its tag with that in it; **the owner's answers to D-529**; macOS is in v1 as a trial version; D51, D54, D61 and E11 done
+
+**Date:** 2026-12-26
+**Phase:** session 39
+
+### The missing icon, and the old program that outlived its update
+
+The owner's finding: the session-39 build installed over a running one, no
+icon, and the old code still running. **Three faults, not one:**
+
+1. **Nothing could close it.** Restart Manager records the program as a
+   console application, which it cannot ask to close, and gives up. The new
+   agent then found the old one and left. 0.9.4 as it was would have run
+   **beside** the old one instead: its line has no rule of one agent.
+2. **My own window tests took the icon.** Windows ties the icon's identity to
+   one program; a test copy of ours registered it, and our recovery deleted
+   the owner's. Nothing put it back.
+3. **The installer removed *start with Windows*** on every update and trusted
+   the new agent to write it again, which it did not when it left.
+
+**Built, on `release/0.9.4` and on this branch:** the installer starts the new
+program with `--installed`; it asks the old one to close as its own menu
+would, waits for a batch that is running, up to 15 minutes, and only then ends
+it. The icon is checked every 15 seconds and when Explorer restarts, and a
+second copy never deletes a living one's. The installer leaves `Run` alone.
+
+**Measured** in the sandbox through the installer's normal windows, with
+0.9.1, 0.9.2, 0.9.3 and the session-39 build running, the main window open
+and closed, and both answers to its question: always one process, the new one,
+with its icon (P28). *Tried and rejected:* turning Restart Manager off (P28h).
+**0.9.4 changes no signing code**, so by the rule below the four validators are
+not asked of it.
+
+**Why the earlier tests missed it:** every one of them stopped the old program
+before installing. No test here did what a person does.
+
+### The owner's answers to D-529
+
+- *The document never leaves the machine* now says: except back to the program or server that asked.
+- The program may handle the PIN. The approval window is the protection.
+- **The four validators are asked only of a release that changes signing or the PDF.** v1 does. `docs/v1-validators.md` says how.
+- The three Linux window protections are built before v1 is released for Linux.
+- *Everything works from the keyboard* waits for the owner's Escape test.
+- *The most important test runs in CI*: three documents with invented people, signed by pyHanko in the shapes measured in the real ones, two of ours added to each. Broken on purpose, by one byte of the original, it fails both ways. **My first attempt to break it did nothing**, because the next line of the program overwrote the damage, and the pass was worth nothing until that was seen.
+- The narrowed SHA-1 rule stands.
+
+### E11: the PIN
+
+The behaviour stays. F2, the SPEC and the Guide say it, and the approval
+screen says in one sentence that after the first PIN the program can sign again
+without asking, until the card is taken out or the program is quit.
+
+### D61: whose the timestamp is
+
+**The check that existed was wrong, and in the worst direction.** It looked for
+a service whose name is the *issuer's*, and the Trusted List carries the
+timestamp unit itself. So it called Pošta's own timestamps untrusted: all five
+in the real documents here. Nobody had seen it, because nothing showed the
+answer. It now asks who signed the timestamp, checks that signature, and looks
+for that certificate. *Not from the list* is said in the caution colour with
+what it means; *could not be checked* is its own answer and not a guess.
+
+### D54, D51, and a pause
+
+- **D54:** the window grows until the server's name is on screen, at any text size. Where the screen is too small for that the name stays and the rest scrolls, and a name too long for any screen stands before the button. Resize no longer makes a window larger than the screen.
+- **D51:** the race was in our code, on Linux as well.
+- **A pause:** the interval between two requests to a timestamp authority was counted from when a request was due, not from when it went. CI's Windows job failed on it, and it was right to.
+
+### macOS in v1, called "probna verzija"
+
+By the owner's decision. The program says it in its window's title and beside
+its version, the file in its name, the release page in its text.
+`build/macos/drive.py` installs the packaged application on CI's Mac and uses
+it from outside through macOS's accessibility interface: every window, the
+tray, a link, the file picker, the PIN dialog, a signature with a software
+token, a start by launchd. The program was given no way past its approval
+screen for it. **It has not run once**, so nothing on that list is claimed yet.
+The bundle is now sealed; before, a downloaded copy would have been called
+damaged.
+
+**What still needs a person, a reader or a card on a Mac:** SafeSign with a
+Pošta card, its PIN and a signature with it; the first opening past
+Gatekeeper; a real sign-in; a document dropped on the window; a link pressed
+in a browser; and somebody to look at the photographs.
+
+### The validators
+
+Inception publishes a service with a price. **No page where a person can
+upload a document was found for PKS or for eUprava**, by search and by the
+ministry's register. `docs/v1-validators.md` says so and does not guess.
