@@ -8,6 +8,7 @@ package ui
 // no COM involved at all (Shell_NotifyIconW is a plain shell32 call).
 import (
 	"fmt"
+	"log/slog"
 	"runtime"
 	"sync"
 	"unsafe"
@@ -24,6 +25,8 @@ var (
 	procTrackPopupMenu   = user32DLL.NewProc("TrackPopupMenu")
 	procDestroyMenu      = user32DLL.NewProc("DestroyMenu")
 	procLoadIconW        = user32DLL.NewProc("LoadIconW")
+
+	procRegisterWindowMessageW = user32DLL.NewProc("RegisterWindowMessageW")
 )
 
 const (
@@ -108,6 +111,9 @@ var trayIconGUID = windows.GUID{
 	Data4: [8]byte{0x91, 0xd3, 0xb3, 0x54, 0x75, 0xde, 0x27, 0x68},
 }
 
+// The menu's commands. trayCmdQuit is 1005 in every version there has been,
+// and a newly installed agent sends it to the one it replaces: not to be
+// moved.
 const (
 	trayCmdOpen = iota + 1001
 	trayCmdSettings
@@ -118,6 +124,13 @@ const (
 
 type tray struct {
 	hwnd uintptr
+	icon uintptr
+
+	// byWindow says the icon is known to the shell by its window rather
+	// than by trayIconGUID, and shown whether the shell has it at all.
+	// Both belong to the tray's own thread.
+	byWindow bool
+	shown    bool
 
 	opts TrayOptions
 
@@ -126,7 +139,13 @@ type tray struct {
 }
 
 var trayClassOnce sync.Once
-var trayClassName = windows.StringToUTF16Ptr("LiroBridgeTray")
+
+// trayWindowClass names the tray's window. Every version of this program
+// has used it, which is how a newly installed one finds the agent it
+// replaces (instances_windows.go): not to be changed.
+const trayWindowClass = "LiroBridgeTray"
+
+var trayClassName = windows.StringToUTF16Ptr(trayWindowClass)
 var trayWndProcCallback = windows.NewCallback(trayWndProc)
 
 func registerTrayClass() {
@@ -160,15 +179,15 @@ func (t *tray) run(ready chan<- error) {
 
 	registerTrayClass()
 
-	// A message-only window (HWND_MESSAGE parent, -3) never becomes
-	// visible and needs no title, size or style beyond receiving
-	// messages — exactly what the tray needs to host Shell_NotifyIconW's
-	// callback and the popup menu's WM_COMMAND replies.
-	const hwndMessage = ^uintptr(2) // (HWND)(-3), sign-extended
+	// A hidden top-level window, not a message-only one. Explorer says
+	// that it has made a new taskbar with a broadcast, TaskbarCreated,
+	// and a message-only window is sent no broadcasts: after Explorer
+	// restarted, the agent had no icon until the next sign-in (P27e).
+	title := windows.StringToUTF16Ptr("Liro Bridge")
 	hwnd, _, callErr := procCreateWindowExW.Call(
-		0, uintptr(unsafe.Pointer(trayClassName)), 0, 0,
+		wsExToolWindow, uintptr(unsafe.Pointer(trayClassName)), uintptr(unsafe.Pointer(title)), wsPopup,
 		0, 0, 0, 0,
-		hwndMessage, 0, moduleHandle(), 0,
+		0, 0, moduleHandle(), 0,
 	)
 	if hwnd == 0 {
 		ready <- fmt.Errorf("ui: CreateWindowExW (tray): %v", callErr)
@@ -193,45 +212,109 @@ func (t *tray) run(ready chan<- error) {
 	}
 	defer destroyWindowIcons(ownIcon, 0)
 
-	var nid notifyIconDataW
-	nid.CbSize = uint32(unsafe.Sizeof(nid))
-	nid.Hwnd = hwnd
-	nid.ID = 1
-	nid.Flags = nifMessage | nifIcon | nifTip | nifGuid
-	nid.CallbackMessage = wmTrayCallback
-	nid.Icon = icon
-	nid.GUIDItem = trayIconGUID
-	copyUTF16(nid.Tip[:], trayTooltip(t.opts.Version))
+	t.icon = icon
 
-	if r, _, _ := procShellNotifyIconW.Call(nimAdd, uintptr(unsafe.Pointer(&nid))); r == 0 {
-		// NIM_ADD can fail for a GUID Windows still has stale state for
-		// (e.g. a previous instance that crashed instead of reaching
-		// NIM_DELETE) — NIM_DELETE-then-retry is Microsoft's own
-		// documented recovery for exactly this, and strictly safer than
-		// falling back to an unstable (hWnd, uID) identity that would
-		// reintroduce the bug this GUID exists to fix.
-		var stale notifyIconDataW
-		stale.CbSize = uint32(unsafe.Sizeof(stale))
-		stale.Flags = nifGuid
-		stale.GUIDItem = trayIconGUID
-		_, _, _ = procShellNotifyIconW.Call(nimDelete, uintptr(unsafe.Pointer(&stale)))
-		if r, _, _ := procShellNotifyIconW.Call(nimAdd, uintptr(unsafe.Pointer(&nid))); r == 0 {
-			_, _, _ = procDestroyWindow.Call(hwnd)
-			ready <- fmt.Errorf("ui: Shell_NotifyIconW(NIM_ADD) failed")
-			return
-		}
+	// An agent whose icon cannot be shown yet still runs. This used to be
+	// an error that ended the agent, with nothing on the screen and
+	// nothing in the log; at sign-in the taskbar may simply not be there
+	// yet, and TaskbarCreated or the timer below finds it when it is.
+	if !t.showIcon() {
+		slog.Warn("tray: Windows did not take the icon, so the agent runs without one and keeps trying")
 	}
+	_, _, _ = procSetTimer.Call(hwnd, trayTimerID, trayIconCheckMillis, 0)
 
 	ready <- nil
 	pumpUntil(func() bool { return false })
 
-	var del notifyIconDataW
-	del.CbSize = uint32(unsafe.Sizeof(del))
-	del.Hwnd = hwnd
-	del.ID = 1
-	del.Flags = nifGuid
-	del.GUIDItem = trayIconGUID
-	_, _, _ = procShellNotifyIconW.Call(nimDelete, uintptr(unsafe.Pointer(&del)))
+	if t.shown {
+		nid := t.iconData()
+		_ = shellNotifyIcon(nimDelete, &nid)
+	}
+}
+
+// trayIconCheckMillis is how often the tray asks the shell whether it
+// still has the icon.
+const trayIconCheckMillis = 15_000
+
+const trayTimerID = 1
+
+// shellNotifyIcon is Shell_NotifyIconW, and otherTrayIsUp whether another
+// process of this session has a tray of ours. Variables so that a test can
+// stand in for the shell: a test that used the real one took the icon off
+// the owner's own agent (P27a).
+var (
+	shellNotifyIcon = func(op uintptr, nid *notifyIconDataW) bool {
+		r, _, _ := procShellNotifyIconW.Call(op, uintptr(unsafe.Pointer(nid)))
+		return r != 0
+	}
+	otherTrayIsUp = func() bool { return len(windowsOfOthers(trayWindowClass)) > 0 }
+)
+
+// iconData is the icon as the shell knows it: by trayIconGUID, or by its
+// window when that identity could not be had.
+func (t *tray) iconData() notifyIconDataW {
+	var nid notifyIconDataW
+	nid.CbSize = uint32(unsafe.Sizeof(nid))
+	nid.Hwnd = t.hwnd
+	nid.ID = 1
+	nid.Flags = nifMessage | nifIcon | nifTip
+	nid.CallbackMessage = wmTrayCallback
+	nid.Icon = t.icon
+	if !t.byWindow {
+		nid.Flags |= nifGuid
+		nid.GUIDItem = trayIconGUID
+	}
+	copyUTF16(nid.Tip[:], trayTooltip(t.opts.Version))
+	return nid
+}
+
+// showIcon gives the shell the icon, and reports whether it took it.
+//
+// The permanent identity first. When that is refused, either another
+// agent holds it — which this one must not delete: it did, and the other
+// agent ran on with no icon and no way to be closed (P27a) — or the shell
+// is still holding it for a process that died. Only the second is cleared,
+// which is Microsoft's documented recovery. What is left is an icon known
+// by its window, which the shell cannot remember between runs and which is
+// better than none.
+func (t *tray) showIcon() bool {
+	t.byWindow = false
+	nid := t.iconData()
+	if shellNotifyIcon(nimAdd, &nid) {
+		return t.iconShown("identity")
+	}
+	if !otherTrayIsUp() {
+		_ = shellNotifyIcon(nimDelete, &nid)
+		if shellNotifyIcon(nimAdd, &nid) {
+			return t.iconShown("identity, after clearing a stale one")
+		}
+	}
+	t.byWindow = true
+	nid = t.iconData()
+	if shellNotifyIcon(nimAdd, &nid) {
+		return t.iconShown("window")
+	}
+	t.shown = false
+	return false
+}
+
+func (t *tray) iconShown(by string) bool {
+	t.shown = true
+	slog.Info("tray: the icon is registered", "by", by)
+	return true
+}
+
+// keepIcon puts the icon back if the shell no longer has it. Changing an
+// icon the shell does not know is refused, which is the question asked.
+func (t *tray) keepIcon() {
+	if t.shown {
+		nid := t.iconData()
+		if shellNotifyIcon(nimModify, &nid) {
+			return
+		}
+		slog.Warn("tray: Windows no longer has the icon, so it is given again")
+	}
+	_ = t.showIcon()
 }
 
 // trayTooltip implements F5 §3's "tooltip shows the version."
@@ -255,6 +338,13 @@ func copyUTF16(dst []uint16, s string) {
 	dst[len(dst)-1] = 0
 }
 
+// taskbarCreatedMessage is the number Windows gives the broadcast Explorer
+// sends when it has made a taskbar.
+var taskbarCreatedMessage = sync.OnceValue(func() uint32 {
+	r, _, _ := procRegisterWindowMessageW.Call(uintptr(unsafe.Pointer(windows.StringToUTF16Ptr("TaskbarCreated"))))
+	return uint32(r)
+})
+
 func trayWndProc(hwnd uintptr, msg uint32, wparam, lparam uintptr) uintptr {
 	p := getWindowUserData(hwnd)
 	if p == nil {
@@ -262,7 +352,18 @@ func trayWndProc(hwnd uintptr, msg uint32, wparam, lparam uintptr) uintptr {
 	}
 	t := (*tray)(p)
 
+	if msg == taskbarCreatedMessage() {
+		// A new taskbar has none of the old one's icons.
+		slog.Info("tray: Explorer made a new taskbar, so the icon is given again")
+		_ = t.showIcon()
+		return 0
+	}
+
 	switch msg {
+	case wmTimer:
+		t.keepIcon()
+		return 0
+
 	case wmTrayCallback:
 		switch lparam {
 		case wmLButtonUp:

@@ -107,7 +107,8 @@ const (
 	wsSysMenu = 0x00080000
 	wsVisible = 0x10000000
 
-	wsExTopMost = 0x00000008
+	wsExTopMost    = 0x00000008
+	wsExToolWindow = 0x00000080
 
 	swShow = 5
 
@@ -317,7 +318,13 @@ func loadArrowCursor() uintptr {
 }
 
 var registerClassOnce sync.Once
-var windowClassName = windows.StringToUTF16Ptr("LiroBridgeWindow")
+
+// windowClassOfOurs names every window with a page in it. Like the tray's,
+// it is how a newly installed version finds an older one's windows
+// (instances_windows.go): not to be changed.
+const windowClassOfOurs = "LiroBridgeWindow"
+
+var windowClassName = windows.StringToUTF16Ptr(windowClassOfOurs)
 
 // wndProcCallback is the single, process-wide WndProc for every window
 // this package creates. It dispatches by looking up the *window Go
