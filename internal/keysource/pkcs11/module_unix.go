@@ -90,13 +90,12 @@ func openModuleWith(path string, osLocking bool) (*module, error) {
 	cpath := C.CString(path)
 	defer C.free(unsafe.Pointer(cpath))
 
-	// RTLD_NOW so that a module wanting a symbol the distribution no
-	// longer ships fails here, with a reason, rather than at the first
-	// call into it — which F12 §10 names as the Linux failure mode
-	// Windows does not have.
-	handle := C.dlopen(cpath, C.RTLD_NOW|C.RTLD_LOCAL)
+	var handle unsafe.Pointer
+	var why *C.char
+	C.liro_load(cpath, &handle, &why)
 	if handle == nil {
-		dlerr := C.GoString(C.dlerror())
+		dlerr := C.GoString(why)
+		C.free(unsafe.Pointer(why))
 		if le := classifyLoadFailure(path, dlerr); le != nil {
 			return nil, fmt.Errorf("pkcs11: %s could not be loaded: %w", path, le)
 		}

@@ -5,6 +5,17 @@
 #include <string.h>
 #include "pkcs11_linux.h"
 
+void liro_load(const char *path, void **handle, char **why) {
+	const char *said;
+	*why = NULL;
+	// RTLD_NOW so that a module wanting a symbol the distribution no
+	// longer ships fails here, with a reason, rather than at the first
+	// call into it — which F12 §10 names as the Linux failure mode
+	// Windows does not have.
+	*handle = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+	if (*handle == NULL && (said = dlerror()) != NULL) *why = strdup(said);
+}
+
 // The module is reached through its own CK_FUNCTION_LIST, which is the
 // only entry point PKCS#11 guarantees. C_GetFunctionList is looked up by
 // name; every other call goes through the table it returns, because a
