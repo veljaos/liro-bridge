@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 
 	"github.com/veljaos/liro-bridge/internal/cli"
 	"github.com/veljaos/liro-bridge/internal/config"
@@ -130,6 +131,9 @@ func run(args []string, out io.Writer) int {
 		// simplest option for something F5 does not itself name (D-0xx).
 		if !requireWebView2(i18n.Load(cfg.Locale)) {
 			return 1
+		}
+		if slices.Contains(args[1:], installedFlag) && !takeOver() {
+			return 0
 		}
 		return runTray(cfg, version)
 	}
