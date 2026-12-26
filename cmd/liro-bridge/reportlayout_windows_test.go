@@ -19,8 +19,8 @@ import (
 // share gets the same thing. It is also unbreakable in the places that matter:
 // a Windows separator is not a wrapping opportunity, so nothing short of
 // overflow-wrap will keep it inside its box.
-const longOutputDir = `C:\Users\Veljko\AppData\Local\Temp\claude\` +
-	`C--Users-Veljko-Desktop-liro-bridge\9aef24e7-05d3-4cec-ac6e-a03ec7ace959\` +
+const longOutputDir = `C:\Users\Miljan\AppData\Local\Temp\claude\` +
+	`C--Users-Miljan-Desktop-liro-bridge\9aef24e7-05d3-4cec-ac6e-a03ec7ace959\` +
 	`scratchpad\look\potpisani-dokumenti`
 
 // TestTheReportsLabelsAndValuesDoNotOverlapWithALongPath is the defect the

@@ -320,12 +320,12 @@ func TestOutputPathsFollowEachInputsOwnFolder(t *testing.T) {
 	inputs := []string{
 		filepath.Join("C:", "Ugovori", "2026", "ugovor.pdf"),
 		filepath.Join("D:", "Racuni", "faktura.pdf"),
-		filepath.Join("C:", "Users", "Veljko", "Desktop", "izjava.pdf"),
+		filepath.Join("C:", "Users", "Miljan", "Desktop", "izjava.pdf"),
 	}
 	want := []string{
 		filepath.Join("C:", "Ugovori", "2026", "ugovor-signed.pdf"),
 		filepath.Join("D:", "Racuni", "faktura-signed.pdf"),
-		filepath.Join("C:", "Users", "Veljko", "Desktop", "izjava-signed.pdf"),
+		filepath.Join("C:", "Users", "Miljan", "Desktop", "izjava-signed.pdf"),
 	}
 	for i, in := range inputs {
 		if got := OutputPathFor(in, "", "-signed"); got != want[i] {

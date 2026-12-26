@@ -104,21 +104,22 @@ func TestRealFixturesAlreadySignedDocumentBothSignaturesVerify(t *testing.T) {
 	}
 }
 
-// realMUPGivenName and realMUPSurname are SPEC §11.7's measured, real
-// MUP certificate values — used here (not the real certificate itself,
-// which this environment does not have a private key for) to exercise
-// the exact Cyrillic string F4 §8's "Cyrillic name from the MUP
+// mupShapedGivenName and mupShapedSurname are made up (D-530), in the
+// shape SPEC §11.7 measured on a MUP certificate — used here (not a real
+// certificate, which this environment has no private key for) to exercise
+// the kind of Cyrillic string F4 §8's "Cyrillic name from the MUP
 // certificate renders correctly" requirement names, through the full
 // SignDocument -> appearance.Render pipeline against a real document's
 // actual page geometry, not a synthetic fixture's.
 const (
-	realMUPGivenName = "ВЕЉКО"
-	realMUPSurname   = "СТАНОЈЕВИЋ"
+	mupShapedGivenName = "МИЉАН"
+	mupShapedSurname   = "ТЕСТОЈЕВИЋ"
 )
 
 // mupNameSession is a fakeSession-shaped Session (see sign_test.go's
-// fakeSession) whose certificate's givenName/surname are SPEC §11.7's
-// real MUP values, so the stamp exercises real-shaped Cyrillic input.
+// fakeSession) whose certificate's givenName/surname have the
+// shape of a MUP certificate's, so the stamp exercises real-shaped
+// Cyrillic input.
 type mupNameSession struct{ *fakeSession }
 
 func newMUPNameSession(t *testing.T) *mupNameSession {
@@ -127,10 +128,10 @@ func newMUPNameSession(t *testing.T) *mupNameSession {
 	tmpl := &x509.Certificate{
 		SerialNumber: s.cert.SerialNumber,
 		Subject: pkix.Name{
-			CommonName: "ВЕЉКО СТАНОЈЕВИЋ 011445479 Sign",
+			CommonName: "МИЉАН ТЕСТОЈЕВИЋ 000000000 Sign",
 			ExtraNames: []pkix.AttributeTypeAndValue{
-				{Type: oidGivenNameStamp, Value: realMUPGivenName},
-				{Type: oidSurnameStamp, Value: realMUPSurname},
+				{Type: oidGivenNameStamp, Value: mupShapedGivenName},
+				{Type: oidSurnameStamp, Value: mupShapedSurname},
 			},
 		},
 		NotBefore: s.cert.NotBefore,
@@ -150,7 +151,7 @@ func newMUPNameSession(t *testing.T) *mupNameSession {
 
 // TestRealFixturesStampAndBothSignaturesVerify is F4 §8: "Stamp renders
 // on all three real fixtures; each output parses and both signatures
-// verify," with the MUP case specifically exercising SPEC §11.7's real
+// verify," with the MUP case specifically exercising a MUP-shaped
 // Cyrillic givenName/surname through the full pipeline.
 func TestRealFixturesStampAndBothSignaturesVerify(t *testing.T) {
 	for _, name := range realFixtureNames {

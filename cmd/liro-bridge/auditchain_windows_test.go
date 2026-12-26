@@ -305,7 +305,7 @@ func TestTheChainBreakLineWrapsRatherThanWideningTheWindow(t *testing.T) {
 // the longest sentence either screen carries.
 func TestTheReportNoticeWrapsToo(t *testing.T) {
 	m, _ := testMainWindow(t, "sr-Latn", config.Default(), nil)
-	m.auditNotice = "Dnevnik revizije nije mogao da se nastavi u 2026-09-001.jsonl, pa je nastavljen u novom fajlu, 2026-09-001.c2.jsonl, u C:/Users/Veljko/AppData/Local/Liro/audit. Stari fajl je ostavljen tačno onakav kakav je bio."
+	m.auditNotice = "Dnevnik revizije nije mogao da se nastavi u 2026-09-001.jsonl, pa je nastavljen u novom fajlu, 2026-09-001.c2.jsonl, u C:/Users/Miljan/AppData/Local/Liro/audit. Stari fajl je ostavljen tačno onakav kakav je bio."
 	m.postReport(emptyReportForTest())
 
 	right := evalNumber(t, m.win, "document.getElementById('report-audit-notice').getBoundingClientRect().right")

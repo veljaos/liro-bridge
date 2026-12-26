@@ -212,9 +212,9 @@ func TestExportWritesEntriesAndReport(t *testing.T) {
 // positive before the scan was scoped down to the semantic fields.
 func TestAuditLogNeverContainsPersonalData(t *testing.T) {
 	const (
-		cyrillicSignerName = "ВЕЉКО СТАНОЈЕВИЋ"
-		jmbg               = "0114459710026" // 13 digits, PNORS-shaped
-		email              = "veljko.stanojevic@example.rs"
+		cyrillicSignerName = "МИЉАН ТЕСТОЈЕВИЋ"
+		jmbg               = "0000000000000" // 13 digits, PNORS-shaped
+		email              = "miljan.testojevic@example.rs"
 	)
 	maliciousFileNames := []string{
 		"уговор.pdf",

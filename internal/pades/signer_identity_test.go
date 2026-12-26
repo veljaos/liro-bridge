@@ -36,7 +36,7 @@ func buildTestCertificate(t *testing.T, subject pkix.Name) *x509.Certificate {
 }
 
 // TestSignerDisplayNameUsesGivenNameAndSurname reproduces SPEC §11.7's
-// three real, measured CN values directly, proving the name is built
+// three measured CN shapes directly (the values made up, D-530), proving the name is built
 // from givenName/surname and never from CN — which, for all three, would
 // have leaked the CA's internal reference number and, for MUP, the
 // literal English word "Sign".
@@ -44,9 +44,9 @@ func TestSignerDisplayNameUsesGivenNameAndSurname(t *testing.T) {
 	tests := []struct {
 		cn, given, surname, want string
 	}{
-		{"ВЕЉКО СТАНОЈЕВИЋ 011445479 Sign", "ВЕЉКО", "СТАНОЈЕВИЋ", "ВЕЉКО СТАНОЈЕВИЋ"},
-		{"Zoran Milovanović 246275", "Zoran", "Milovanović", "Zoran Milovanović"},
-		{"Redžvel Mešković 200094362", "Redžvel", "Mešković", "Redžvel Mešković"},
+		{"МИЉАН ТЕСТОЈЕВИЋ 000000000 Sign", "МИЉАН", "ТЕСТОЈЕВИЋ", "МИЉАН ТЕСТОЈЕВИЋ"},
+		{"Miran Testovanović 000000", "Miran", "Testovanović", "Miran Testovanović"},
+		{"Tedžvel Teštović 000000000", "Tedžvel", "Teštović", "Tedžvel Teštović"},
 	}
 	for _, tt := range tests {
 		cert := buildTestCertificate(t, pkix.Name{
@@ -97,7 +97,7 @@ func TestDocumentIDFromCertificateExtractsOnlyIDCRS(t *testing.T) {
 func TestDocumentIDFromCertificateNeverReturnsPNORS(t *testing.T) {
 	cert := buildTestCertificate(t, pkix.Name{
 		CommonName:   "Test",
-		SerialNumber: "PNORS-0114454791234", // 13 digits, JMBG-shaped
+		SerialNumber: "PNORS-0000000000000", // 13 digits, JMBG-shaped
 	})
 	got := documentIDFromCertificate(cert)
 	if got != "" {
@@ -120,7 +120,7 @@ func TestDocumentIDFromCertificateIgnoresPNORSEvenInsideSameMultiValuedRDN(t *te
 		ExtraNames: []pkix.AttributeTypeAndValue{
 			// PNORS listed first, deliberately, so a naive "first match"
 			// parser would return the national ID.
-			{Type: oidSerialNumber, Value: "PNORS-0114454791234"},
+			{Type: oidSerialNumber, Value: "PNORS-0000000000000"},
 			{Type: oidSerialNumber, Value: "IDCRS-998877"},
 		},
 	})

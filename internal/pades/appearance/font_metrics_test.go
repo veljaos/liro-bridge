@@ -4,7 +4,8 @@ package appearance
 // what any decoder makes of it.
 //
 // The defect these exist for was reported from a signed document, in
-// words: in "ВЕЉКО СТАНОЈЕВИЋ", the Ј and the Е were touching. Every
+// words: in a surname ending as "ТЕСТОЈЕВИЋ" does, the Ј and the Е were
+// touching. Every
 // test in this package was green. They could all be green, because
 // every one of them asks a question about advance widths or glyph
 // indices, and the fault was in neither: scripts/gensubsetfont wrote
@@ -133,8 +134,8 @@ func TestEveryGlyphsBearingMatchesItsOwnOutline(t *testing.T) {
 // a negative left side bearing — and it is one of the few letters in
 // the Serbian alphabet that is. A subset that wrote zero for every
 // bearing displaced every glyph, but it displaced Ј the most and in the
-// opposite direction from its neighbours, which is why "СТАНОЈЕВИЋ" was
-// where a person saw it.
+// opposite direction from its neighbours, which is why a surname
+// ending in "-ОЈЕВИЋ" was where a person saw it.
 //
 // Asserting the sign rather than the number: a future Noto Sans release
 // may redraw the letter, and this should fail only if it stops

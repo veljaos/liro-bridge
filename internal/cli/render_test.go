@@ -22,7 +22,7 @@ func sampleReport() Report {
 				OnHardware: true,
 				Info: classify.Info{
 					Thumbprint:    "AABBCCDDEEFF00112233445566778899B3D1ECCE",
-					Subject:       classify.Subject{DisplayName: "ВЕЉКО СТАНОЈЕВИЋ"},
+					Subject:       classify.Subject{DisplayName: "МИЉАН ТЕСТОЈЕВИЋ"},
 					IssuerCN:      "MUP Gradjani CA 4",
 					NotBefore:     time.Date(2021, 9, 23, 0, 0, 0, 0, time.UTC),
 					NotAfter:      time.Date(2026, 9, 24, 0, 0, 0, 0, time.UTC),
@@ -36,7 +36,7 @@ func sampleReport() Report {
 				OnHardware: true,
 				Info: classify.Info{
 					Thumbprint:      "1122334455667788990011223344554F21A0C7",
-					Subject:         classify.Subject{DisplayName: "ВЕЉКО СТАНОЈЕВИЋ"},
+					Subject:         classify.Subject{DisplayName: "МИЉАН ТЕСТОЈЕВИЋ"},
 					IssuerCN:        "MUP Gradjani CA 4",
 					NotBefore:       time.Date(2021, 9, 23, 0, 0, 0, 0, time.UTC),
 					NotAfter:        time.Date(2026, 9, 24, 0, 0, 0, 0, time.UTC),
@@ -202,7 +202,7 @@ func TestRenderTextSubjectDisplayedInOwnScript(t *testing.T) {
 	// locale is English.
 	var buf bytes.Buffer
 	RenderText(&buf, sampleReport(), i18n.Load("en"), referenceTime, false)
-	if !strings.Contains(buf.String(), "ВЕЉКО СТАНОЈЕВИЋ") {
+	if !strings.Contains(buf.String(), "МИЉАН ТЕСТОЈЕВИЋ") {
 		t.Fatalf("Cyrillic subject name did not survive into English-locale output: %s", buf.String())
 	}
 }

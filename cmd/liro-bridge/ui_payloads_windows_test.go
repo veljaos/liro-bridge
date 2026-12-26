@@ -24,7 +24,7 @@ func TestConsentInitRendersCyrillic(t *testing.T) {
 	c := i18n.Load("sr-Cyrl")
 	vm := consent.BuildViewModel(consent.ApplicationLocal, [][]byte{{1, 2, 3}}, []string{"уговор.pdf"},
 		[]classify.Info{
-			{Thumbprint: "AABBCCDD", Purpose: classify.PurposeSigning, Usable: true, Subject: classify.Subject{DisplayName: "ВЕЉКО СТАНОЈЕВИЋ"}},
+			{Thumbprint: "AABBCCDD", Purpose: classify.PurposeSigning, Usable: true, Subject: classify.Subject{DisplayName: "МИЉАН ТЕСТОЈЕВИЋ"}},
 		})
 
 	payload := buildConsentInit(c, vm, "")
@@ -52,7 +52,7 @@ func TestConsentInitRendersCyrillic(t *testing.T) {
 
 	// The signer's display name must survive untouched — SPEC §9.3: a
 	// Cyrillic name is never itself "localised" or transliterated.
-	if !strings.Contains(rendered, "ВЕЉКО СТАНОЈЕВИЋ") {
+	if !strings.Contains(rendered, "МИЉАН ТЕСТОЈЕВИЋ") {
 		t.Error("rendered payload lost the signer's Cyrillic display name")
 	}
 

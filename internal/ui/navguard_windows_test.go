@@ -87,7 +87,7 @@ func TestARefusalNeverCarriesAPathIntoTheLog(t *testing.T) {
 		scheme string
 		host   string
 	}{
-		{"file:///C:/Users/Veljko/Desktop/ugovor-za-potpis.pdf", "file", ""},
+		{"file:///C:/Users/Miljan/Desktop/ugovor-za-potpis.pdf", "file", ""},
 		{"file://fileserver/klijenti/ugovor.pdf", "file", "fileserver"},
 		{"https://example.com/doc?name=ugovor.pdf", "https", "example.com"},
 		{"HTTPS://Example.COM:443/x", "https", "example.com:443"},
@@ -110,9 +110,9 @@ func TestARefusalNeverCarriesAPathIntoTheLog(t *testing.T) {
 	// The property behind the table, checked directly against the one
 	// URI this guard exists to refuse: nothing a document is called
 	// survives into what gets logged.
-	const doc = "file:///C:/Users/Veljko/Desktop/TAJNI-UGOVOR-2026.pdf"
+	const doc = "file:///C:/Users/Miljan/Desktop/TAJNI-UGOVOR-2026.pdf"
 	scheme, host := navigationTarget(doc)
-	for _, leak := range []string{"TAJNI", "UGOVOR", "Veljko", "Desktop", ".pdf"} {
+	for _, leak := range []string{"TAJNI", "UGOVOR", "Miljan", "Desktop", ".pdf"} {
 		if contains(scheme, leak) || contains(host, leak) {
 			t.Errorf("navigationTarget(%q) leaked %q into (%q, %q)", doc, leak, scheme, host)
 		}

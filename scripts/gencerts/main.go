@@ -270,12 +270,12 @@ func main() {
 
 	mupSigning := &certSpec{
 		filename:          "mup_signing.der",
-		commonName:        "ВЕЉКО СТАНОЈЕВИЋ 011445479 Sign",
-		givenName:         "Вељко",
-		surname:           "Станојевић",
-		nationalID:        "0114454790123",
-		issuerAssignedRef: "011445479",
-		emailInSAN:        "veljko.stanojevic@example.rs",
+		commonName:        "МИЉАН ТЕСТОЈЕВИЋ 000000000 Sign",
+		givenName:         "Миљан",
+		surname:           "Тестојевић",
+		nationalID:        "0000000000000",
+		issuerAssignedRef: "000000000",
+		emailInSAN:        "miljan.testojevic@example.rs",
 		keyUsage:          x509.KeyUsageDigitalSignature | x509.KeyUsageContentCommitment,
 		policies:          []asn1.ObjectIdentifier{oidQCPnQSCD, oidPolicyMUP},
 		qc: []qcStatement{
@@ -291,12 +291,12 @@ func main() {
 
 	postaSigning := &certSpec{
 		filename:          "posta_signing.der",
-		commonName:        "Redžvel Mešković 200094362",
-		givenName:         "Redžvel",
-		surname:           "Mešković",
-		nationalID:        "2000943620456",
-		issuerAssignedRef: "200094362",
-		emailInSAN:        "redzvel.meskovic@example.rs",
+		commonName:        "Tedžvel Teštović 000000000",
+		givenName:         "Tedžvel",
+		surname:           "Teštović",
+		nationalID:        "0000000000000",
+		issuerAssignedRef: "000000000",
+		emailInSAN:        "tedzvel.testovic@example.rs",
 		keyUsage:          x509.KeyUsageDigitalSignature | x509.KeyUsageContentCommitment,
 		policies:          []asn1.ObjectIdentifier{oidQCPnQSCD, oidPolicyPosta},
 		qc: []qcStatement{
@@ -311,12 +311,12 @@ func main() {
 
 	halcomSigning := &certSpec{
 		filename:          "halcom_signing.der",
-		commonName:        "Zoran Milovanović 246275",
-		givenName:         "Zoran",
-		surname:           "Milovanović",
-		nationalID:        "2462750789012",
-		issuerAssignedRef: "246275",
-		emailInSubject:    "zoran.milovanovic@example.rs", // trap 3: Halcom puts it in the DN
+		commonName:        "Miran Testovanović 000000",
+		givenName:         "Miran",
+		surname:           "Testovanović",
+		nationalID:        "0000000000000",
+		issuerAssignedRef: "000000",
+		emailInSubject:    "miran.testovanovic@example.rs", // trap 3: Halcom puts it in the DN
 		keyUsage:          x509.KeyUsageContentCommitment, // trap: NOT digitalSignature (SPEC §11.4)
 		policies:          []asn1.ObjectIdentifier{oidQCPnQSCD, oidPolicyHalcom},
 		qc: []qcStatement{

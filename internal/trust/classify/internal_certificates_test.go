@@ -154,7 +154,7 @@ func TestIsGUID(t *testing.T) {
 		{"5A26D334-110E-4468-910F-34313774F081", true},
 		{"", false},
 		{"MUP Gradjani CA 4", false},
-		{"Zoran Milovanović 246275", false},
+		{"Miran Testovanović 000000", false},
 		// Right length and hyphen positions, wrong alphabet.
 		{"5a26d334-110e-4468-910f-34313774f08z", false},
 		// Hyphens in the wrong places.

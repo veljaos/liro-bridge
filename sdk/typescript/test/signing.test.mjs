@@ -316,7 +316,7 @@ test('certificates() maps every field, including the test-key mark', async (t) =
     certificates: [
       {
         thumbprint: '7758D4D4B8973EA619B3225185EDE740B3D1ECCE',
-        displayName: 'ВЕЉКО СТАНОЈЕВИЋ',
+        displayName: 'МИЉАН ТЕСТОЈЕВИЋ',
         issuer: 'MUPGradjaniCA4',
         purpose: 'signing',
         qualified: true,
@@ -338,7 +338,7 @@ test('certificates() maps every field, including the test-key mark', async (t) =
 
   const certs = await bridge.certificates();
   assert.equal(certs.length, 2);
-  assert.equal(certs[0].displayName, 'ВЕЉКО СТАНОЈЕВИЋ');
+  assert.equal(certs[0].displayName, 'МИЉАН ТЕСТОЈЕВИЋ');
   assert.equal(certs[0].purpose, 'signing');
   assert.equal(certs[0].qualified, true);
   assert.equal(certs[0].usable, true);

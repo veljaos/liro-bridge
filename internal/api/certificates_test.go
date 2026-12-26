@@ -28,7 +28,7 @@ func TestTheListingNamesTheCertificatesSignCanBeAskedFor(t *testing.T) {
 	if first["thumbprint"] != "7758D4D4B8973EA619B3225185EDE740B3D1ECCE" {
 		t.Errorf("thumbprint = %v", first["thumbprint"])
 	}
-	if first["displayName"] != "ВЕЉКО СТАНОЈЕВИЋ" {
+	if first["displayName"] != "МИЉАН ТЕСТОЈЕВИЋ" {
 		t.Errorf("displayName = %v", first["displayName"])
 	}
 	if first["issuer"] != "MUPGradjaniCA4" {

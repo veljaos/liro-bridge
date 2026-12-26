@@ -51246,3 +51246,80 @@ signature, so nothing goes stale; §6.8 says what happens.
 §18.8 said "no SHA-1 produced anywhere", which SPEC itself contradicted by
 requiring SHA-1 thumbprints. The new sentence forbids exactly what the
 program has always refused to do.
+
+## D-530 — D-525's number is made up and the rest was not. **A real person's JMBG has been in `SPEC.md` and `F1.md`, in this public repository, since the first commit**; the fixtures carried three real people's names and issuer's numbers. All replaced in the working tree, and five guards now read `_test.go`, the generators, the committed certificates and the documents
+
+**Date:** 2026-12-26. **Phase:** F12, session 39, block 4. The owner on
+D-525: `0114454790123` has month 14, so it is no JMBG.
+
+### What the check found beyond D-525
+
+Every 13-digit number in the tree was tested for a possible birth date and
+the right check digit, and the fixtures' identities were compared, yes or
+no, with the owner's local real documents. No value was printed.
+
+| | |
+|---|---|
+| The JMBGs in `scripts/gencerts` and the tests | **made up**, all of them, as the owner said |
+| **The JMBG in `docs/SPEC.md` §11.6 and `docs/phases/F1.md` §5.3** | **real.** Valid date, valid check digit, and it is the number in the certificate that signed the local Halcom document. **It is a third party's** |
+| `011445479` | **real**: the issuer's number in the owner's own MUP certificate |
+| The Halcom and Pošta names and issuer's numbers in the generator, the tests, SPEC §11.7, F1, F4, PROTOCOL and the SDK examples | **real**: the people who signed those two local documents |
+
+`testdata/certs/README.md` said "fabricated names, national IDs". The
+national IDs were. The names were not. **D-525 listed 18 files; the guard
+written here finds 133 places.**
+
+**Since when and where:** `98ec062`, 2026-08-31, the first commit. The
+repository is public (no forks, no stars). The JMBG is in every tag,
+v0.9.0 to v0.9.3 and the rc, and on `master`. **It is in no installer:**
+SPEC and F1 are not packaged.
+
+### What was done, in the working tree
+
+- One set of made-up people everywhere: **Миљан Тестојевић**, **Tedžvel
+  Teštović**, **Miran Testovanović**, with all-zero numbers. The surnames
+  say "test", and they keep what the tests need of the originals: Љ, Ј
+  and Ћ, the ОЈЕ that showed the kerning defect, `dž`, `š`, and the
+  lengths the layout tests measure.
+- The five certificates that name a person regenerated from the
+  generator; the pinned thumbprint recomputed with `openssl`.
+- Comments that called the values "real, measured" now say the shape is
+  measured and the value made up. SPEC §11.6 says so at its head.
+- `C:\Users\Veljko` in fixtures is `C:\Users\Miljan`.
+
+**Left as they are:** the maintainer's byline in `README.md` and
+`nfpm.yaml`; `scripts/b22probe`'s recorded runs, which carry a path with
+the owner's first name; and the dated records, below.
+
+### The guards (`scripts/guards/identities_test.go`)
+
+Five, **each seen red on the tree as it was**, then three of them again
+with one value planted: in a `_test.go`, in the generator, in SPEC.
+
+1. Every 13-digit number in code is declared made up. The declared ones
+   are themselves checked to be nobody's, with a control on the arithmetic.
+2. No document carries a number that could be somebody's.
+3. Every value given to a certificate's name field is declared.
+4. Every committed certificate names nobody.
+5. **No identity from the real documents on this machine is anywhere in
+   the tree.** It reads the needles from the documents themselves, so it
+   holds no name. It is the only one that can tell a real name from a
+   made-up one, and **it runs only here: CI has no real documents and
+   skips it.** A failure prints the place and never the value.
+
+### What is the owner's
+
+1. **The history.** The JMBG and the names stay readable on GitHub in
+   every tag and on `master` whatever this branch does. Removing them
+   means rewriting history from the first commit, force-pushing every
+   branch and tag, and asking GitHub to drop cached copies. The releases
+   and the update channel are found by tag name, so they should survive;
+   every commit hash the records cite would change. **Making the
+   repository private is not a way out: installed agents fetch updates
+   from it without a login.**
+2. **The person.** Whether they are told. It is their number.
+3. **The dated records.** `decisions.md`, two older reports and session
+   38's handover carry real names or issuer's numbers in 57 places, no
+   JMBG. A36 redacted this class of value in records; the guard counts
+   them aloud and does not fail until the owner says.
+4. **`master`** still has all of it until this branch is merged.

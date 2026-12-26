@@ -52,10 +52,10 @@ func newStampSession(t *testing.T) *stampSession {
 	tmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(0x4C49524F),
 		Subject: pkix.Name{
-			CommonName: "ВЕЉКО СТАНОЈЕВИЋ 011445479 Sign",
+			CommonName: "МИЉАН ТЕСТОЈЕВИЋ 000000000 Sign",
 			ExtraNames: []pkix.AttributeTypeAndValue{
-				{Type: asn1.ObjectIdentifier{2, 5, 4, 42}, Value: "ВЕЉКО"},
-				{Type: asn1.ObjectIdentifier{2, 5, 4, 4}, Value: "СТАНОЈЕВИЋ"},
+				{Type: asn1.ObjectIdentifier{2, 5, 4, 42}, Value: "МИЉАН"},
+				{Type: asn1.ObjectIdentifier{2, 5, 4, 4}, Value: "ТЕСТОЈЕВИЋ"},
 			},
 		},
 		NotBefore: time.Now().Add(-time.Hour),

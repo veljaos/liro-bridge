@@ -14,6 +14,10 @@ signing certificate), multi-valued RDNs, the personal-identifier and
 email-address traps, and two certificates sharing one identical
 Subject — with fabricated names, national IDs and email addresses.
 
+**Until 2026-12-26 the names were not fabricated**: they and the issuer's
+numbers were three real people's (D-530). They are now, and
+`scripts/guards/identities_test.go` holds them to it.
+
 **The three CA trust anchors are genuine**, though: `mup_signing.der`,
 `posta_signing.der` and `halcom_signing.der` (and `halcom_auth.der`,
 `expired_signing.der`) carry an `Issuer` field whose bytes are copied

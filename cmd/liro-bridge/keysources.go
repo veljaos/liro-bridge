@@ -76,7 +76,7 @@ func (o signerOrigin) auditModule() string {
 //
 //	                                        filepath.Base on
 //	input                                   windows                 linux
-//	C:\Users\Veljko\vendor\lib.dll          lib.dll                 the whole path
+//	C:\Users\Miljan\vendor\lib.dll          lib.dll                 the whole path
 //	C:netsetpkcs11_x64.dll                  netsetpkcs11_x64.dll    the whole string
 //	\\server\share\vendor\lib.dll           lib.dll                 the whole path
 //	/home/veljko/vendor/libaetpkss.so       libaetpkss.so           libaetpkss.so

@@ -238,7 +238,7 @@ type stampLine struct {
 // drawn. Four are always present and always on their own line:
 //
 //	Електронски потписано         the label, in the interface's language
-//	ВЕЉКО СТАНОЈЕВИЋ              the signer, bold, in the certificate's own script
+//	МИЉАН ТЕСТОЈЕВИЋ              the signer, bold, in the certificate's own script
 //	SN 20F0 48A7 68F5 6F09 9E     the certificate serial, in groups of four
 //	04.09.2026. 15:04:33          the signing date and time
 //
@@ -255,8 +255,8 @@ type stampLine struct {
 // data, so a MUP certificate reads Cyrillic and a Halcom one Latin
 // whatever language the window is in. The name is upper-cased, which
 // changes its case and not its script: strings.ToUpper is
-// Unicode-aware, so "Zoran Milovanović" becomes "ZORAN MILOVANOVIĆ"
-// and "ВЕЉКО СТАНОЈЕВИЋ" is already what it will be.
+// Unicode-aware, so "Miran Testovanović" becomes "MIRAN TESTOVANOVIĆ"
+// and "МИЉАН ТЕСТОЈЕВИЋ" is already what it will be.
 func buildLines(opts Options) ([]stampLine, error) {
 	if opts.Label == "" || opts.SignerName == "" {
 		return nil, fmt.Errorf("appearance: Label and SignerName are required")

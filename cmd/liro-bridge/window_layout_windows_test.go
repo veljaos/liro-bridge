@@ -52,11 +52,11 @@ func sixCertificates() []classify.Info {
 		reason    errs.Code
 		qualified bool
 	}{
-		{"AA11", "ВЕЉКО СТАНОЈЕВИЋ", "MUPCA Sluzbenici 3", classify.PurposeSigning, true, "", true},
-		{"AA22", "ВЕЉКО СТАНОЈЕВИЋ", "MUPCA Sluzbenici 3", classify.PurposeAuthentication, false, errs.CodeCertNotUsable, true},
-		{"BB11", "Zoran Milovanović", "Halcom CA PO 2", classify.PurposeSigning, true, "", true},
-		{"BB22", "Zoran Milovanović", "Halcom CA PO 2", classify.PurposeAuthentication, false, errs.CodeCertNotUsable, true},
-		{"CC11", "Redžvel Mešković", "Pošta Srbije CA 1", classify.PurposeSigning, false, errs.CodeCertExpired, true},
+		{"AA11", "МИЉАН ТЕСТОЈЕВИЋ", "MUPCA Sluzbenici 3", classify.PurposeSigning, true, "", true},
+		{"AA22", "МИЉАН ТЕСТОЈЕВИЋ", "MUPCA Sluzbenici 3", classify.PurposeAuthentication, false, errs.CodeCertNotUsable, true},
+		{"BB11", "Miran Testovanović", "Halcom CA PO 2", classify.PurposeSigning, true, "", true},
+		{"BB22", "Miran Testovanović", "Halcom CA PO 2", classify.PurposeAuthentication, false, errs.CodeCertNotUsable, true},
+		{"CC11", "Tedžvel Teštović", "Pošta Srbije CA 1", classify.PurposeSigning, false, errs.CodeCertExpired, true},
 		{"DD11", "Milica Đorđević-Petrović", "Pošta Srbije CA 1", classify.PurposeSigning, false, errs.CodeCardNotPresent, true},
 	}
 	out := make([]classify.Info, 0, len(rows))
@@ -107,7 +107,7 @@ func populatedSettings() config.Config {
 	cfg.TSAURL = "https://test-tsa.ca.posta.rs/timestamp2"
 	cfg.TSAUser = "Test.Korisnik"
 	cfg.TSAPassword = "123456"
-	cfg.TSAClientCertPath = `C:\Users\Veljko\Documents\Sertifikati\posta-tsa-client.p12`
+	cfg.TSAClientCertPath = `C:\Users\Miljan\Documents\Sertifikati\posta-tsa-client.p12`
 	cfg.TSAClientCertPassword = "1234"
 	cfg.OutputSuffix = "-potpisan"
 	cfg.SignatureLevel = "b-b"
@@ -480,8 +480,8 @@ func questionsAfterApproval(t *testing.T, locale string) {
 	}{
 		{"tsaChoice", askTSAChoicePayload(consent.TSAReasonNotConfigured, c, true)},
 		{"outputExists", askOutputExistsPayload(
-			`C:\Users\Veljko\Documents\Ugovori\ugovor-potpisan.pdf`,
-			`C:\Users\Veljko\Documents\Ugovori\ugovor-potpisan-2.pdf`, c)},
+			`C:\Users\Miljan\Documents\Ugovori\ugovor-potpisan.pdf`,
+			`C:\Users\Miljan\Documents\Ugovori\ugovor-potpisan-2.pdf`, c)},
 		{"failed", askFailedPayload(c.T("error.output_exists"), fmt.Errorf("output file already exists"), c)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -547,7 +547,7 @@ func settingsFitsPopulated(t *testing.T, locale string) {
 
 	// A status line is part of the fixed content too, and appears
 	// exactly when an action has run.
-	postWindowStatus(win, fmt.Sprintf(c.T("settings.export_done"), `C:\Users\Veljko\Desktop\Izvoz`), ui.IntentPositive)
+	postWindowStatus(win, fmt.Sprintf(c.T("settings.export_done"), `C:\Users\Miljan\Desktop\Izvoz`), ui.IntentPositive)
 
 	assertPageDoesNotScroll(t, win, "settings "+locale, ".settings-form")
 	assertButtonsVisible(t, win, "settings "+locale, ".settings-form")

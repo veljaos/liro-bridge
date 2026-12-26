@@ -791,10 +791,12 @@ Consequences:
 
 ### 11.6 Subject DN parsing — three traps
 
+*The names and numbers in §11.6 and §11.7 are made up. Their shapes are the measured ones.* Until 2026-12-26 they were three real people's, one of them with a real JMBG (D-530).
+
 **Trap 1: multi-valued RDNs.** Attributes appear twice inside a *single* RDN, joined with `+`:
 
 ```
-2.5.4.5  = CA:RS-246275 + 2.5.4.5  = PNORS-2003964710097
+2.5.4.5  = CA:RS-000000 + 2.5.4.5  = PNORS-0000000000000
 2.5.4.97 = MB:RS-17491857 + 2.5.4.97 = VATRS-103026255
 ```
 
@@ -814,9 +816,9 @@ Both must be scrubbed before anything is displayed publicly or logged.
 ### 11.7 CN is not the person's name
 
 ```
-MUP:    "ВЕЉКО СТАНОЈЕВИЋ 011445479 Sign"      (Cyrillic, CA number, literal " Sign")
-Halcom: "Zoran Milovanović 246275"
-Pošta:  "Redžvel Mešković 200094362"
+MUP:    "МИЉАН ТЕСТОЈЕВИЋ 000000000 Sign"      (Cyrillic, CA number, literal " Sign")
+Halcom: "Miran Testovanović 000000"
+Pošta:  "Tedžvel Teštović 000000000"
 ```
 
 Do not write a regex for this. All three certificates carry `givenName` (2.5.4.42) and `surname` (2.5.4.4) as separate attributes. **Build the display name and the visual stamp from those.** Leave CN untouched for technical display.
