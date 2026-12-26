@@ -20,7 +20,7 @@ export SOFTHSM2_CONF="$dir/softhsm2.conf"
 softhsm2-util --init-token --free --label liro-ci --pin "$pin" --so-pin 87654321 >&2
 module=$(brew --prefix softhsm)/lib/softhsm/libsofthsm2.so
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$dir/key.pem" -out "$dir/cert.pem" \
-	-subj "/CN=Liro F13 Test Signer" -days 30 >&2 2>/dev/null
+	-subj "/CN=Liro F13 Test Signer" -days 30 -addext "keyUsage=critical,digitalSignature,nonRepudiation" >&2 2>/dev/null
 openssl pkcs8 -topk8 -nocrypt -in "$dir/key.pem" -outform DER -out "$dir/key.der"
 openssl x509 -in "$dir/cert.pem" -outform DER -out "$dir/cert.der"
 pkcs11-tool --module "$module" --login --pin "$pin" --write-object "$dir/key.der" --type privkey --id 01 --label signer >&2

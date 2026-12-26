@@ -418,7 +418,7 @@ var newNotifier = platform.NewNotifier
 func (m *mainWindow) open(ctx context.Context, inbox *jobs.Inbox, first flowStep) int {
 	width, height := m.sizeOf(first)
 	win, err := newUIWindow(ui.Options{
-		Title:  m.c.T("main.title"),
+		Title:  markTrialHere(m.c, m.c.T("main.title")),
 		Width:  width,
 		Height: height,
 		// A window that begins at the approval is one somebody is

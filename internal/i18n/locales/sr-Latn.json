@@ -218,6 +218,7 @@
   "main.stop": "Zaustavi",
   "main.stopping": "Završava se tekući dokument...",
   "main.title": "Liro Bridge",
+  "main.trial_version": "probna verzija",
   "notification.waiting_body": "Zahtev je poslala aplikacija %s. Prozor Liro Bridge je otvoren — odobrite ili odbijte u njemu.",
   "notification.waiting_summary": "Potpis čeka vaše odobrenje",
   "origin.allow": "Dozvoli",

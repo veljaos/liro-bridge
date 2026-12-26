@@ -407,7 +407,7 @@ func buildSettingsInit(c *i18n.Catalogue, cfg config.Config, pairings []api.Pair
 			"certificateListing":    cfg.CertificateListingEnabled,
 			"signatureLevel":        cfg.SignatureLevel,
 			"checkUpdatesDaily":     cfg.UpdateCheckEnabled,
-			"version":               version,
+			"version":               markTrialHere(c, version),
 			"secretStoreText":       secretStoreSentence(c, secrets),
 			"secretStoreFallback":   secrets.Mechanism == "" || secrets.Fallback,
 			"pairings":              jsPairings(c, pairings),

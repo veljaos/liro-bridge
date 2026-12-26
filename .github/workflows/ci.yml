@@ -1298,6 +1298,19 @@ jobs:
           # /opt/homebrew runs on this runner and on no other Mac.
           otool -L "$app/Contents/MacOS/liro-bridge" | tee /dev/stderr | { ! grep -E '/opt/homebrew|/usr/local'; }
 
+      # The bundle as it is shipped, used from outside through macOS's own
+      # accessibility interface (D-536): installed, launched, every window
+      # photographed, its menu, a link, the file picker, the PIN dialog, a
+      # signature with the SoftHSM key, and a start by launchd. After the
+      # tests, so that what is wrong here is the package and not the code.
+      # The document it signed is then read by the verifier.
+      - name: the packaged application, used as a person uses it
+        timeout-minutes: 20
+        run: |
+          set -eu
+          build/macos/drive.py dist/macos/*.zip "$RUNNER_TEMP/screenshots/app"
+          go run ./scripts/verifypdf "$RUNNER_TEMP/screenshots/app/signed-on-the-mac.pdf"
+
       - name: what a person would see, and the bundle
         if: always()
         uses: actions/upload-artifact@v4

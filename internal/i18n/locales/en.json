@@ -218,6 +218,7 @@
   "main.stop": "Stop",
   "main.stopping": "Finishing the current document...",
   "main.title": "Liro Bridge",
+  "main.trial_version": "trial version",
   "notification.waiting_body": "The request came from %s. The Liro Bridge window is open — approve or refuse it there.",
   "notification.waiting_summary": "A signature is waiting for your approval",
   "origin.allow": "Allow",

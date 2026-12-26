@@ -409,3 +409,66 @@ jobs:
             --title "Liro Bridge ${{ needs.build.outputs.version }}" \
             --notes-file docs/release-notes-template.md \
             dist/release/*
+
+  # macOS, a trial version in v1 (D-536). It is added to the release after
+  # it is published, by two jobs nothing else waits for: GitHub's macOS
+  # machines are sometimes not to be had for hours (session 39), and a
+  # release for Windows and Linux does not wait for a trial. If one of
+  # these is cancelled or fails, "Re-run failed jobs" adds the file later.
+  # Like the Linux packages it is not in the manifest, for build-linux's
+  # reason.
+  build-macos:
+    needs: build
+    runs-on: macos-15
+    if: github.repository == 'veljaos/liro-bridge'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: p11-kit's header
+        timeout-minutes: 15
+        run: brew install p11-kit
+
+      - name: build the application bundle
+        run: build/macos/build.sh "${{ needs.build.outputs.version }}" dist/macos
+
+      - name: the binary reports the tag
+        run: |
+          set -eu
+          v="${{ needs.build.outputs.version }}"
+          got="$("dist/macos/Liro Bridge.app/Contents/MacOS/liro-bridge" --version)"
+          echo "$got"
+          case "$got" in
+            "liro-bridge $v "*) echo "OK" ;;
+            *) echo "::error::the binary reports '$got', which does not begin with 'liro-bridge $v'"; exit 1 ;;
+          esac
+
+      - name: hand the bundle on
+        uses: actions/upload-artifact@v4
+        with:
+          name: liro-bridge-macos-${{ needs.build.outputs.version }}
+          path: dist/macos/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  release-macos:
+    needs: [build, build-macos, release]
+    if: github.event_name == 'push' && github.repository == 'veljaos/liro-bridge'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: take the bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: liro-bridge-macos-${{ needs.build.outputs.version }}
+          path: dist/macos
+
+      - name: add it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "${GITHUB_REF_NAME}" dist/macos/*.zip

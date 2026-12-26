@@ -7,7 +7,8 @@
 #   build/macos/build.sh <version> [outdir]
 #
 # Produces <outdir>/Liro Bridge.app with a universal (arm64 + x86_64)
-# binary, and <outdir>/liro-bridge-<version>-macos.zip of it, made with
+# binary, and <outdir>/liro-bridge-<version>-macos-probna-verzija.zip of
+# it — the name says it is a trial version (D-536) — made with
 # ditto so the bundle's attributes survive.
 set -eu
 version=${1:?usage: build.sh <version> [outdir]}
@@ -60,5 +61,13 @@ sips -z 1024 1024 "$src256" --out "$iconset/icon_512x512@2x.png" >/dev/null
 iconutil -c icns "$iconset" -o "$app/Contents/Resources/liro-bridge.icns"
 rm -rf "$iconset" "$frames"
 
-(cd "$out" && rm -f "liro-bridge-$version-macos.zip" && ditto -c -k --keepParent "Liro Bridge.app" "liro-bridge-$version-macos.zip")
-echo "built $app and $out/liro-bridge-$version-macos.zip"
+# Signed with nobody's name ("ad hoc"). It proves nothing about who made
+# the program, and Gatekeeper still refuses the first opening. What it does
+# is seal the bundle: without it the binary carries the linker's own
+# signature, which does not cover Info.plist or the icon, and a downloaded
+# copy is then called damaged, with no way past it but the Trash.
+codesign --force --sign - --identifier rs.liro.bridge "$app"
+codesign --verify --deep --strict --verbose=2 "$app"
+
+(cd "$out" && rm -f "liro-bridge-$version-macos-probna-verzija.zip" && ditto -c -k --keepParent "Liro Bridge.app" "liro-bridge-$version-macos-probna-verzija.zip")
+echo "built $app and $out/liro-bridge-$version-macos-probna-verzija.zip"
