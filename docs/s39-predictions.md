@@ -136,3 +136,21 @@ published 0.9.2 and the built 0.9.4, unmodified:**
 | **P27c** | **0.9.4 installed over a running 0.9.2 by hand** (no update button) leaves the old one running, the new one gone, and no `Run` entry: no agent after the next sign-in, and the old code until then. |
 | **P27d** | The same with `/qn` leaves no `Run` entry either. |
 | **P27e** | After Explorer is restarted the agent has no icon: its window is message-only, and `TaskbarCreated` is a broadcast, which such a window does not receive. |
+
+**P27, read in Windows Sandbox (build 26100) with the unmodified programs.** a held: the first icon went and did not come back. b: the icon **comes back** when the agent is started from its own place. **c was false, and worse than predicted:** 0.9.4 has no single-agent rule (D-344 is on this branch only), so **both ran**, the old one on port 17580 and the new one on 17581, and `Run` was there because the new one wrote it. What the owner's machine showed, the new one leaving and no `Run`, is the same install with a build that has the rule. d held. e held. **Why nothing closed it:** Restart Manager records the application as type 5, console, status 17, error on stop.
+
+## P28 — the same installs with the fix (2026-12-26)
+
+Written before they are run. Through the installer's normal windows, its
+question answered by its own OK button, for each of its two answers.
+
+| | predicted |
+|---|---|
+| **P28a** | 0.9.1, 0.9.2 and 0.9.3 running, main window closed: 0.9.4 installed by double-click's command leaves **one** process, the new file's, with `Run` set and the icon registered. |
+| **P28b** | The same with the agent's **main window open**, and with a second process holding a window (the desktop shortcut's). Nothing old is left. |
+| **P28c** | The answer *do not close applications* ends the same way. |
+| **P28d** | 0.9.4 to a later version: the same. |
+| **P28e** | `/qn` over a running 0.9.2: the old one runs on until the next sign-in, `Run` stays, and nothing else is lost. |
+| **P28f** | After Explorer is restarted the icon is back within a second, and an icon taken by an old version's second copy is back within 15 seconds. |
+| **P28g** | An uninstall still removes `Run`. |
+| **P28h** | **Least certain:** that with Restart Manager turned off for this package the question does not appear at all and nothing asks for a restart. If so it is the better installer. |
