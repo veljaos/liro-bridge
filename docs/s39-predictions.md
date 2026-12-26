@@ -25,3 +25,20 @@ Written before the tag exists. The owner types the tag.
 **What would show each false:** the run read job by job and step by step,
 and the assets downloaded from the public page and checked, not the run's
 own conclusion.
+
+---
+
+## P21 — DECISIONS 3 and 4 in the program (2026-12-26)
+
+Written before the code. No card is used and no document is signed.
+
+| | predicted |
+|---|---|
+| **P21a** | **As the program stands, choosing FreeTSA by address alone would send it another authority's credentials:** `buildTSAClient` attaches `tsaUser`, `tsaPassword` and the client certificate to whatever address is configured. A test with Pošta's credentials saved and the free item chosen fails until the connection comes from the item. |
+| **P21b** | FreeTSA's answer passes our own client: nonce, imprint and time all accepted. D-521's request was `openssl`'s, never ours. |
+| **P21c** | Two requests sent back to back through the client built for the free item leave at least one second apart; today they do not. FreeTSA's limit is one a second per address. |
+| **P21d** | **Least certain:** that the settings window still has exactly one scrolling region and no sideways overflow in `sr-Cyrl` at the owner's text size with four items and their sentences added. |
+| **P21e** | A configuration written before this keeps behaving as it did: an address with no recorded choice is still used, with its credentials, and is shown as *other*. |
+
+**What would show each false:** the named tests, red first; for P21b one
+request with a random digest to the live service.
