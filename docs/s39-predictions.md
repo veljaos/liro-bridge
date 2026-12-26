@@ -78,3 +78,42 @@ the owner's machine.
 
 **What would show each false:** the registry, the file's version and hash
 and the installer's own log, read inside the sandbox after each step.
+
+---
+
+## P24 — the timestamp's authority, read against the Trusted List (D61, 2026-12-26)
+
+Written after one reading and before any code. **The reading:** every
+`TSA/QTST` service in the bundled list carries the certificate of one
+timestamp unit; none carries a CA. `verify.ChainTrusted` looks for a service
+whose *subject* is the certificate's *issuer*.
+
+| | predicted |
+|---|---|
+| **P24a** | **Today's verifier calls a timestamp from a listed unit untrusted**, always: a list holding the unit's own certificate, granted, gives `TimestampChainTrusted` false. |
+| **P24b** | **Today's verifier can be told the wrong certificate:** a token that carries the unit's certificate and its issuer's gives whichever comes last, not the one that signed. |
+| **P24c** | A token that merely *carries* a listed unit's certificate, signed by another key, must not be called trusted. Nothing checks the token's own signature today, in the client or in the verifier. |
+| **P24d** | The 30-odd timestamps in the three real documents on this machine are not needed: made-up units and a made-up list decide all of it. |
+| **P24e** | An audit log written before the new field verifies unchanged, and an entry whose field is altered does not. |
+| **P24f** | **Least certain:** that FreeTSA's real token passes the new signature check and is reported *not on the list*, rather than *could not be checked* because of a shape the parser does not read. |
+
+## P25 — the server question at any text size (D54, 2026-12-26)
+
+The page is laid out in a small window to stand for a large text size:
+WebView2 applies Windows' text size as a zoom of the whole layout (D-502), so
+150 % is a 280×270 view of a 420×406 page and 225 % is 187×180.
+
+| | predicted |
+|---|---|
+| **P25a** | On today's page, at 280×270 and 187×180, the origin's visible height is **zero or less than one line**, for an ordinary address and for one of 255 characters. |
+| **P25b** | **The pairing window has the same defect**: the same region, the same rule, and the application's name in it. |
+| **P25c** | With the window grown by what the page says it needs, the whole of both fits at 150 % on this machine's screen; at 225 % the 255-character one does not fit any window, and the page says so and does not offer *Allow* until the end of it has been on screen. |
+| **P25d** | **Least certain:** that the ratio a page can measure (its own view against what was asked for) is the ratio the window has to grow by, once the window's frame and rounding are in it. |
+
+## P26 — `dlerror` on another thread (D51, 2026-12-26)
+
+| | predicted |
+|---|---|
+| **P26a** | On Linux too, with other goroutines keeping the scheduler busy, some of a few thousand failed loads come back with **no words** from the two-call code. |
+| **P26b** | With both calls made inside one C function, none does. |
+| **P26c** | dyld's words for a missing library, a missing symbol, the wrong architecture and a file that is not a library, produced for real on CI's Mac, match four of the four recalled patterns. **Least certain:** the last two. |
