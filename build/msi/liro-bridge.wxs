@@ -193,6 +193,30 @@
       <![CDATA[NOT LIROSIGNING]]>
     </Condition>
 
+    <?if $(var.Scope) = perUser ?>
+    <!-- ================================================================
+         D63: this package is not for a computer where Liro Bridge is
+         installed for everybody.
+
+         Agents up to 0.9.3 give a person the first MSI of a release,
+         which is this one, whatever they were installed from. Windows
+         Installer does not replace across installation contexts, so on a
+         per-machine installation this would put a second copy beside the
+         first. It refuses instead, and changes nothing.
+
+         The value is the one the per-machine package's own
+         InstallFolderCleanup component writes, in every version so far.
+    ================================================================ -->
+    <Property Id="LIROPERMACHINE" Secure="yes">
+      <RegistrySearch Id="LiroPerMachineInstalled" Root="HKLM"
+                      Key="Software\Liro\Bridge" Name="InstalledFolder" Type="raw" Win64="yes" />
+    </Property>
+
+    <Condition Message="Liro Bridge je na ovom računaru instaliran za sve korisnike, a ovaj paket je za jednog korisnika. Ništa nije promenjeno. Novu verziju instalira administrator, paketom koji u imenu ima -per-machine, sa https://github.com/veljaos/liro-bridge/releases. Ako se Liro Bridge zatvorio, pokrenite ga ponovo iz Start menija.&#13;&#10;&#13;&#10;Liro Bridge is installed for all users of this computer, and this package is for one user. Nothing was changed. An administrator installs the new version with the package that has -per-machine in its name, from https://github.com/veljaos/liro-bridge/releases. If Liro Bridge has closed, start it again from the Start menu.">
+      <![CDATA[Installed OR NOT LIROPERMACHINE]]>
+    </Condition>
+    <?endif?>
+
     <!-- What Programs and Features shows. -->
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/veljaos/liro-bridge" />
     <Property Id="ARPHELPLINK" Value="https://github.com/veljaos/liro-bridge/blob/master/docs/guide/README.md" />

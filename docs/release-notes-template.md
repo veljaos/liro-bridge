@@ -3,9 +3,19 @@ sertifikatom sa kartice ili USB tokena.
 
 **Šta ispravlja ovo izdanje**
 
-Liro Bridge u sistemskoj traci mogao je da prestane da radi posle
-otprilike pola sata dok je glavni prozor otvoren. Ovo izdanje to
-ispravlja.
+Dugme *Instaliraj sada*, koje program ponudi kada izađe nova verzija,
+sada uzima paket koji odgovara vašoj instalaciji. U ranijim verzijama
+moglo je da uzme pogrešan, pa ažuriranje nije uspevalo ili je tražilo
+administratorska prava. Preuzimanje se više ne prekida na sporijoj
+vezi. Ako ažuriranje ipak ne uspe, prozor ostaje otvoren i kaže
+gde je nova verzija.
+
+Sadrži i ispravku iz 0.9.3: program u sistemskoj traci više ne prestaje
+da radi posle otprilike pola sata dok je glavni prozor otvoren.
+
+Ako je kod vas instalirana verzija za sve korisnike računara, starija
+verzija će vam pri ažuriranju reći da novu instalira administrator.
+Ništa se pri tome ne menja.
 
 **Šta da preuzmete**
 

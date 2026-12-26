@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -68,6 +69,12 @@ type Artefact struct {
 	// uninstall entry to update and no upgrade semantics of its own.
 	Kind string `json:"kind"`
 
+	// Scope says who an "msi" installs for: ScopePerUser or
+	// ScopePerMachine. Empty for an "exe". Agents up to 0.9.3 do not know
+	// this field and ignore it; they take the first "msi" in the list,
+	// which is why CheckInstallers fixes which one that is.
+	Scope string `json:"scope,omitempty"`
+
 	// SHA256 is the lower-case hex digest of the file's bytes.
 	SHA256 string `json:"sha256"`
 
@@ -82,6 +89,18 @@ const (
 	KindMSI = "msi"
 	KindEXE = "exe"
 )
+
+// Installation scopes, as build.ps1 makes them: one package for one
+// person, without administrator rights, and one for everybody on the
+// machine. Windows Installer does not replace one with the other.
+const (
+	ScopePerUser    = "per-user"
+	ScopePerMachine = "per-machine"
+)
+
+// PerMachineSuffix is how the file name of the package for everybody
+// ends. build.ps1 names it.
+const PerMachineSuffix = "-per-machine.msi"
 
 // ErrManifestInvalid is returned by ParseManifest for a document that
 // is not a manifest this agent can act on. It is deliberately one
@@ -200,8 +219,55 @@ func checkDigest(s string) error {
 // sha256Len is the digest length in bytes.
 const sha256Len = 32
 
-// Artefact returns the artefact of the given kind, and whether the
-// manifest carries one at all. A release with no MSI is a release this
+// Installer returns the MSI for one installation scope. A release that
+// does not say which package is which has none: taking the first was how
+// a per-user installation was given the per-machine package (D63).
+func (m Manifest) Installer(scope string) (Artefact, bool) {
+	for _, a := range m.Artefacts {
+		if a.Kind == KindMSI && a.Scope == scope && scope != "" {
+			return a, true
+		}
+	}
+	return Artefact{}, false
+}
+
+// CheckInstallers is the release pipeline's question, beside
+// CheckManifestShape: will every installed agent take the right package
+// from this release?
+//
+// The agents up to 0.9.3 cannot be changed. They take the first MSI, so
+// the first is the per-user one, which most people have. A per-machine
+// installation of those versions is then given it too, and the package
+// itself refuses there (liro-bridge.wxs, LIROPERMACHINE).
+func CheckInstallers(m Manifest) error {
+	count := map[string]int{}
+	for _, a := range m.Artefacts {
+		if a.Kind != KindMSI {
+			if a.Scope != "" {
+				return fmt.Errorf("%w: %q is not an installer and has scope %q", ErrManifestInvalid, a.Name, a.Scope)
+			}
+			continue
+		}
+		want := ScopePerUser
+		if strings.HasSuffix(a.Name, PerMachineSuffix) {
+			want = ScopePerMachine
+		}
+		if a.Scope != want {
+			return fmt.Errorf("%w: %q has scope %q, want %q", ErrManifestInvalid, a.Name, a.Scope, want)
+		}
+		count[a.Scope]++
+	}
+	if count[ScopePerUser] != 1 || count[ScopePerMachine] != 1 {
+		return fmt.Errorf("%w: %d per-user and %d per-machine installers, want one of each", ErrManifestInvalid, count[ScopePerUser], count[ScopePerMachine])
+	}
+	if first, _ := m.Artefact(KindMSI); first.Scope != ScopePerUser {
+		return fmt.Errorf("%w: %q is the first installer, and agents up to 0.9.3 install the first", ErrManifestInvalid, first.Name)
+	}
+	return nil
+}
+
+// Artefact returns the first artefact of the given kind, and whether the
+// manifest carries one at all. It is what agents up to 0.9.3 install by. A release with no MSI is a release this
 // agent can tell somebody about and cannot install.
 func (m Manifest) Artefact(kind string) (Artefact, bool) {
 	for _, a := range m.Artefacts {

@@ -28,6 +28,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -89,6 +90,10 @@ func run(dir, version string) error {
 	// install, found out by a user rather than by the build.
 	if _, err := update.ParseManifest(manifestBytes); err != nil {
 		return fmt.Errorf("the manifest this tool just built is not one the agent would accept: %w", err)
+	}
+
+	if err := update.CheckInstallers(m); err != nil {
+		return fmt.Errorf("installed agents would not take the right package from this release: %w", err)
 	}
 
 	sig, err := update.Sign(priv, manifestBytes)
@@ -162,10 +167,13 @@ func describe(dir string) ([]update.Artefact, error) {
 		if e.IsDir() {
 			continue
 		}
-		var kind string
+		var kind, scope string
 		switch strings.ToLower(filepath.Ext(e.Name())) {
 		case ".msi":
-			kind = update.KindMSI
+			kind, scope = update.KindMSI, update.ScopePerUser
+			if strings.HasSuffix(e.Name(), update.PerMachineSuffix) {
+				scope = update.ScopePerMachine
+			}
 		case ".exe":
 			kind = update.KindEXE
 		default:
@@ -180,9 +188,15 @@ func describe(dir string) ([]update.Artefact, error) {
 		out = append(out, update.Artefact{
 			Name:   e.Name(),
 			Kind:   kind,
+			Scope:  scope,
 			SHA256: hex.EncodeToString(sum[:]),
 			Size:   int64(len(b)),
 		})
 	}
+	// The per-user package first: agents up to 0.9.3 install the first
+	// MSI, and in name order that is the per-machine one (D63).
+	sort.SliceStable(out, func(i, j int) bool {
+		return out[i].Scope == update.ScopePerUser && out[j].Scope != update.ScopePerUser
+	})
 	return out, nil
 }
