@@ -51053,3 +51053,60 @@ reader in), and it needed none of the owner's hands.
   still not the one that was run, because this machine has **no reader
   at all**. A reader attached with no card in it is one hardware step
   away and remains the owner's.
+
+## D-527 — **0.9.3 is released without the four validators SPEC §16.7 requires, knowingly, by the owner's decision.** D-520 re-checked and it holds, except that one of its own commands does not run in this machine's shell
+
+**Date:** 2026-12-26. **Phase:** F12, session 39, block 1. Written before
+the tag exists. **Predictions:** P20, `docs/s39-predictions.md`.
+
+### The owner's decision
+
+SPEC §16.7: *"Before any release, output is checked in all four of: Adobe
+Acrobat Reader, the PKS qualified validation service, the Inception
+validation service, and the eUprava validator."* **None of the four was
+run on 0.9.3's output, and the owner releases it knowing that.** The
+owner's reason: **this release only fixes a crash.**
+
+**The reason was checked against the diff, and it holds for what §16.7 is
+about.** `v0.9.2..05b91e8` is 11 files. The program's own code in it is
+three: `internal/ui/win32_windows.go` (the callback fix, D-453),
+`internal/config/crashoutput.go` and its call in `main.go` (D-454, D-455:
+a crash of the runtime is written to `crash.log`). The rest is tests,
+documents, one comment in `pinentry.go`, and the release notes. **Nothing
+under `internal/pades`, `internal/pdf`, `internal/tsa` or `internal/dss`
+changes, so 0.9.3 signs with v0.9.2's code.** Said exactly: it fixes a
+crash **and** records one.
+
+**What this is not.** It is not a finding that the output passes: v0.9.2
+was never run through the four either (D-523 #11), so "the same as
+v0.9.2" means equally unchecked. And it is a decision about **this
+release only**. §16.7 stands, and the next release that touches signing
+meets it again.
+
+### D-520, re-checked today against git and GitHub, not against the entry
+
+| D-520 said | today |
+|---|---|
+| `release/0.9.3` = `origin/release/0.9.3` = `05b91e8` | **holds** (`ls-remote` too) |
+| a descendant of v0.9.2 by four commits, 11 files, +231 −27 | **holds** |
+| `release.yml` identical to v0.9.2's | **holds**, empty diff |
+| `trustedkeys.go`, `signrelease`, `verifyrelease` identical to HEAD's | **holds**, empty diff |
+| run 40097561909 on `05b91e8`, four jobs green | **holds** |
+| both environments admit `v*` as a tag; zero repository secrets | **holds** |
+| latest is v0.9.2; no v0.9.3 tag, no draft | **holds** |
+| the second worktree is clean | **holds** |
+
+**Added:** today's CI run on `dd0eb7b` passed `packaging` on
+`windows-latest`, which is the same `build.ps1` on the same image label,
+two months after the last release run.
+
+### Two corrections to D-520's commands
+
+1. **Step 4 does not run in PowerShell.** Unquoted, `v0.9.3^{commit}`
+   is read as a script block and git receives `YwBvAG0AbQBpAHQA`:
+   *"fatal: ambiguous argument"*. It must be quoted. Tried on v0.9.2,
+   both ways.
+2. **The tag would have been made by "unknown".** `user.name` is not set
+   on this machine (307 of the last 400 commits say `unknown`); v0.9.2's
+   tagger is `Unusual312`. The command now passes the name for that one
+   tag and changes no configuration.
