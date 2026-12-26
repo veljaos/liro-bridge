@@ -321,7 +321,7 @@ get signatures.
 
 ```ts
 const [signature] = await bridge.signDigests([sha256OfMySignedAttributes], {
-  certificateThumbprint: '7758D4D4B8973EA619B3225185EDE740B3D1ECCE',
+  certificateThumbprint: '7777777777777777777777777777777777777777',
   labels: ['ugovor.pdf'],
 });
 ```

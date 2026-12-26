@@ -567,10 +567,10 @@ both are absent. No regular expression or string-splitting is ever
 applied to CN.
 
 **Why.** SPEC §11.7 gives three real CN values that make any CN-parsing
-regex unreliable by construction: `"ВЕЉКО СТАНОЈЕВИЋ 011445479 Sign"`
+regex unreliable by construction: `"[name and number removed] Sign"`
 (Cyrillic, trailing CA number, literal English word " Sign" appended),
-`"Zoran Milovanović 246275"` (Latin name plus trailing number, no
-suffix word), and `"Redžvel Mešković 200094362"` (same shape, different
+`"[name and number removed]"` (Latin name plus trailing number, no
+suffix word), and `"[name and number removed]"` (same shape, different
 issuer). No single pattern separates the name from the trailing content
 across all three without issuer-specific special-casing, and a fourth
 issuer would break it again. `givenName`/`surname` are separate,
@@ -1992,7 +1992,7 @@ outside-the-generator check exists too: `internal/pades/appearance/font_test.go`
 *committed* `notosans-subset.ttf` asset with the same independent
 decoder and compares every CID `EncodeCIDs` produces for SPEC §11.7's
 real MUP name against that decoder's own `GlyphIndex` — and a rendered
-visual check (a 900×80 rasterisation of "ВЕЉКО СТАНОЈЕВИЋ čćđšž АБВ" via
+visual check (a 900×80 rasterisation of "[name removed] čćđšž АБВ" via
 `golang.org/x/image/vector`, done once during this phase's manual
 development and not committed as a test, since it duplicates what the
 geometry and CID-matching tests already assert byte-for-byte) confirmed
@@ -2599,9 +2599,9 @@ weigh):**
   D-019 established for F1's certificate listing, applied here to the
   stamp: `internal/pades.signerDisplayName` reproduces SPEC §11.7's
   three real, measured CN values directly in
-  `TestSignerDisplayNameUsesGivenNameAndSurname` (`ВЕЉКО СТАНОЈЕВИЋ
-  011445479 Sign`, `Zoran Milovanović 246275`, `Redžvel Mešković
-  200094362`) and asserts the built name is exactly the given/surname
+  `TestSignerDisplayNameUsesGivenNameAndSurname` (`[name removed]
+  [number removed] Sign`, `[name and number removed]`, `[name removed]
+  [number removed]`) and asserts the built name is exactly the given/surname
   pair, containing neither the CA number nor MUP's literal " Sign"
   suffix. See D-054 for why this logic lives in `internal/pades` rather
   than being imported from `internal/trust/classify`.
@@ -7835,8 +7835,8 @@ on its own line, left-aligned beside the logo:
 
 ```
 Дигитално потписано
-ВЕЉКО СТАНОЈЕВИЋ
-SN 20F048A768F56F099E
+[name removed]
+SN [serial removed]
 04.09.2026. 15:04:33
 ```
 
@@ -7864,12 +7864,12 @@ whatever language the interface is in. A MUP certificate reads Cyrillic
 and a Halcom one Latin in all three interfaces. Rendered and looked at,
 both:
 
-- MUP, Cyrillic interface: `Дигитално потписано` / `ВЕЉКО СТАНОЈЕВИЋ`
-- Halcom, English interface: `Digitally signed` / `ZORAN MILOVANOVIĆ`
+- MUP, Cyrillic interface: `Дигитално потписано` / `[name removed]`
+- Halcom, English interface: `Digitally signed` / `[name removed]`
 
 The second is also what proves the upper-casing is a change of case and
-not of script: `strings.ToUpper` is Unicode-aware, so `Milovanović`
-becomes `MILOVANOVIĆ` with its Ć intact — a character the font subset
+not of script: `strings.ToUpper` is Unicode-aware, so `[name removed]`
+becomes `[name removed]` with its Ć intact — a character the font subset
 already carries (F4 §3.2).
 
 **The date is not localised either.** `02.01.2006. 15:04:05` in every
@@ -8071,7 +8071,7 @@ real left side bearing — its own outline's `xMin` — instead of zero, and
 than left at zero. The committed `notosans-subset.ttf` is regenerated.
 
 **What the owner saw.** Accepting the reworked stamp on a real signed
-document: everything correct except that in `ВЕЉКО СТАНОЈЕВИЋ` the Ј and
+document: everything correct except that in `[name removed]` the Ј and
 the Е were too close together. Blown up from the rendered stamp, they
 touch.
 
@@ -8122,7 +8122,7 @@ tables agree, so the reason this letter showed first is recorded where
 someone will read it.
 
 **An assertion that was tried and is wrong, recorded so it is not tried
-again.** The first version of that second test walked `СТАНОЈЕВИЋ` glyph
+again.** The first version of that second test walked `[name removed]` glyph
 by glyph and required each letter's ink to start after the previous
 letter's ink ended. It fails on a *correct* font: Ј's ink legitimately
 begins 18 units before О's ends, because the two overlap horizontally
@@ -8178,7 +8178,7 @@ their own designers.
 
 **Verified by looking at it, before and after.** The 190 × 48 stamp,
 signed with the real MUP certificate's Subject and rasterised at 10× and
-cropped to the stamp's own rectangle: before, `СТАНОЈЕВИЋ` has a visible
+cropped to the stamp's own rectangle: before, `[name removed]` has a visible
 gap between О and Ј and none between Ј and Е; after, the word is evenly
 spaced. Both images were looked at, not measured — the defect was
 reported by eye and is settled by eye.
@@ -9828,8 +9828,8 @@ byte-for-byte identical (SPEC §11.5), and on a MUP card the name and the
 issuer match too. So what the list actually showed was this:
 
 ```
-ВЕЉКО СТАНОЈЕВИЋ
-za prijavu — MUP Gradjani CA 4          DA534AC6
+[name removed]
+za prijavu — MUP Gradjani CA 4          [thumbprint removed]
 Ovaj sertifikat se ne može koristiti za potpisivanje.
 ```
 
@@ -13221,7 +13221,7 @@ name, on both screens, in all three locales. At 210 it fails with
 answers with one entry per certificate a person would be offered:
 
 ```json
-{"certificates":[{"thumbprint":"52EA0BAB…","displayName":"Zoran Milovanović",
+{"certificates":[{"thumbprint":"[thumbprint removed]…","displayName":"[name removed]",
   "issuer":"Halcom BG CA PL e-signature","purpose":"signing","qualified":true,
   "usable":false,"notUsableReason":"CARD_NOT_PRESENT","isTestKey":false}]}
 ```
@@ -14069,7 +14069,7 @@ there is no darker grey to reach for.
 
 ### 4. The serial is grouped in fours, and it fits
 
-`SN 20F0 48A7 68F5 6F09 9E`, from the left, so the short group falls at
+`SN [serial removed]`, from the left, so the short group falls at
 the end where a reader comparing digit by digit has already stopped
 counting. Eighteen unbroken hexadecimal digits is not something a person
 can read off a page, check against a certificate viewer, or read down a
@@ -14081,8 +14081,8 @@ stamp's width is fixed, so it was measured rather than assumed:
 
 | Line | Width at 7pt | Text column |
 |---|---|---|
-| `SN 20F048A768F56F099E` (was) | 82.30 pt | 142 pt |
-| `SN 20F0 48A7 68F5 6F09 9E` (is) | **89.58 pt** | 142 pt |
+| `SN [serial removed]` (was) | 82.30 pt | 142 pt |
+| `SN [serial removed]` (is) | **89.58 pt** | 142 pt |
 
 The text column is `190 − (4 + 36 + 4) − 4 = 142` points. The grouped
 line is 89.58 of them at the nominal 7pt, with 52 points to spare.
@@ -14120,7 +14120,7 @@ leading over the box and read as a paragraph rather than a stamp.
 ### How this was verified
 
 - **A real document, signed with a real card.** The MUP certificate on
-  this machine (`…B3D1ECCE`, ВЕЉКО СТАНОЈЕВИЋ, MUP Gradjani CA 4),
+  this machine (`[thumbprint removed]`, [name removed], MUP Gradjani CA 4),
   B-B — the command line was given no `--tsa`, so B-T degraded under
   `--on-tsa-failure b-b` and said so, which is [[D-067]] and [[D-047]]
   and not this change's business. The result verifies:
@@ -14675,7 +14675,7 @@ decision entry alone.
 the point of F8 §8's rule and it earned itself immediately:
 
 1. **`sign.py` died on a Serbian name.** `UnicodeEncodeError: 'charmap'
-   codec can't encode character 'ć'` — printing `Milovanović` to a
+   codec can't encode character 'ć'` — printing `[name removed]` to a
    Windows console under cp1252, on the certificate listing, first run.
    Every real certificate has such a name; the example would have failed
    for every user of this product. Fixed by reconfiguring `sys.stdout`,
@@ -20203,7 +20203,7 @@ Every one was looked at, not grepped.
 | 04 metod | — | none | clean |
 | 05 napredak | — | the same invented file names | clean |
 | 06 izvestaj | — | invented path `C:\Users\Ana\Dokumenti\Fakture` | clean |
-| 07 dnevnik | — | **`B3D1ECCE`, four times** | **finding, below** |
+| 07 dnevnik | — | **`[thumbprint removed]`, four times** | **finding, below** |
 | 08 podesavanja | — | every field empty or a default | clean |
 | 09 upozorenje-izdavac | **was 1.0.2** | **was the owner's profile and an agent directory** | recaptured here |
 | 10 smartscreen | — | none | clean |
@@ -20216,9 +20216,9 @@ is the reason this sweep found one thing rather than nine.
 
 ### The one other finding, reported rather than fixed
 
-**`07-dnevnik.png` shows `B3D1ECCE` on all four audit entries. That is
+**`07-dnevnik.png` shows `[thumbprint removed]` on all four audit entries. That is
 the owner's own MUP certificate**, named in [[D-209]] in as many words:
-"The MUP certificate on this machine (`…B3D1ECCE`, ВЕЉКО СТАНОЈЕВИЋ, MUP
+"The MUP certificate on this machine (`[thumbprint removed]`, [name removed], MUP
 Gradjani CA 4)".
 
 It is the same class as the defect this entry fixes — real data from the
@@ -20272,7 +20272,7 @@ button in both languages, which is the trade [[D-242]] made and
 **Phase:** F10
 
 **What this closes.** [[D-261]] swept every figure in both guides and
-found one carrying something real: `07-dnevnik.png` showed `B3D1ECCE` on
+found one carrying something real: `07-dnevnik.png` showed `[thumbprint removed]` on
 all four audit entries, which [[D-209]] names as the owner's own MUP
 certificate — three figures after the certificate step shows an invented
 signer with an invented thumbprint `7E5B3F2A`. It was reported and left.
@@ -21244,7 +21244,7 @@ built 2024-12-12 — chosen over the five-year-older `MUP RS\Celik` build
 because SPEC §11.11 names TrustEdgeID as the middleware MUP and Pošta both
 use, so one answer covers two issuers. Cryptoki 2.20, `CardEdge PKCS#11
 Library` 1.0. Token `NetSeT's CardEdge Token`, model `SSCD v1`, serial
-`ID011445479`, `minPin=4 maxPin=8`. A read-only public session
+`ID[number removed]`, `minPin=4 maxPin=8`. A read-only public session
 (`CKF_SERIAL_SESSION` alone), handle 32776, state `CKS_RO_PUBLIC_SESSION`.
 
 **The PIN counter, read immediately before and immediately after, so that
@@ -21807,9 +21807,9 @@ violation, reproduced twice.
 because `CKR_OK` is exactly what a wrong layout returns.** Both certificates
 come off the MUP card through both NetSeT modules and parse with
 `crypto/x509`, and four facts already in this log agree: serial
-`20F048A768F56F099E` is [[D-209]]'s stamp example, SHA-1 `…B3D1ECCE` is
+`[serial removed]` is [[D-209]]'s stamp example, SHA-1 `[thumbprint removed]` is
 [[D-209]]'s and [[D-243]]'s, the authentication twin is [[D-149]]'s
-`…DA534AC6`, and the key usages are SPEC §11.4's MUP row exactly — 3 on the
+`[thumbprint removed]`, and the key usages are SPEC §11.4's MUP row exactly — 3 on the
 signing certificate (`digitalSignature`+`contentCommitment`) and 5 on the twin
 (`digitalSignature`+`keyEncipherment`).
 

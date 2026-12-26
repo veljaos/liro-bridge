@@ -17,7 +17,7 @@ func TestThumbprintMatchesKnownValue(t *testing.T) {
 	}
 
 	// openssl dgst -sha1 testdata/certs/mup_signing.der
-	const want = "41869CE698BE963AC96F2B94ADA19A370DC41293"
+	const want = "566BF9773F7266745854BD9C5E8884176EC3A2ED"
 	if got := thumbprint(der); got != want {
 		t.Fatalf("thumbprint() = %q, want %q", got, want)
 	}

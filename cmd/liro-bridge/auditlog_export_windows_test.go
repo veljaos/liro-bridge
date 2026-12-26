@@ -87,7 +87,7 @@ func TestAuditLogWindowSaysWhereTheExportWent(t *testing.T) {
 		t.Fatal("a freshly opened window is already reporting something")
 	}
 
-	const target = `C:\Users\Veljko\Desktop\Izvoz`
+	const target = `C:\Users\Miljan\Desktop\Izvoz`
 	postWindowStatus(win, fmt.Sprintf(c.T("settings.export_done"), target), ui.IntentPositive)
 
 	if evalBool(t, win, "document.getElementById('action-status').hidden") {

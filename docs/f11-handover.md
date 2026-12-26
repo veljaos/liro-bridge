@@ -31,15 +31,15 @@ pointer. Two certificates were read off the owner's MUP card through a
 hand-marshalled packed `CK_ATTRIBUTE` template and parsed by `crypto/x509`:
 
 ```
-CKA_LABEL "ВЕЉКО СТАНОЈЕВИЋ 011445479 Sign"
-  serial    20F048A768F56F099E
+CKA_LABEL "[name and number removed] Sign"
+  serial    [serial removed]
   keyUsage  digitalSignature+contentCommitment
-  SHA-1     7758D4D4B8973EA619B3225185EDE740B3D1ECCE
+  SHA-1     [thumbprint removed]
 ```
 
 Four independent cross-checks against facts already in `decisions.md`: that
 serial is D-209's stamp example, that thumbprint is D-209's and D-243's
-`…B3D1ECCE`, the auth twin came back `…DA534AC6` which is D-149's, and the key
+`[thumbprint removed]`, the auth twin came back `[thumbprint removed]` which is D-149's, and the key
 usages match SPEC §11.4's table for MUP exactly. So the read is right rather
 than accidentally plausible — and **PKCS#11 and CNG produce the same
 thumbprints**, which is what makes §4's deduplication work at all.
@@ -150,7 +150,7 @@ answered here.
 ## 4. The three findings to carry into §2/§3/§4
 
 1. **Both NetSeT builds see one card identically** — same slot id 0, same token
-   serial `ID011445479`, same label `NetSeT's CardEdge Token`, same two
+   serial `ID[number removed]`, same label `NetSeT's CardEdge Token`, same two
    certificate thumbprints. So deduplication on thumbprint will work, and it is
    needed: one card, two modules, plus CNG, is three sightings of one
    certificate. §4's "one certificate, one row" is a real problem on this

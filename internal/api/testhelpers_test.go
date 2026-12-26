@@ -256,8 +256,8 @@ type fakeCertificates struct {
 func newFakeCertificates() *fakeCertificates {
 	return &fakeCertificates{certs: []Certificate{
 		{
-			Thumbprint:  "7758D4D4B8973EA619B3225185EDE740B3D1ECCE",
-			DisplayName: "ВЕЉКО СТАНОЈЕВИЋ",
+			Thumbprint:  "7777777777777777777777777777777777777777",
+			DisplayName: "МИЉАН ТЕСТОЈЕВИЋ",
 			Issuer:      "MUPGradjaniCA4",
 			Purpose:     "signing",
 			Qualified:   true,
@@ -265,7 +265,7 @@ func newFakeCertificates() *fakeCertificates {
 		},
 		{
 			Thumbprint:      "1234567890ABCDEF1234567890ABCDEF12345678",
-			DisplayName:     "Zoran Milovanović",
+			DisplayName:     "Miran Testovanović",
 			Issuer:          "Halcom CA PO 2",
 			Purpose:         "signing",
 			Qualified:       true,

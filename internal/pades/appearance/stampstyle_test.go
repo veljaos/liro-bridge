@@ -19,15 +19,15 @@ const textColumnWidth = StampWidth - (Padding + LogoSize + Padding) - Padding
 // change was verified against, upper-cased as buildAppearanceOptions
 // upper-cases it — eighteen hexadecimal digits, the longest of the two
 // issuers this project has certificates from (Halcom's is eight).
-const mupSerialHex = "20F048A768F56F099E"
+const mupSerialHex = "777777777777777777"
 
 // TestGroupSerialGroupsInFoursFromTheLeft pins the shape D-209 chose,
 // including the case that decides which end the short group falls on: a
 // serial whose length is not a multiple of four.
 func TestGroupSerialGroupsInFoursFromTheLeft(t *testing.T) {
 	tests := []struct{ in, want string }{
-		{mupSerialHex, "20F0 48A7 68F5 6F09 9E"},
-		{"11E4DCC7", "11E4 DCC7"},
+		{mupSerialHex, "7777 7777 7777 7777 77"},
+		{"77777777", "7777 7777"},
 		{"ABCD", "ABCD"},
 		{"ABC", "ABC"},
 		{"", ""},

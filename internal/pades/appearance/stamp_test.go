@@ -32,7 +32,7 @@ func TestFitLineReducesOneStepBeforeTruncating(t *testing.T) {
 	// fits (F4 §5.4: "reduce the font size in one step" comes before
 	// truncation, not instead of trying it).
 	for _, weight := range bothWeights {
-		w1000, err := TextWidth1000("Redžvel Mešković", weight)
+		w1000, err := TextWidth1000("Tedžvel Teštović", weight)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -40,11 +40,11 @@ func TestFitLineReducesOneStepBeforeTruncating(t *testing.T) {
 		reducedWidth := float64(w1000) * reducedFontSize / 1000
 		maxWidth := (nominalWidth + reducedWidth) / 2 // strictly between the two
 
-		text, size, err := fitLine("Redžvel Mešković", maxWidth, weight)
+		text, size, err := fitLine("Tedžvel Teštović", maxWidth, weight)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if text != "Redžvel Mešković" {
+		if text != "Tedžvel Teštović" {
 			t.Fatalf("weight %d: fitLine truncated %q when the reduced size alone should have fit", weight, text)
 		}
 		if size != reducedFontSize {

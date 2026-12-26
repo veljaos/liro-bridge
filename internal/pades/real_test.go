@@ -112,8 +112,8 @@ func TestRealFixturesAlreadySignedDocumentBothSignaturesVerify(t *testing.T) {
 // SignDocument -> appearance.Render pipeline against a real document's
 // actual page geometry, not a synthetic fixture's.
 const (
-	realMUPGivenName = "ВЕЉКО"
-	realMUPSurname   = "СТАНОЈЕВИЋ"
+	realMUPGivenName = "МИЉАН"
+	realMUPSurname   = "ТЕСТОЈЕВИЋ"
 )
 
 // mupNameSession is a fakeSession-shaped Session (see sign_test.go's
@@ -127,7 +127,7 @@ func newMUPNameSession(t *testing.T) *mupNameSession {
 	tmpl := &x509.Certificate{
 		SerialNumber: s.cert.SerialNumber,
 		Subject: pkix.Name{
-			CommonName: "ВЕЉКО СТАНОЈЕВИЋ 011445479 Sign",
+			CommonName: "МИЉАН ТЕСТОЈЕВИЋ 000000000 Sign",
 			ExtraNames: []pkix.AttributeTypeAndValue{
 				{Type: oidGivenNameStamp, Value: realMUPGivenName},
 				{Type: oidSurnameStamp, Value: realMUPSurname},

@@ -13,7 +13,7 @@ import (
 // central font test: "Cyrillic name from the MUP certificate renders
 // correctly — assert the CID sequence matches the expected glyph
 // indices." SPEC §11.7's real, measured MUP givenName + surname is
-// "ВЕЉКО СТАНОЈЕВИЋ".
+// "МИЉАН ТЕСТОЈЕВИЋ".
 //
 // The "expected glyph indices" are not re-derived from this package's
 // own runeToGID map — that would only prove EncodeCIDs agrees with
@@ -24,7 +24,7 @@ import (
 // "independent second implementation" discipline internal/pades/verify
 // applies to signatures (F3 §8/D-044), applied here to font bytes.
 func TestEncodeCIDsCyrillicMatchesIndependentlyParsedFont(t *testing.T) {
-	const mupName = "ВЕЉКО СТАНОЈЕВИЋ" // SPEC §11.7
+	const mupName = "МИЉАН ТЕСТОЈЕВИЋ" // SPEC §11.7
 
 	f, err := sfnt.Parse(subsetFontTTF)
 	if err != nil {
@@ -56,7 +56,7 @@ func TestEncodeCIDsCyrillicMatchesIndependentlyParsedFont(t *testing.T) {
 // SPEC §11.7's other two real examples in one string plus every
 // Serbian Latin diacritic and its capital.
 func TestEncodeCIDsLatinExtrasMatchIndependentlyParsedFont(t *testing.T) {
-	const name = "Zoran Milovanović Redžvel Mešković čćđšž ČĆĐŠŽ"
+	const name = "Miran Testovanović Tedžvel Teštović čćđšž ČĆĐŠŽ"
 
 	f, err := sfnt.Parse(subsetFontTTF)
 	if err != nil {

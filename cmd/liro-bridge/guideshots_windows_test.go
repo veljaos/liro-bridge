@@ -377,13 +377,13 @@ func TestCaptureGuideScreens(t *testing.T) {
 	// ---- the audit log ----------------------------------------------
 	now := time.Now().Truncate(time.Second)
 	entries := []audit.Entry{
-		{Sequence: 0, Timestamp: now.Add(-72 * time.Hour), Thumbprint: "3F2A9C0B7E1D4855AA31C7E0B3D1ECCE",
+		{Sequence: 0, Timestamp: now.Add(-72 * time.Hour), Thumbprint: "3F2A9C0B7E1D4855AA31C7E077777777",
 			Application: "local", DocumentCount: 1, Outcome: audit.OutcomeApproved, AchievedLevel: "b-lt"},
-		{Sequence: 1, Timestamp: now.Add(-26 * time.Hour), Thumbprint: "3F2A9C0B7E1D4855AA31C7E0B3D1ECCE",
+		{Sequence: 1, Timestamp: now.Add(-26 * time.Hour), Thumbprint: "3F2A9C0B7E1D4855AA31C7E077777777",
 			Application: "local", DocumentCount: 12, Outcome: audit.OutcomeApproved, AchievedLevel: "b-lt"},
-		{Sequence: 2, Timestamp: now.Add(-3 * time.Hour), Thumbprint: "3F2A9C0B7E1D4855AA31C7E0B3D1ECCE",
+		{Sequence: 2, Timestamp: now.Add(-3 * time.Hour), Thumbprint: "3F2A9C0B7E1D4855AA31C7E077777777",
 			Application: "local", DocumentCount: 2, Outcome: audit.OutcomeDenied},
-		{Sequence: 3, Timestamp: now.Add(-40 * time.Minute), Thumbprint: "3F2A9C0B7E1D4855AA31C7E0B3D1ECCE",
+		{Sequence: 3, Timestamp: now.Add(-40 * time.Minute), Thumbprint: "3F2A9C0B7E1D4855AA31C7E077777777",
 			Application: "local", DocumentCount: 3, Outcome: audit.OutcomeApproved, AchievedLevel: "b-t"},
 	}
 	auditWin := sharedAuditLogWindow(t)

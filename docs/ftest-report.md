@@ -691,7 +691,7 @@ soft token compiled in):
 
 Sertifikati: 2
   [1] [name removed] ✗ neupotrebljiv    Pošta Srbije CA 1   kartica nije prisutna
-  [2] ВЕЉКО СТАНОЈЕВИЋ ✓ upotrebljiv  MUP Gradjani CA 4
+  [2] [name removed] ✓ upotrebljiv  MUP Gradjani CA 4
 Lista poverenja: sekvenca 36, izdata 2026-05-20 (109 dana, upravo osvežena)
 ```
 

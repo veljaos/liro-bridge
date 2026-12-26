@@ -28,8 +28,8 @@ import urllib.error
 import urllib.request
 import uuid
 
-# A certificate's display name is a Serbian name — "Zoran Milovanović",
-# "ВЕЉКО СТАНОЈЕВИЋ" — which is the normal case here, not an edge one.
+# A certificate's display name is a Serbian name — "Miran Testovanović",
+# "МИЉАН ТЕСТОЈЕВИЋ" — which is the normal case here, not an edge one.
 # A Windows console runs on a legacy code page (cp1252 on this machine,
 # cp852 or cp1251 on others) and printing one to it raises
 # UnicodeEncodeError. Measured: without this line the example dies on
