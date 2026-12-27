@@ -153,3 +153,10 @@ func proven(cachePath string) *List {
 	}
 	return last
 }
+
+// SignerCertificate is the certificate a list says it is signed with. It
+// proves nothing by itself; Verify and a Store do. It is for telling a
+// person when a signer that was already accepted will expire.
+func SignerCertificate(raw []byte) (*x509.Certificate, error) {
+	return verifySignature(raw, func(string) bool { return true })
+}
