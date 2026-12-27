@@ -51700,3 +51700,90 @@ library is *not valid mach-o file*. The code expected other words, so a person
 would have been told the wrong reason or none. Corrected from the words in the
 log; not yet seen green there. The packaged application's test did not run,
 because it comes after.
+
+## D-538 — The Ministry changed both certificates that sign the Trusted List and no released version takes list 38; the two new ones are in 0.9.5, verified through the EU's own list; a new signer is accepted when a list already trusted announced it; an outdated list is said; CI asks every week
+
+**Date:** 2026-12-28
+**Phase:** session 40
+
+### What happened
+
+List 38 was issued on 2026-12-16 and signed with a new certificate. Every
+version up to 0.9.4 knows only the two old fingerprints, refuses it, and keeps
+the list it has. **Signing works.** What is wrong is a label: a certificate from
+an issuer that is new in list 38, three of them PKS's of 2026-12-17, is shown as
+not qualified. New timestamp units of PKS, ITE and Inception are not known
+either. The owner's log had said it since 26 December and nobody was told.
+
+### How the two new certificates were verified
+
+The owner's rule: the national list announcing them, or the EU's list with its
+signature verified. Either is enough, and with neither there is no 0.9.5.
+
+1. **The national list: no.** Article 15 of the rulebook says the next signers
+   stand in the current list. Lists 36, 37 and 38 name no Serbian signer. They
+   point to the EU, Montenegro and, from 37, North Macedonia.
+2. **The EU's list: yes, and this is the proof.** List 37 verifies under our old
+   fingerprint and names six EU signers. `ades-lotl.xml` is signed by one of
+   those six (`e0a620fb…`) and verifies. It names both new Serbian certificates.
+   The Official Journal, C/2026/1944, prints the same EU certificate. Controls:
+   with one letter changed it is refused, and under our own fingerprints it is
+   refused.
+3. **Službeni glasnik: nothing found**, which is not the same as nothing there.
+
+Beside these, the Ministry's English PDF names both. Its Serbian PDF still shows
+the old pair.
+
+The old two stay, because lists 36 and 37 are signed with them. List 38 is
+bundled; its SHA-256 is the one the Ministry publishes beside it.
+
+### A new signer (the owner's decision, `signers.go`)
+
+A list signed by a certificate that is not built in is accepted only if **the
+list in use, itself verified, names that certificate for this same list's
+address**. It must be newer, issued while the announcing list was in force, and
+the certificate must be valid then and not expired now. The new list's own word
+for its signer counts for nothing. The announcing list is kept and verified
+again at every start, so an edited cache buys nothing. A signer the list has
+stopped naming is refused.
+
+Tested: announced, unannounced, forged, expired, an older list replayed, and
+several more. Each of thirteen conditions was then broken on purpose. Eleven were
+caught alone. The other two are one rule checked in two places, so each covers
+for the other; with both removed two tests fail.
+
+**What it does not do: it would not have saved December.** The Ministry's lists
+announce nobody. The rule works from the day they follow article 15, and until
+then a change needs a release, which is what the next two are for.
+
+### Said and watched
+
+- **On the certificate window and the approval screen**, one sentence, when the
+  list is refused or past its next-update date: *Lista poverenja nije mogla da se
+  obnovi, pa uz novije sertifikate možda neće pisati da su kvalifikovani, ali
+  potpisivanje radi kao i do sada.* The log says why. Nothing in signing asks it.
+  A refusal is known only while the computer is online.
+- **`trusted-list.yml`**, Mondays: `scripts/checktsl` downloads the live list and
+  passes it through the program's own code. It fails when the list is refused, when
+  it is past its date, and when the signer has under 60 days left. GitHub runs a
+  schedule only from the default branch, e-mails whoever last changed the cron
+  line, and in a public repository stops it after 60 days without a commit.
+
+### Rejected
+
+- **Following the EU's list from the program.** It is what a person did here by
+  hand, and it is the stronger answer to a change nobody announces. It is a second
+  list, a second set of signers and a new address the program calls: the owner's
+  to ask for, not to slip in.
+- **Trusting the new list about itself.** That is no check.
+
+## D-539 — The icon test compares pictures and not bytes, so it holds on any Go (A7)
+
+**Date:** 2026-12-28
+**Phase:** session 40; the owner asked for the icon test, and of D-308's three answers this is the one it measured as right
+
+Go's compressor changed between 1.26 and 1.27 with every pixel the same. The
+test now decodes the committed icon and compares each frame, pixel by pixel, with
+what the generator draws. Green on go1.26.5 and go1.27.1, with the icon
+untouched. **Seen to fail:** an icon with one colour of one pixel off by one step.
+

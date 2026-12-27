@@ -23,3 +23,41 @@ page itself. The old program finds the release by its own check, its own
 **What would show each false:** the registry, the products, the file's
 version and hash, the processes and the program's own log, read inside the
 sandbox after each case.
+
+### P30 as read (2026-12-28)
+
+All five held.
+
+| | read |
+|---|---|
+| P30a | offered after 47 s; after the button one product, 0.9.4, one new process, icon registered, `Run` present |
+| P30b | offered after 46 s; the same |
+| P30c | refused with the installer's message about the administrator; 0.9.2 whole; its agent gone until opened again |
+| P30d | the downloaded file's SHA-256 is the published per-user package's |
+| P30e | the 20-second limit was not reached here. **That says nothing about a slower line**, where 0.9.2 and 0.9.3 still have it |
+
+---
+
+## P31 — 0.9.5 over the published 0.9.4 (2026-12-28)
+
+In Windows Sandbox, the published per-user 0.9.4 with list 37 in its cache,
+then a 0.9.5 built here from `release/0.9.5`, installed over it while it runs.
+
+| | predicted |
+|---|---|
+| **P31a** | 0.9.4 refuses list 38 and says so in its log; its cache stays at list 37. |
+| **P31b** | After the install there is one product, 0.9.5, and one process, the new file's. |
+| **P31c** | 0.9.5 with that same cache ends with list 38, and its log has no refusal and no word of an outdated list. |
+| **P31d** | **Least certain:** a 0.9.5 whose network is off and whose cache is list 37 uses the bundled list 38. |
+
+## P32 — the three Linux window protections (2026-12-28)
+
+Ubuntu 24.04, GTK 4.14, an Xvfb server and a headless Weston beside each
+other. No desktop, no person.
+
+| | predicted |
+|---|---|
+| **P32a** | With the X server there and a Wayland session whose socket does not answer, the program before this change opens on X11, and after it opens nothing. |
+| **P32b** | `GDK_BACKEND=x11` does not get round it. |
+| **P32c** | In an Xorg session the windows are on X11, the sentence is on the approval screen in three languages, and Approve stays inside the window. |
+| **P32d** | **Least certain:** with Weston answering, the display is named `wayland` with nothing linked beyond what the program links already. |

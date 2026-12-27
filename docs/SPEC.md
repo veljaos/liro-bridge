@@ -414,7 +414,7 @@ This bites only on the PKCS#11 path, and within it only on modules that do not a
 
 On Wayland a client cannot raise its own window; the compositor decides. **This subsection states rules, not measurements.** The readings behind it are in D-337 and D-355, with their limits, and they stay there: a reading written into a specification stops being re-measured, and one of this subsection's earlier readings was overturned within a week of being written.
 
-**What is built, as of D-529:** a new window for every request, the notification and the timeout. **What is not built** (open-items E9): asking GTK for the Wayland backend, the consent window's own sentence on an Xorg session, and recording the display server in the log and the audit entry. Those clauses are requirements the program does not meet yet, not descriptions of it. **They are built before v1 is released for Linux** (the owner's decision, D-536).
+**What is built:** all of it. A new window for every request, the notification and the timeout as of D-529; asking GTK for the Wayland backend, the consent window's own sentence on an Xorg session, and the display server in the log and the audit entry as of D-540.
 
 What the rules rest on, and nothing more:
 
@@ -436,7 +436,7 @@ Every clause below is a requirement.
 
 *Amended 2026-09-27 (D-369).* The earlier text carried a table of three readings from D-337. The third — a clicked notification raised nothing and carried no token — was contradicted by D-355 §6: a notification with no action raised the window, by a mechanism not yet explained. The sentence beneath it, "no token without a desktop entry", was contradicted by the same readings: a token arrives whenever an action is invoked, with or without the entry. The second row has not been re-measured. The table was removed rather than corrected, because a corrected reading would be as liable to be overturned as the first, and none of the rules depends on any of them. What remains true is that the compositor decides — and the rules were always written so that it could decide either way.
 
-*Amended 2026-09-28 (D-402).* The earlier text said "the X11 fallback is refused", and F12 §4.1 said that under Wayland another program cannot click Approve. Nothing refused it: no backend was requested and none was checked, and on an "Ubuntu on Xorg" session the agent's Settings window opened as an X11 client carrying the agent's pid, with nothing logged (D-402). F12 §4.1's sentence was true of `xdotool` and not of the attacker it was about, who has clause 3's routes on either display server. What the clause meant for a Wayland session is kept, and the backend request above is how it will be enforced; what it implied for an Xorg session was never decided, and is decided here — say it and record it, do not refuse. **At this amendment none of the three mechanisms is built** (open-items E9), and the fallback it guards against — a Wayland session whose socket cannot be reached, with `DISPLAY` set — is reasoned from the code, not measured.
+*Amended 2026-09-28 (D-402).* The earlier text said "the X11 fallback is refused", and F12 §4.1 said that under Wayland another program cannot click Approve. Nothing refused it: no backend was requested and none was checked, and on an "Ubuntu on Xorg" session the agent's Settings window opened as an X11 client carrying the agent's pid, with nothing logged (D-402). F12 §4.1's sentence was true of `xdotool` and not of the attacker it was about, who has clause 3's routes on either display server. What the clause meant for a Wayland session is kept, and the backend request above is how it will be enforced; what it implied for an Xorg session was never decided, and is decided here — say it and record it, do not refuse. At this amendment none of the three mechanisms was built; they are since D-540, and the fallback it guards against — a Wayland session whose socket cannot be reached, with `DISPLAY` set — is measured there too.
 
 ### 6.6 What the consent screen shows
 
@@ -730,6 +730,8 @@ Primary rule: **a certificate is qualified if its chain terminates at a service 
 Supporting evidence (used to enrich display, never as the primary test): the eIDAS policy OID and the `qcStatements` extension.
 
 The agent fetches the TSL periodically, verifies its XML signature against the published signer certificates, caches it locally, and **works offline against the last known list**, displaying its age. It never fails closed because the network is down, and never fails open by pretending an unknown certificate is qualified.
+
+The published signer certificates are built in. **One that is not is accepted only when the list in use, itself verified, announced it for this list's own address**, never on the word of the list it signed. When a new list is refused, or the one in use is past its next-update date, the person is told in one sentence where certificates are shown, and signing goes on (D-538).
 
 Note: the TSL contains **no `ServiceSupplyPoint` elements**. OCSP and TSA endpoints cannot be derived from it. They come from the certificate's own AIA extension or from configuration.
 
