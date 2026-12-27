@@ -30,8 +30,8 @@ func TestNewFileStoreFallsBackToEmbeddedSeedWithNoCache(t *testing.T) {
 	if prov.Source != SourceEmbedded {
 		t.Fatalf("Source = %v, want SourceEmbedded", prov.Source)
 	}
-	if list.Sequence != 36 {
-		t.Fatalf("Sequence = %d, want 36", list.Sequence)
+	if list.Sequence != seedSequence {
+		t.Fatalf("Sequence = %d, want %d", list.Sequence, seedSequence)
 	}
 }
 
@@ -51,8 +51,8 @@ func TestRefreshAcceptsNewerSequenceAndPersistsToCache(t *testing.T) {
 	if prov.Source != SourceNetwork {
 		t.Fatalf("Source = %v, want SourceNetwork", prov.Source)
 	}
-	if prov.Sequence != 36 {
-		t.Fatalf("Sequence = %d, want 36", prov.Sequence)
+	if prov.Sequence != seedSequence {
+		t.Fatalf("Sequence = %d, want %d", prov.Sequence, seedSequence)
 	}
 
 	cached, err := os.ReadFile(cachePath)
@@ -76,9 +76,9 @@ func TestRefreshRejectsRollback(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewFileStore: %v", err)
 	}
-	// Seed the store's "current" above the real list's sequence (36) so
+	// Seed the store's "current" above the real list's sequence so
 	// the real (validly signed) list now reads as a rollback attempt.
-	s.current.Sequence = 37
+	s.current.Sequence = seedSequence + 1
 
 	err = s.Refresh(context.Background())
 	if !errors.Is(err, ErrRollback) {
@@ -86,7 +86,7 @@ func TestRefreshRejectsRollback(t *testing.T) {
 	}
 
 	list, prov, _ := s.Current(context.Background())
-	if list.Sequence != 37 {
+	if list.Sequence != seedSequence+1 {
 		t.Fatalf("current list was replaced despite the rollback rejection: Sequence = %d", list.Sequence)
 	}
 	if prov.Source == SourceNetwork {

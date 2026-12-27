@@ -3,6 +3,7 @@ package tsl
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -26,14 +27,14 @@ func TestVerifyFailsOnOneByteModification(t *testing.T) {
 	tampered := make([]byte, len(seedXML))
 	copy(tampered, seedXML)
 
-	// Flip one byte inside <TSLSequenceNumber>36</TSLSequenceNumber>,
+	// Flip one byte inside the sequence number's element,
 	// well inside the signed content and far from the signature block.
-	needle := []byte("<TSLSequenceNumber>36</TSLSequenceNumber>")
+	needle := []byte(fmt.Sprintf("<TSLSequenceNumber>%d</TSLSequenceNumber>", seedSequence))
 	idx := bytes.Index(tampered, needle)
 	if idx < 0 {
 		t.Fatal("test fixture assumption broken: TSLSequenceNumber not found in seed")
 	}
-	tampered[idx+20] ^= 0x01 // one of the digits of "36"
+	tampered[idx+20] ^= 0x01 // one of its digits
 
 	err := Verify(tampered)
 	if !errors.Is(err, ErrSignatureInvalid) {
@@ -88,5 +89,18 @@ func TestVerifyRejectsGarbage(t *testing.T) {
 	err := Verify([]byte("<not-a-trusted-list/>"))
 	if !errors.Is(err, ErrSignatureInvalid) {
 		t.Fatalf("Verify(garbage) = %v, want ErrSignatureInvalid", err)
+	}
+}
+
+// TestTheNewSignersAreNeeded: the bundled list is signed with the
+// certificate the Ministry took into use on 2026-12-16, so without its
+// fingerprint the program refuses the list, which is what every version
+// up to 0.9.4 does (D-538).
+func TestTheNewSignersAreNeeded(t *testing.T) {
+	const signer = "8ba4e8ba84d152c815bbec39c5c81bdb1987f30a82e743d31a7e8fc240371cc0"
+	delete(PinnedSigners, signer)
+	defer func() { PinnedSigners[signer] = true }()
+	if err := Verify(seedXML); !errors.Is(err, ErrSignatureInvalid) || !strings.Contains(err.Error(), signer) {
+		t.Fatalf("Verify without the new fingerprint = %v, want a refusal that names %s", err, signer)
 	}
 }
