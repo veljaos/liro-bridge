@@ -4,6 +4,7 @@ package ui
 
 import (
 	"testing"
+	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -161,4 +162,22 @@ func TestWhatOlderVersionsAreFoundByHasNotMoved(t *testing.T) {
 	if windows.UTF16PtrToString(trayClassName) != trayWindowClass {
 		t.Fatal("the tray's window is not of the class it is looked for by")
 	}
+}
+
+// Windows Installer closes the tray's window before it replaces the
+// program, and that has to end the agent (P31b).
+func TestClosingTheTrayFromOutsideQuits(t *testing.T) {
+	withShell(t, &fakeShell{byWindow: map[uintptr]bool{}})
+	quit := make(chan struct{}, 4)
+	tr, err := newTray(TrayOptions{OnQuit: func() { quit <- struct{}{} }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	postMessage(tr.(*tray).hwnd, wmClose, 0, 0)
+	select {
+	case <-quit:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the tray's window was closed and the agent was not told to quit")
+	}
+	<-tr.(*tray).closedCh
 }
