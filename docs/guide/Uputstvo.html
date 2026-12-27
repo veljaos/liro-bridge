@@ -83,6 +83,8 @@ elektronskim sertifikatom sa vaše kartice ili USB tokena.</p>
     <li><a href="#podesavanja">8. Podešavanja</a></li>
     <li><a href="#problemi">9. Ako nešto ne radi</a></li>
     <li><a href="#uklanjanje">10. Uklanjanje programa</a></li>
+    <li><a href="#linux">11. Ako imate Linux</a></li>
+    <li><a href="#macos">12. Ako imate Mac (probna verzija)</a></li>
   </ul>
 </div>
 
@@ -105,7 +107,8 @@ Bridge.</p>
   <tr><td>Halcom</td><td>čitač ili USB token + <strong>Nexus Personal</strong></td></tr>
 </table>
 
-<p>Uz to vam treba Windows 10 ili 11, 64-bitni.</p>
+<p>Uz to vam treba Windows 10 ili 11, 64-bitni. Za Linux i Mac pogledajte
+<a href="#linux">odeljak 11</a> i <a href="#macos">odeljak 12</a>.</p>
 
 <div class="note">
 <p><strong>Kako da proverite da Windows vidi vašu karticu.</strong>
@@ -472,7 +475,18 @@ dokument čitaju državni portal eUprava i kvalifikovani validacioni servisi
 u Srbiji. Ako vam je njihova potvrda potrebna, proverite dokument tamo pre
 nego što ga pošaljete.</p>
 
+<h3>„Lista poverenja nije mogla da se obnovi“</h3>
+<p>Lista poverenja je državni spisak izdavalaca kvalifikovanih sertifikata.
+Program je sam preuzima. Kada to ne uspe, a lista koju ima je zastarela, uz
+sertifikat novijeg izdavaoca možda neće pisati da je kvalifikovan.
+<strong>Potpisivanje radi kao i do sada.</strong> Proverite da li računar ima
+internet i da li postoji novija verzija programa.</p>
+
 <h2 id="uklanjanje">10. Uklanjanje programa</h2>
+
+<p>Ako ste Liro Bridge povezali sa nekim programom ili sajtom, prvo
+prekinite te veze: <em>Podešavanja</em> → <em>Povezane aplikacije</em> →
+<em>Prekini vezu</em>. Uklanjanje programa ih ne briše.</p>
 
 <ol>
   <li>Otvorite <em>Podešavanja</em> Windows-a → <em>Aplikacije</em> →
@@ -493,6 +507,106 @@ uklonite, obrišite tu fasciklu ručno, posle deinstalacije.</p>
 </div>
 
 <p>Potpisani dokumenti se, naravno, ne diraju.</p>
+
+<h2 id="linux">11. Ako imate Linux</h2>
+
+<p>Potpisivanje izgleda isto kao na slikama iz odeljka 5. Ovde piše samo
+ono što je drugačije.</p>
+
+<h3>Koje kartice rade</h3>
+<table>
+  <tr><th>Izdavalac sertifikata</th><th>Na Linuxu</th></tr>
+  <tr><td>Pošta Srbije</td><td>radi, uz program <strong>SafeSign</strong> sa sajta Pošte (<span class="path">ca.posta.rs</span>). Pošta ga nudi za Ubuntu i RedHat.</td></tr>
+  <tr><td>MUP (lična karta sa čipom)</td><td>ne radi: programi za Linux koje smo probali ne prepoznaju ovu karticu.</td></tr>
+  <tr><td>Halcom i drugi</td><td>nismo probali.</td></tr>
+</table>
+
+<h3>Instalacija</h3>
+<ol>
+  <li>Sa stranice izdanja preuzmite <span class="path">.deb</span> za Ubuntu
+    24.04 i Debian, ili <span class="path">.rpm</span> za Fedoru.</li>
+  <li>U terminalu, u fascikli u koju ste ga preuzeli, pokrenite
+    <code>sudo apt install ./liro-bridge_*_amd64.deb</code>, odnosno
+    <code>sudo dnf install ./liro-bridge-*.x86_64.rpm</code>.</li>
+</ol>
+<div class="note">
+<p>Ni <code>apt</code> ni <code>dnf</code> pri tome ne proveravaju ko je
+potpisao paket. Kako da to proverite sami, pre instalacije, piše na početnoj
+stranici projekta, u odeljku <em>Installing on Linux</em>. Otisak ključa je
+<code>37D3 C56D 5F26 F2C1 F887 429F 0FC7 D69C DDDD 8D65</code>.</p>
+</div>
+
+<h3>Ikonica pored sata</h3>
+<p>Na Ubuntu-u je ikonica gore desno. GNOME na Fedori ikonice programa ne
+prikazuje. Tada otvorite Liro Bridge iz spiska programa:
+<em>Podešavanja</em>, <em>Sertifikati</em> i <em>Dnevnik revizije</em> su na
+dnu glavnog prozora.</p>
+
+<h3>PIN</h3>
+<p>PIN unosite u prozor programa Liro Bridge, a ne sistema, i to za svaku
+grupu dokumenata.</p>
+
+<div class="warn">
+<p><strong>Ako na ekranu za odobravanje piše da drugi programi mogu da
+pritisnu dugmad,</strong> prijavljeni ste u starijoj vrsti radne površine
+(Xorg). U njoj svaki program koji ste pokrenuli može da klikne umesto vas i
+da vidi šta kucate, pa i PIN. Odjavite se, na ekranu za prijavu kliknite na
+zupčanik i izaberite prijavu koja u imenu nema „Xorg“. Koja je prijava bila
+u upotrebi, piše i u dnevniku revizije.</p>
+</div>
+
+<h3>Ako nešto ne radi</h3>
+<p><strong>Servis za pametne kartice nije pokrenut:</strong> u terminalu
+pokrenite <code>sudo systemctl enable --now pcscd.socket</code>, pa pokušajte
+ponovo.</p>
+<p><strong>Program sa kojim ste povezali Liro Bridge više ne može da mu se
+obrati:</strong> ako ste ga povezali dok je vaš prsten ključeva
+(<em>keyring</em>) bio zaključan, povežite ga ponovo.</p>
+
+<h3>Gde su fajlovi i kako se program uklanja</h3>
+<p>Dnevnik revizije je u <span class="path">~/.local/share/liro</span>, a
+podešavanja u <span class="path">~/.config/liro</span>. Program uklanja
+<code>sudo apt remove liro-bridge</code>, odnosno
+<code>sudo dnf remove liro-bridge</code>. I ovde dnevnik i podešavanja
+ostaju.</p>
+
+<h2 id="macos">12. Ako imate Mac (probna verzija)</h2>
+
+<div class="warn">
+<p><strong>Ovo je probna verzija.</strong> Isprobana je samo automatski, sa
+izmišljenim sertifikatom. Koliko znamo, niko još nije potpisao dokument na
+Mac računaru pravom karticom. Ne oslanjajte se na nju za posao koji ima
+rok.</p>
+</div>
+
+<h3>Koje kartice mogu da rade</h3>
+<p>Samo one čiji izdavalac daje program za Mac. Od srpskih je to, koliko
+znamo, jedino <strong>Pošta Srbije</strong> (SafeSign). Lična karta i Halcom
+na Mac-u ne rade.</p>
+
+<h3>Instalacija</h3>
+<p>Treba vam macOS 11 ili noviji.</p>
+<ol>
+  <li>Preuzmite <span class="path">.zip</span> koji u imenu ima
+    <span class="path">macos-probna-verzija</span> i otvorite ga.</li>
+  <li>Prevucite <strong>Liro Bridge</strong> u <em>Applications</em> i
+    otvorite ga. macOS će to odbiti, jer program nema Apple-ov
+    sertifikat.</li>
+  <li>Otvorite <em>System Settings</em> → <em>Privacy &amp; Security</em> i
+    pri dnu kliknite na <em>Open Anyway</em>. To radite samo prvi put, i samo
+    ako ste fajl preuzeli sa zvanične stranice izdanja.</li>
+</ol>
+
+<p>Program se ne vidi u Dock-u. Njegova ikonica je gore desno, u traci sa
+satom, i tu su i <em>Podešavanja</em> i <em>Izađi</em>.</p>
+
+<h3>Gde su fajlovi i kako se program uklanja</h3>
+<p>Dnevnik revizije i podešavanja su u
+<span class="path">~/Library/Application Support/Liro</span>. Da biste
+uklonili program, izaberite <em>Izađi</em>, prevucite Liro Bridge iz
+<em>Applications</em> u korpu i obrišite
+<span class="path">~/Library/LaunchAgents/rs.liro.bridge.plist</span>, koji
+ga pokreće pri prijavi.</p>
 
 <footer>
 <p>Liro Bridge je slobodan softver otvorenog koda. Verziju koju imate
