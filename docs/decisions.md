@@ -51787,3 +51787,56 @@ test now decodes the committed icon and compares each frame, pixel by pixel, wit
 what the generator draws. Green on go1.26.5 and go1.27.1, with the icon
 untouched. **Seen to fail:** an icon with one colour of one pixel off by one step.
 
+## D-540 — The three Linux window protections: Wayland is asked for and X11 is not a fallback, an Xorg session says so on the approval screen, and the display server is in the log and in every audit entry (E9)
+
+**Date:** 2026-12-28
+**Phase:** session 40; the owner's decision that they come before v1 on Linux is D-536's, the rules are SPEC §6.5.2's
+
+- **Asked for.** Before GTK starts, a Wayland session allows GDK its Wayland
+  backend and nothing else. A session is one when `XDG_SESSION_TYPE` says
+  `wayland`, or says neither and a Wayland socket is named. One that says `x11` is
+  left alone even with a `WAYLAND_DISPLAY` left over from an earlier login,
+  because that person would otherwise get no window at all.
+- **Said.** On anything but Wayland the approval screen has one more sentence:
+  other programs can press its buttons and see what is typed.
+- **Recorded.** One log line when GTK starts, and `displayServer` in the audit
+  entry behind its own marker, 5. An entry without it has the bytes it always had,
+  so no existing chain is touched.
+
+**Measured** on Ubuntu 24.04 with GTK 4.14, an Xvfb and a headless Weston, with
+no desktop and no person (P32). Taken out on a copy, the test fails in all four
+of its cases: the fallback SPEC had only reasoned about is real.
+**Not measured:** a real login, on either kind of desktop.
+
+**Found beside it:** CI skips every Linux window test, so two had been failing
+unseen, both before this session. One was out of date since D-531 and is
+corrected. The other is a 255-character origin that does not fit in this
+system's wider font (open item 68).
+
+## D-541 — An update from 0.9.4 left the old program running with no icon; 0.9.5 closes when it is asked to, and finds an older one that has no window
+
+**Date:** 2026-12-28
+**Phase:** session 40; found by P31, whose P31b was false
+
+**0.9.4, which is published, has this fault.** D-536 gave the tray an ordinary
+hidden window, so that Explorer's news reaches it. Windows Installer can reach it
+too, and closes it before replacing the program. Closing it took the window away
+and did not end the agent. The next version looks for older ones by their
+windows, finds none, and both run: the old one with no icon and no menu.
+
+**Why session 39 did not see it:** 0.9.4 was the new version in every one of its
+trials with a published package, never the old one. The rule from now on: a
+version that is about to be released is also updated *from*, by a later one.
+
+**Built,** on both lines: closing the tray's window quits the agent; and a new
+version also ends processes started before it from its own file, by the name they
+were started by, because Windows Installer renames the file of a running program.
+The same name in another folder is left alone. Nothing is ended while a batch is
+being signed, as before.
+
+**Measured** in the sandbox, through the installer's own windows: 0.9.5 over the
+published 0.9.4, with its window closed and open, and a later version over 0.9.5.
+Each time one process, the new one, with its icon.
+**A person already on 0.9.4** gets this from 0.9.5's side. If they see nothing
+wrong it is because there is nothing to see: signing out, or a restart, also ends
+the old one.

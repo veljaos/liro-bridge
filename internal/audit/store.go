@@ -56,6 +56,9 @@ type jsonEntry struct {
 	// the same reason.
 	TimestampTrust string `json:"timestampTrust,omitempty"`
 
+	// DisplayServer is where the consent window was shown, on Linux only.
+	DisplayServer string `json:"displayServer,omitempty"`
+
 	// Discontinuity is present only on a chain's first entry, and only
 	// when that chain exists because an earlier one could not be
 	// continued. omitempty keeps every other entry's line byte-identical
@@ -93,6 +96,7 @@ func toJSONEntry(e Entry) jsonEntry {
 		Backend:        e.Backend,
 		Module:         e.Module,
 		TimestampTrust: e.TimestampTrust,
+		DisplayServer:  e.DisplayServer,
 		Discontinuity:  toJSONDiscontinuity(e.Discontinuity),
 		PrevHash:       hexEncode(e.PrevHash),
 		Hash:           hexEncode(e.Hash),
@@ -150,6 +154,7 @@ func fromJSONEntry(j jsonEntry) (Entry, error) {
 		Backend:        j.Backend,
 		Module:         j.Module,
 		TimestampTrust: j.TimestampTrust,
+		DisplayServer:  j.DisplayServer,
 		Discontinuity:  fromJSONDiscontinuity(j.Discontinuity),
 		PrevHash:       prevHash,
 		Hash:           hash,

@@ -167,6 +167,16 @@ func pinStaysSentence(c *i18n.Catalogue, goos string, preferPKCS11 bool, certs [
 	return ""
 }
 
+// otherProgramsSentence says that on this desktop other programs can
+// press this window's buttons (SPEC §6.5.2). On Linux, everywhere but
+// under Wayland; displayServer is empty on the other systems.
+func otherProgramsSentence(c *i18n.Catalogue, displayServer string) string {
+	if displayServer == "" || displayServer == ui.DisplayWayland {
+		return ""
+	}
+	return c.T("consent.other_programs")
+}
+
 // jsAsk is one of the three questions asked between the approval and
 // the first signature: the timestamp, an output file that already
 // exists, and a failure that stopped the batch before it started.

@@ -77,3 +77,14 @@ new version looks for older ones by their windows and found none.
 | **P33a** | The corrected 0.9.5 over the published 0.9.4: one process, the new one's, within about 10 seconds of the install, and the log says that one was ended. |
 | **P33b** | A later version over the corrected 0.9.5: the old one ends by itself, before the new one looks. |
 | **P33c** | **Least certain:** the same with 0.9.4's main window open. |
+
+### P32 and P33 as read (2026-12-28)
+
+All of P32 held: with the request taken out on a copy, all four Wayland cases
+opened on X11, `GDK_BACKEND=x11` among them; with it, none opened.
+
+**P33a was false once, then held.** The first correction looked for a process of
+the same file, and Windows Installer had renamed the file under it, to
+`C:\Config.Msi\16b05f.rbf`. With the process known by the name it was started
+by, one process is left 6 seconds after the installer ends. P33b held: the old
+one was gone before the new one looked. P33c held.

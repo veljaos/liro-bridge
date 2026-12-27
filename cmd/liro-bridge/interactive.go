@@ -160,6 +160,7 @@ func recordInteractiveAudit(store *audit.Store, auditErr error, rec auditRecord)
 		IsTestKey:      rec.isTestKey,
 		AchievedLevel:  rec.level,
 		TimestampTrust: rec.timestampTrust,
+		DisplayServer:  ui.DisplayServer(),
 		Channel:        rec.channel,
 		Backend:        rec.origin.backend,
 		// Not rec.origin.module: what the log may keep of a path depends on

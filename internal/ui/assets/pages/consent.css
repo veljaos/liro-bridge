@@ -95,7 +95,8 @@ main {
   word-break: break-all;
 }
 
-#pin-stays {
+#pin-stays,
+#other-programs {
   margin: 0;
 }
 

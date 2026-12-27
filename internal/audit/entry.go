@@ -159,6 +159,13 @@ type Entry struct {
 	// field existed.
 	TimestampTrust string
 
+	// DisplayServer is what the consent window was shown on: "wayland" or
+	// "x11", on Linux, and empty everywhere else and on every entry written
+	// before this field existed. Under X11 any program of the same user can
+	// press Approve, so a signature made there can be told apart afterwards
+	// (SPEC §6.5.2, §6.7).
+	DisplayServer string
+
 	Discontinuity *Discontinuity
 
 	// PrevHash is the previous entry's Hash — zero-length for the
@@ -257,6 +264,10 @@ func (e Entry) CanonicalBytes() []byte {
 		buf = append(buf, timestampTrustMarker)
 		buf = appendString(buf, e.TimestampTrust)
 	}
+	if e.DisplayServer != "" {
+		buf = append(buf, displayServerMarker)
+		buf = appendString(buf, e.DisplayServer)
+	}
 	return buf
 }
 
@@ -278,6 +289,10 @@ const backendMarker byte = 3
 // field, behind a marker of its own for the reason each of the others has
 // one.
 const timestampTrustMarker byte = 4
+
+// displayServerMarker introduces the optional trailing DisplayServer
+// field, the same way.
+const displayServerMarker byte = 5
 
 // ComputeHash returns SHA-256 of e.CanonicalBytes() — e's own Hash and
 // PrevHash fields are irrelevant to the input except that PrevHash is

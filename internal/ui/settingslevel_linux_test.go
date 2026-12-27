@@ -12,13 +12,15 @@ import (
 // checks, and the level the form hands back to be saved. The best
 // available, the default since D-476, is the empty value: it must check
 // its own radio and come back empty, not as B-LT, which is what the
-// page did with a value it did not know.
+// page did with a value it did not know. "b-b" is no level to choose since
+// D-531: no timestamp is a choice among the authorities, and the form hands
+// back nothing here for it.
 func TestSettingsShowsAndCollectsTheBestAvailable(t *testing.T) {
-	for _, tc := range []struct{ saved, checked string }{
-		{"", "level-best"},
-		{"b-lt", "level-blt"},
-		{"b-t", "level-bt"},
-		{"b-b", "level-bb"},
+	for _, tc := range []struct{ saved, checked, back string }{
+		{"", "level-best", ""},
+		{"b-lt", "level-blt", "b-lt"},
+		{"b-t", "level-bt", "b-t"},
+		{"b-b", "level-best", ""},
 	} {
 		w := openRealPage(t, "/pages/settings.html", 520, 880)
 		if err := w.PostJSON(map[string]any{
@@ -54,7 +56,7 @@ func TestSettingsShowsAndCollectsTheBestAvailable(t *testing.T) {
 		if err := json.Unmarshal([]byte(asString), &state); err != nil {
 			t.Fatalf("saved %q: the form's state %s: %v", tc.saved, asString, err)
 		}
-		if state.SignatureLevel != tc.saved {
+		if state.SignatureLevel != tc.back {
 			t.Errorf("saved %q: the form hands back %q", tc.saved, state.SignatureLevel)
 		}
 		_ = w.Close()

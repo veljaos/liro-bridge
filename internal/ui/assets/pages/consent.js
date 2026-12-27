@@ -159,6 +159,9 @@
     model = payload.model;
     window.liroApplyStaticStrings();
     window.liroRenderStep(payload.step);
+    var othersEl = document.getElementById("other-programs");
+    window.liroSetText(othersEl, payload.otherProgramsText || "");
+    othersEl.hidden = !payload.otherProgramsText;
     renderWaiting();
   };
 

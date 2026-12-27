@@ -105,6 +105,7 @@
   "consent.output_exists_title": "The file already exists",
   "consent.per_signature_pin_warning": "This card will ask for the PIN before every signature.",
   "consent.pin_stays": "After the first PIN, the program can sign again without asking for it, until you take the card out or quit the program.",
+  "consent.other_programs": "On this desktop (Xorg), other programs can press the buttons in this window and see what you type.",
   "consent.role_authentication": "for login",
   "consent.role_signing": "for signing",
   "consent.role_unknown": "unknown purpose",

@@ -105,6 +105,7 @@
   "consent.output_exists_title": "Датотека већ постоји",
   "consent.per_signature_pin_warning": "Ова картица ће тражити ПИН пре сваког потписа.",
   "consent.pin_stays": "После првог уноса ПИН-а програм може поново да потпише без ПИН-а, све док не извадите картицу или не искључите програм.",
+  "consent.other_programs": "На овој радној површини (Xorg) други програми могу да притисну дугмад у овом прозору и да виде шта куцате.",
   "consent.role_authentication": "за пријаву",
   "consent.role_signing": "за потписивање",
   "consent.role_unknown": "непозната намена",
