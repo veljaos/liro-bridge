@@ -61,3 +61,19 @@ other. No desktop, no person.
 | **P32b** | `GDK_BACKEND=x11` does not get round it. |
 | **P32c** | In an Xorg session the windows are on X11, the sentence is on the approval screen in three languages, and Approve stays inside the window. |
 | **P32d** | **Least certain:** with Weston answering, the display is named `wayland` with nothing linked beyond what the program links already. |
+
+### P31 as read, and P33 (2026-12-28)
+
+P31a, P31c and P31d held. **P31b was false, twice:** after 0.9.5 was installed
+over a running 0.9.4 there were two processes, and still two after 20 seconds.
+The old one had no tray window left. Windows Installer had closed that window,
+which since 0.9.4 is one it can reach, and closing it did not end the agent. The
+new version looks for older ones by their windows and found none.
+
+**P33**, written before the corrected build is tried the same way:
+
+| | predicted |
+|---|---|
+| **P33a** | The corrected 0.9.5 over the published 0.9.4: one process, the new one's, within about 10 seconds of the install, and the log says that one was ended. |
+| **P33b** | A later version over the corrected 0.9.5: the old one ends by itself, before the new one looks. |
+| **P33c** | **Least certain:** the same with 0.9.4's main window open. |
