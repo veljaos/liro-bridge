@@ -14,6 +14,9 @@ tamo gde prikazuje sertifikate. A kada Ministarstvo novi sertifikat
 najavi u listi koju program već prihvata, prihvatiće ga bez novog
 izdanja.
 
+Pri ažuriranju sa verzije 0.9.4 stari program bi ostao da radi u
+pozadini, bez ikonice. Ovo izdanje ga zatvara i zauzima njegovo mesto.
+
 Ako je kod vas instalirana verzija za sve korisnike računara, starija
 verzija će vam pri ažuriranju reći da novu instalira administrator.
 Ništa se pri tome ne menja.
