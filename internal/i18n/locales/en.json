@@ -49,6 +49,7 @@
   "certs.thumbprint_label": "Thumbprint",
   "certs.tsl_heading": "Trusted List: sequence %d, issued %s (%d days old, %s)",
   "certs.tsl_never_refreshed": "warning: the trusted list has never been refreshed from the network, so the list built into the program is being used",
+  "certs.tsl_outdated": "The Trusted List could not be renewed, so newer certificates may not be marked as qualified, but signing works as before.",
   "certs.tsl_source_cache": "from cache",
   "certs.tsl_source_embedded": "embedded",
   "certs.tsl_source_network": "just refreshed",

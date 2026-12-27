@@ -11,7 +11,9 @@ package main
 import (
 	"context"
 	"log/slog"
+	"time"
 
+	"github.com/veljaos/liro-bridge/internal/cli"
 	"github.com/veljaos/liro-bridge/internal/consent"
 	"github.com/veljaos/liro-bridge/internal/i18n"
 	"github.com/veljaos/liro-bridge/internal/trust/classify"
@@ -54,7 +56,7 @@ func runCertificatesWindow(locale string) error {
 	}
 	defer func() { _ = win.Close() }()
 
-	if err := win.PostJSON(buildCertificatesInit(c, certInfos)); err != nil {
+	if err := win.PostJSON(buildCertificatesInit(c, certInfos, trustedListNotice(c, report))); err != nil {
 		return err
 	}
 
@@ -67,7 +69,16 @@ func runCertificatesWindow(locale string) error {
 	}
 }
 
-func buildCertificatesInit(c *i18n.Catalogue, certs []classify.Info) map[string]any {
+// trustedListNotice is the sentence about an outdated Trusted List, for
+// the Certificates window and the signing window's certificate step.
+func trustedListNotice(c *i18n.Catalogue, report cli.Report) string {
+	if key := cli.TrustedListNotice(report.TSL, time.Now()); key != "" {
+		return c.T(key)
+	}
+	return ""
+}
+
+func buildCertificatesInit(c *i18n.Catalogue, certs []classify.Info, notice string) map[string]any {
 	options := consent.BuildCertificateOptions(certs)
 	return map[string]any{
 		"type": "init",
@@ -79,6 +90,7 @@ func buildCertificatesInit(c *i18n.Catalogue, certs []classify.Info) map[string]
 		},
 		"model": map[string]any{
 			"certificates": buildCertOptions(c, options),
+			"notice":       notice,
 		},
 	}
 }

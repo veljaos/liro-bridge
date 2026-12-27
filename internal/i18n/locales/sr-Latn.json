@@ -49,6 +49,7 @@
   "certs.thumbprint_label": "Otisak",
   "certs.tsl_heading": "Lista poverenja: sekvenca %d, izdata %s (stara %d dana, %s)",
   "certs.tsl_never_refreshed": "upozorenje: lista poverenja nikada nije osvežena sa mreže, pa se koristi ugrađena lista iz vremena izrade programa",
+  "certs.tsl_outdated": "Lista poverenja nije mogla da se obnovi, pa uz novije sertifikate možda neće pisati da su kvalifikovani, ali potpisivanje radi kao i do sada.",
   "certs.tsl_source_cache": "iz keša",
   "certs.tsl_source_embedded": "ugrađena",
   "certs.tsl_source_network": "upravo osvežena",

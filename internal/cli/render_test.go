@@ -363,3 +363,21 @@ func TestRenderTextNamesAModuleThatCouldNotBeAsked(t *testing.T) {
 		t.Error("a report with no module failures still printed the section")
 	}
 }
+
+// TestAnOutdatedListIsSaidInOneSentence: refused, or past its date, and
+// in front of the other two warnings; nothing for a good one.
+func TestAnOutdatedListIsSaidInOneSentence(t *testing.T) {
+	now := time.Date(2027, 7, 1, 0, 0, 0, 0, time.UTC)
+	fresh := tsl.Provenance{Source: tsl.SourceNetwork, FetchedAt: now, NextUpdate: now.AddDate(0, 1, 0)}
+	refused, past := fresh, fresh
+	refused.Refused = true
+	past.NextUpdate = now.AddDate(0, 0, -1)
+	for name, tc := range map[string]struct {
+		prov tsl.Provenance
+		want string
+	}{"good": {fresh, ""}, "refused": {refused, "certs.tsl_outdated"}, "past its date": {past, "certs.tsl_outdated"}} {
+		if got := tslWarningKey(tc.prov, now); got != tc.want {
+			t.Errorf("%s: %q, want %q", name, got, tc.want)
+		}
+	}
+}
