@@ -3,10 +3,11 @@
 package ui
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -135,26 +136,72 @@ func TestAnOlderProcessWithNoWindowIsEnded(t *testing.T) {
 	}
 }
 
-// The real list: a copy of this test started from the same file before a
-// child of its own is older to the child, and the child is not older to it.
-// Nothing is ended.
-func TestOlderIsTheSameFileStartedBefore(t *testing.T) {
-	const ask = "LIRO_TEST_OLDER"
-	if os.Getenv(ask) != "" {
-		t.Logf("OLDER=%v", olderProcesses())
-		return
+const askOlder = "LIRO_TEST_OLDER"
+
+// TestOlderChild is not a test of its own: it is the processes the one
+// below starts.
+func TestOlderChild(t *testing.T) {
+	switch os.Getenv(askOlder) {
+	case "":
+		t.Skip("the child of the test below")
+	case "wait":
+		_, _ = os.Stdin.Read(make([]byte, 1))
+	case "ask":
+		t.Logf("OLDER=%v.", olderProcesses())
 	}
-	cmd := exec.Command(os.Args[0], "-test.run=^TestOlderIsTheSameFileStartedBefore$", "-test.v")
-	cmd.Env = append(os.Environ(), ask+"=1")
+}
+
+// The real list, on files of the test's own. An older version runs, its
+// file is renamed under it and a new one put in its place, as Windows
+// Installer does; the new one finds it. A copy in another folder is not
+// found, nor does anything find itself. Nothing is ended.
+func TestOlderIsWhatRanFromThisFileBefore(t *testing.T) {
+	raw, err := os.ReadFile(os.Args[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, elsewhere := t.TempDir(), t.TempDir()
+	put := func(dir string) string {
+		p := filepath.Join(dir, "liro-older-test.exe")
+		if err := os.WriteFile(p, raw, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	start := func(path string) int {
+		cmd := exec.Command(path, "-test.run=^TestOlderChild$")
+		cmd.Env = append(os.Environ(), askOlder+"=wait")
+		in, err := cmd.StdinPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = in.Close(); _ = cmd.Wait() })
+		return cmd.Process.Pid
+	}
+	replaced := start(put(dir))
+	if err := os.Rename(filepath.Join(dir, "liro-older-test.exe"), filepath.Join(dir, "16b05f.rbf")); err != nil {
+		t.Fatal(err)
+	}
+	now := put(dir)
+	same, other := start(now), start(put(elsewhere))
+
+	cmd := exec.Command(now, "-test.run=^TestOlderChild$", "-test.v")
+	cmd.Env = append(os.Environ(), askOlder+"=ask")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("the child: %v\n%s", err, out)
 	}
-	if want := fmt.Sprintf("%d", os.Getpid()); !slices.Contains(strings.FieldsFunc(string(out), func(r rune) bool { return r < '0' || r > '9' }), want) {
-		t.Errorf("the child does not find its parent %s:\n%s", want, out)
-	}
-	if got := olderProcesses(); slices.Contains(got, uint32(os.Getpid())) {
-		t.Errorf("a process finds itself: %v", got)
+	_, list, ok := strings.Cut(string(out), "OLDER=[")
+	list, _, _ = strings.Cut(list, "]")
+	got := strings.Fields(list)
+	slices.Sort(got)
+	want := []string{strconv.Itoa(replaced), strconv.Itoa(same)}
+	slices.Sort(want)
+	if !ok || !slices.Equal(got, want) {
+		t.Errorf("found %v, want %v: the replaced one %d and one of the same file %d, not the copy elsewhere %d", got, want, replaced, same, other)
 	}
 }
 
