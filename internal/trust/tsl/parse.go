@@ -1,6 +1,7 @@
 package tsl
 
 import (
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/xml"
 	"fmt"
@@ -20,6 +21,11 @@ type xmlDocument struct {
 	Scheme  struct {
 		SequenceNumber int    `xml:"TSLSequenceNumber"`
 		IssueDateTime  string `xml:"ListIssueDateTime"`
+		NextUpdate     string `xml:"NextUpdate>dateTime"`
+		Pointers       []struct {
+			Location     string   `xml:"TSLLocation"`
+			Certificates []string `xml:"ServiceDigitalIdentities>ServiceDigitalIdentity>DigitalId>X509Certificate"`
+		} `xml:"PointersToOtherTSL>OtherTSLPointer"`
 	} `xml:"SchemeInformation"`
 	Providers []xmlProvider `xml:"TrustServiceProviderList>TrustServiceProvider"`
 }
@@ -101,9 +107,29 @@ func Parse(data []byte) (*List, error) {
 		return nil, fmt.Errorf("parsing ListIssueDateTime: %w", err)
 	}
 
+	nextUpdate, err := parseTime(strings.TrimSpace(doc.Scheme.NextUpdate))
+	if err != nil {
+		return nil, fmt.Errorf("parsing NextUpdate: %w", err)
+	}
+
 	list := &List{
-		Sequence: doc.Scheme.SequenceNumber,
-		IssuedAt: issuedAt,
+		Sequence:   doc.Scheme.SequenceNumber,
+		IssuedAt:   issuedAt,
+		NextUpdate: nextUpdate,
+	}
+	for _, p := range doc.Scheme.Pointers {
+		if !isThisList(p.Location) {
+			continue
+		}
+		for _, c := range p.Certificates {
+			// One that does not parse announces nobody, and must not cost
+			// the person the list.
+			if der, err := decodeCert(c); err == nil && der != nil {
+				if cert, err := x509.ParseCertificate(der); err == nil {
+					list.NextSigners = append(list.NextSigners, cert)
+				}
+			}
+		}
 	}
 
 	for _, xp := range doc.Providers {
