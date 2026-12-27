@@ -3,15 +3,16 @@ sertifikatom sa kartice ili USB tokena.
 
 **Šta ispravlja ovo izdanje**
 
-Dugme *Instaliraj sada*, koje program ponudi kada izađe nova verzija,
-sada uzima paket koji odgovara vašoj instalaciji. U ranijim verzijama
-moglo je da uzme pogrešan, pa ažuriranje nije uspevalo ili je tražilo
-administratorska prava. Preuzimanje se više ne prekida na sporijoj
-vezi. Ako ažuriranje ipak ne uspe, prozor ostaje otvoren i kaže
-gde je nova verzija.
+Ministarstvo je 16. decembra 2026. promenilo sertifikate kojima
+potpisuje listu poverenja, pa ranije verzije ne prihvataju novu listu.
+Potpisivanje u njima radi, ali uz sertifikate novih izdavalaca, na
+primer novih izdavalaca Privredne komore, ne piše da su kvalifikovani.
+Ovo izdanje prihvata novu listu i već je sadrži.
 
-Sadrži i ispravku iz 0.9.3: program u sistemskoj traci više ne prestaje
-da radi posle otprilike pola sata dok je glavni prozor otvoren.
+Kada lista ne može da se obnovi, program to sada kaže jednom rečenicom
+tamo gde prikazuje sertifikate. A kada Ministarstvo novi sertifikat
+najavi u listi koju program već prihvata, prihvatiće ga bez novog
+izdanja.
 
 Ako je kod vas instalirana verzija za sve korisnike računara, starija
 verzija će vam pri ažuriranju reći da novu instalira administrator.
