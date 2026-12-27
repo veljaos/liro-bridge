@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?><TrustServiceStatusList xmlns="http://uri.etsi.org/02231/v2#" xmlns:ns2="http://www.w3.org/2000/09/xmldsig#" xmlns:ns3="http://uri.etsi.org/01903/v1.3.2#" xmlns:ns4="http://uri.etsi.org/02231/v2/additionaltypes#" xmlns:ns5="http://uri.etsi.org/TrstSvc/SvcInfoExt/eSigDir-1999-93-EC-TrustedList/#" xmlns:ns6="http://uri.etsi.org/01903/v1.4.1#" Id="TSL-RS" TSLTag="http://uri.etsi.org/19612/TSLTag">
     <SchemeInformation>
         <TSLVersionIdentifier>6</TSLVersionIdentifier>
-        <TSLSequenceNumber>36</TSLSequenceNumber>
-        <TSLType>http://uri.etsi.org/TrstSvc/TrustedList/TSLType/RSlist</TSLType>
+        <TSLSequenceNumber>38</TSLSequenceNumber>
+        <TSLType>https://www.mit.gov.rs/TrstSvc/TrustedList/TSLType/RSlist</TSLType>
         <SchemeOperatorName>
             <Name xml:lang="en">Republic of Serbia, Ministry of Information and Telecommunications</Name>
             <Name xml:lang="sr-latn">Republika Srbija, Ministarstvo informisanja i telekomunikacija</Name>
@@ -30,21 +30,22 @@
             </ElectronicAddress>
         </SchemeOperatorAddress>
         <SchemeName>
-            <Name xml:lang="en">RS:Public qualified service status list in accordance with the Law on Electronic Document, Electronic Identification and Trust Services in electronic business.</Name>
-            <Name xml:lang="sr-latn">RS:Javna lista kvalifikovanih usluga od poverenja prema Zakonu o elektronskom dokumentu, elektronskoj identifikaciji i uslugama od poverenja u elektronskom poslovanju.</Name>
+            <Name xml:lang="en">RS:Public qualified service status list in accordance with the Law on Electronic Document, Electronic Identification and Trust Services in electronic business ("Official Gazette of the Republic of Serbia", no. 94/17 from 19th October 2017 and no. 52/21 from 24th May 2021).</Name>
+            <Name xml:lang="sr-latn">RS:Javna lista kvalifikovanih usluga od poverenja vodi se na osnovu Zakona o elektronskom dokumentu, elektronskoj identifikaciji i uslugama od poverenja u elektronskom poslovanju u skladu sa Zakonom o elektronskom dokumentu, elektronskoj identifikaciji i uslugama od poverenja u elektronskom poslovanju ("Službeni glasnik Republike Srbije", br. 94/17 od 19. oktobra 2017. godine i br. 52/21 od 24. maja 2021. godine).</Name>
         </SchemeName>
         <SchemeInformationURI>
-            <URI xml:lang="en">https://www.mit.gov.rs</URI>
-            <URI xml:lang="sr-latn">https://www.mit.gov.rs</URI>
+            <URI xml:lang="en">https://www.mit.gov.rs/rsscheme/info</URI>
+            <URI xml:lang="sr-latn">https://www.mit.gov.rs/rsscheme/info</URI>
         </SchemeInformationURI>
-        <StatusDeterminationApproach>http://uri.etsi.org/TrstSvc/TrustedList/StatusDetn/RSdetermination</StatusDeterminationApproach>
+        <StatusDeterminationApproach>https://www.mit.gov.rs/TrstSvc/TrustedList/StatusDetn/RSdetermination</StatusDeterminationApproach>
         <SchemeTypeCommunityRules>
-            <URI xml:lang="en">http://uri.etsi.org/TrstSvc/TrustedList/schemerules/RS</URI>
+            <URI xml:lang="en">https://www.mit.gov.rs/rsscheme/rules</URI>
+            <URI xml:lang="sr-latn">https://www.mit.gov.rs/rsscheme/rules</URI>
         </SchemeTypeCommunityRules>
         <SchemeTerritory>RS</SchemeTerritory>
         <PolicyOrLegalNotice>
-            <TSLLegalNotice xml:lang="en">The public list of qualified trust services is maintained on the basis of the Law on Electronic Document, Electronic Identification and Trust Services in Electronic Commerce.</TSLLegalNotice>
-            <TSLLegalNotice xml:lang="sr-latn">Javna lista kvalifikovanih usluga od poverenja vodi se na osnovu Zakona o elektronskom dokumentu, elektronskoj identifikaciji i uslugama od poverenja u elektronskom poslovanju.</TSLLegalNotice>
+            <TSLLegalNotice xml:lang="en">The legal framework applicable to the present trusted list is established by the Law on Electronic Document, Electronic Identification and Trust Services in Electronic Business ("Official Gazette of the Republic of Serbia", no. 94/17 from 19th October 2017 and no. 52/21 from 24th May 2021).</TSLLegalNotice>
+            <TSLLegalNotice xml:lang="sr-latn">Pravni okvir koji se primenjuje na ovu javnu listu utvrđen je Zakonom o elektronskom dokumentu, elektronskoj identifikaciji i uslugama od poverenja u elektronskom poslovanju ("Službeni glasnik Republike Srbije", br. 94/17 i 52/21).</TSLLegalNotice>
         </PolicyOrLegalNotice>
         <HistoricalInformationPeriod>65535</HistoricalInformationPeriod>
         <PointersToOtherTSL>
@@ -135,10 +136,44 @@
                     </OtherInformation>
                 </AdditionalInformation>
             </OtherTSLPointer>
+            <OtherTSLPointer>
+                <ServiceDigitalIdentities>
+                    <ServiceDigitalIdentity>
+                        <DigitalId>
+                            <X509Certificate>MIIFmjCCBAKgAwIBAgIQM43vwxWloK1FOz9Vp295WDANBgkqhkiG9w0BAQ0FADCB3jELMAkGA1UEBhMCTUsxEzARBgNVBAUTCk1LLTYzODM3NzcxHDAaBgNVBGEME1ZBVE1LLTQwMzAwMDgwMzgxOTkxIjAgBgkqhkiG9w0BCQEWE3RydXN0ZWlkQG1kdC5nb3YubWsxSDBGBgNVBAoMP1JlcHVibGljIG9mIE5vcnRoIE1hY2Vkb25pYSwgTWluaXN0cnkgb2YgRGlnaXRhbCBUcmFuc2Zvcm1hdGlvbjEuMCwGA1UEAwwlVHJ1c3RlZCBMaXN0IFNpZ25lciBOb3J0aCBNYWNlZG9uaWEgQTAeFw0yNjA0MTMxMTIzNDVaFw0yOTA0MTMxMTMzNDVaMIHeMQswCQYDVQQGEwJNSzETMBEGA1UEBRMKTUstNjM4Mzc3NzEcMBoGA1UEYQwTVkFUTUstNDAzMDAwODAzODE5OTEiMCAGCSqGSIb3DQEJARYTdHJ1c3RlaWRAbWR0Lmdvdi5tazFIMEYGA1UECgw/UmVwdWJsaWMgb2YgTm9ydGggTWFjZWRvbmlhLCBNaW5pc3RyeSBvZiBEaWdpdGFsIFRyYW5zZm9ybWF0aW9uMS4wLAYDVQQDDCVUcnVzdGVkIExpc3QgU2lnbmVyIE5vcnRoIE1hY2Vkb25pYSBBMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAwN4aptcE2vUtDv8wiMQdXVGzai82fvCdvX+BUrQJL7xfWvUc3BcTBMg1Np5722S8rEp3n62bKK8IM1xlBVVeAgoxtLQyeMyaLgftCQTjpLzykpWodeHEkibdGJR1sr3c83JkeEo+5VD27qr81P9c0Y37J+y7O4GizhzKQv8Pxw5LWOHutA13aZwohBbTYPbA6BBffiIGyPA6/NVqFacMhhOZlVIgQxy/j8lZWzYkkhYh8diAcY39w2zPYUGYczvUK3JxqGuCPotYnux6zWsT8bzKgR6VHEfIR0iAwjDfepTS5sXhbLjYTM3vhlRj5iW0RHjdwtUMVZBqIveK963L6F5vJoL3HA4rBxH3es9z7RUnVZWyuhasHz1adkGsurvdIkVYTnHJ8VOMUJjxReU1tuz94+D7UysHnHbyBdZHppWPZGVXy1ZxbvQa8Hvr9/MneGpZkHeqoYrcOJBuX1xxzWeAC39W0h+MGUmm+kg2QXLNU3oGH3bz4BoRXFqcQBaJAgMBAAGjUjBQMA4GA1UdDwEB/wQEAwIGwDARBgNVHSUECjAIBgYEAJE3AwAwDAYDVR0TAQH/BAIwADAdBgNVHQ4EFgQUYyO76AHUGj5TiNVUq5f5azE3FDcwDQYJKoZIhvcNAQENBQADggGBAA96/zfbvte1HV9kMQrVwor9IintjR4Fp/IOk7fInOv4HdbravuICRT3D9UhlPunA9yTAnwKlfa8PjEjoBewxcS0XhDNuf5HrdumtvhghHQ3zyhR3Esez4cgsQTGU347cbBz3IMhWIb5yVLvyT4SHyiIwB8uFNob7s2H9bB78psCSMjH7X+1ARs9jVN7oJMjvy/zSu/y3EDjXek4UxJGqsBHOaVSq6MjSU96fGRvJ/s4tkZw8kGu69abdtFlAatnOf6aDEsdry8oV5iwgotn2oIJ+wIg+oUDPG+Xpw6Qxo5eedf4X8KWC92KRC10nJARumCHeliOjmiq0MILlx7YK87Cbr00rXzLoLRAwAx9ZCWJcoAXZg7ReNv1y9zo//3+WK5TvQ2RSrV2UD4wEIfukXfxbNKRA5VN0Frg2+CqHuDhwEmS/u5r992l5O6HeIiN0qtKMZ6XU8CDAEwKEFOmwZ42FRoCWJWyIwnMXWiM0cqpfztB79yi1yCnPyEV6daJaA==</X509Certificate>
+                        </DigitalId>
+                        <DigitalId>
+                            <X509Certificate>MIIFmjCCBAKgAwIBAgIQED3+9JUX9YxPtt+Zt6vwoTANBgkqhkiG9w0BAQ0FADCB3jELMAkGA1UEBhMCTUsxEzARBgNVBAUTCk1LLTYzODM3NzcxHDAaBgNVBGEME1ZBVE1LLTQwMzAwMDgwMzgxOTkxIjAgBgkqhkiG9w0BCQEWE3RydXN0ZWlkQG1kdC5nb3YubWsxSDBGBgNVBAoMP1JlcHVibGljIG9mIE5vcnRoIE1hY2Vkb25pYSwgTWluaXN0cnkgb2YgRGlnaXRhbCBUcmFuc2Zvcm1hdGlvbjEuMCwGA1UEAwwlVHJ1c3RlZCBMaXN0IFNpZ25lciBOb3J0aCBNYWNlZG9uaWEgQjAeFw0yNjA0MTMxMTI1MzhaFw0yOTA3MTMxMTM1MzlaMIHeMQswCQYDVQQGEwJNSzETMBEGA1UEBRMKTUstNjM4Mzc3NzEcMBoGA1UEYQwTVkFUTUstNDAzMDAwODAzODE5OTEiMCAGCSqGSIb3DQEJARYTdHJ1c3RlaWRAbWR0Lmdvdi5tazFIMEYGA1UECgw/UmVwdWJsaWMgb2YgTm9ydGggTWFjZWRvbmlhLCBNaW5pc3RyeSBvZiBEaWdpdGFsIFRyYW5zZm9ybWF0aW9uMS4wLAYDVQQDDCVUcnVzdGVkIExpc3QgU2lnbmVyIE5vcnRoIE1hY2Vkb25pYSBCMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvVcxmphehfLDfQIA2v78A6J+99pcrAY7ByeZElZErkGU9RtkDWnyakMjomtL/Lcp4c8X6q730H1nfdayvOnegBXWR9MYd8zNfyuFV9SRN+xrmAJ60xZQPGsAExQU2jczjkOnLtNDvgXRYUg8IA6UbJYv8+kks7zvJ8K/T58TiBm83HFqLSWN0dmn3Cw1FH9Eqb2lLn8zX6oh4ojBopQeaqK/+eyDFtKyu9oOF8b81BpCQf630uGx0B3qJAlVggc5SxfTIxCP6VJeIsHOrZdZ/qbv7DPxSBm+Wwe5CchSI65WE1MNYO/5X0eVqCqWEwHNOq6bW21uCrGdhvNNrd+RxCSghYa167Mc9SKKGh7ndY9ZPDYIoUr96gs+lduh6dkUErIsman8XTw3pmLsXo04xiMvEs0FBkPNKkbR0dfL8ov5ZSSP/2HUZCMNVfedbdnnfgVwoUjaXRA3ecXqFXlawfaM9cG/z5Dcj7qTrkN7bqK1aomBPh9UCLvf92xFeJJRAgMBAAGjUjBQMA4GA1UdDwEB/wQEAwIGwDARBgNVHSUECjAIBgYEAJE3AwAwDAYDVR0TAQH/BAIwADAdBgNVHQ4EFgQU2XkiI6vdwWp+L3n1aoXtg4MrYBwwDQYJKoZIhvcNAQENBQADggGBAEplj6qUZaJUS7xpfg5uhlroyTU2/k+a3nXUNeoGU/e1c6tQRwhJ5I6qQKuVnY8v5gp7/vsu4+Udg3N9HDdFdo1GQae7QpLEjPDBfiMomHcYrRLcGSr0v+EfD8BVRgvShA/TjVt70FknQZd/IJPiVMLbtHLsAdzZf1j+9IpNKRc04/xaGa86GaCkv/ZcSVPYRIMeEzWCpdMJFpLx4u4PMLEIhKxD/4+DTE3/jXVjLoduaueeWSrQyiSzSen/0wPbAE7AmZkNxlNufhmHKGOMi1riHowA/zSMQprPcuRBXcHd3QtmDZZfneNI8bn5wUWoPURxzpgPrrjF3TL3Xz/jK/Ob7/d4x31RGH6LdXsD1eeBM6DDeYfcJP34slozoOF5O06BP/AEB+GdAiKqjx7U/Dj5wSpwNVB2cgl1mp8TW1DXY2eXkS5IkVFmUaZMSCR413YxXok7eELmHneW8Glm57E0+1H0UOi7UrdlIiK+V2Fwto4HORjcDmmRuplgw5lpXw==</X509Certificate>
+                        </DigitalId>
+                    </ServiceDigitalIdentity>
+                </ServiceDigitalIdentities>
+                <TSLLocation>https://trusteid.mdt.gov.mk/tl/TL_MK.xml</TSLLocation>
+                <AdditionalInformation>
+                    <OtherInformation>
+                        <TSLType>http://trusteid.mdt.gov.mk/mklist/</TSLType>
+                    </OtherInformation>
+                    <OtherInformation>
+                        <SchemeTerritory>MK</SchemeTerritory>
+                    </OtherInformation>
+                    <OtherInformation>
+                        <ns4:MimeType>application/vnd.etsi.tsl+xml</ns4:MimeType>
+                    </OtherInformation>
+                    <OtherInformation>
+                        <SchemeOperatorName>
+                            <Name xml:lang="en">Republic of North Macedonia, Ministry of Digital Transformation</Name>
+                        </SchemeOperatorName>
+                    </OtherInformation>
+                    <OtherInformation>
+                        <SchemeTypeCommunityRules>
+                            <URI xml:lang="en">http://trusteid.mdt.gov.mk/en/mkschemerules</URI>
+                        </SchemeTypeCommunityRules>
+                    </OtherInformation>
+                </AdditionalInformation>
+            </OtherTSLPointer>
         </PointersToOtherTSL>
-        <ListIssueDateTime>2026-05-20T01:00:00Z</ListIssueDateTime>
+        <ListIssueDateTime>2026-12-21T02:00:00Z</ListIssueDateTime>
         <NextUpdate>
-            <dateTime>2026-11-19T01:00:00Z</dateTime>
+            <dateTime>2027-06-21T00:00:00Z</dateTime>
         </NextUpdate>
         <DistributionPoints>
             <URI>https://www.mit.gov.rs/TrustedList/TSL-RS.xml</URI>
@@ -178,10 +213,8 @@
                     <ElectronicAddress>
                         <URI xml:lang="en">https://www.ca.posta.rs/serbian_post_ca.htm</URI>
                         <URI xml:lang="en">mailto:ca-podrska@posta.rs</URI>
-                        <URI xml:lang="en">mailto:ca-rukovodilac@ca.posta.rs</URI>
                         <URI xml:lang="sr-latn">https://www.ca.posta.rs</URI>
                         <URI xml:lang="sr-latn">mailto:ca-podrska@posta.rs</URI>
-                        <URI xml:lang="sr-latn">mailto:ca-rukovodilac@ca.posta.rs</URI>
                     </ElectronicAddress>
                 </TSPAddress>
                 <TSPInformationURI>
@@ -1371,6 +1404,120 @@
                             </DigitalId>
                             <DigitalId>
 <X509SKI>7BzSoaMmlaFuDShtxjNWv3H5Lhc=</X509SKI>
+                            </DigitalId>
+                        </ServiceDigitalIdentity>
+                        <ServiceStatus>http://www.mit.gov.rs/TrstSvc/TrustedList/Svcstatus/granted</ServiceStatus>
+                        <StatusStartingTime>2021-08-23T22:00:00Z</StatusStartingTime>
+                    </ServiceInformation>
+                </TSPService>
+                <TSPService>
+                    <ServiceInformation>
+                        <ServiceTypeIdentifier>http://www.mit.gov.rs/TrstSvc/Svctype/CA/QC</ServiceTypeIdentifier>
+                        <ServiceName>
+                            <Name xml:lang="en">Issuance of qualified certificates for electronic signature (2026-12-17)</Name>
+                            <Name xml:lang="sr-latn">Izdavanje kvalifikovanih sertifikata za elektronski potpis (2026-12-17)</Name>
+                        </ServiceName>
+                        <ServiceDigitalIdentity>
+                            <DigitalId>
+<X509Certificate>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</X509Certificate>
+                            </DigitalId>
+                            <DigitalId>
+<X509SubjectName>CN=PKS CA Class3, O=Privredna Komora Srbije, OU=PKS CA, OID.2.5.4.97=VATRS-100296837, C=RS</X509SubjectName>
+                            </DigitalId>
+                            <DigitalId>
+<X509SKI>rNcOsgOaDIK9jnFt29YfWuneuWs=</X509SKI>
+                            </DigitalId>
+                        </ServiceDigitalIdentity>
+                        <ServiceStatus>http://www.mit.gov.rs/TrstSvc/TrustedList/Svcstatus/granted</ServiceStatus>
+                        <StatusStartingTime>2021-08-23T22:00:00Z</StatusStartingTime>
+                        <ServiceInformationExtensions>
+                            <Extension Critical="true">
+<AdditionalServiceInformation>
+    <URI xml:lang="en">http://uri.etsi.org/TrstSvc/TrustedList/SvcInfoExt/ForeSignatures</URI>
+</AdditionalServiceInformation>
+                            </Extension>
+                        </ServiceInformationExtensions>
+                    </ServiceInformation>
+                </TSPService>
+                <TSPService>
+                    <ServiceInformation>
+                        <ServiceTypeIdentifier>http://www.mit.gov.rs/TrstSvc/Svctype/CA/QC</ServiceTypeIdentifier>
+                        <ServiceName>
+                            <Name xml:lang="en">Issuance of qualified certificates for electronic signature and seal (2026-12-17)</Name>
+                            <Name xml:lang="sr-latn">Izdavanje kvalifikovanih sertifikata za elektronski potpis i pečat (2026-12-17)</Name>
+                        </ServiceName>
+                        <ServiceDigitalIdentity>
+                            <DigitalId>
+<X509Certificate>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</X509Certificate>
+                            </DigitalId>
+                            <DigitalId>
+<X509SubjectName>CN=PKS CA Cloud3, O=Privredna Komora Srbije, OU=PKS CA, OID.2.5.4.97=VATRS-100296837, C=RS</X509SubjectName>
+                            </DigitalId>
+                            <DigitalId>
+<X509SKI>1QnMkBYW99vli84ZRc+a3gwRACs=</X509SKI>
+                            </DigitalId>
+                        </ServiceDigitalIdentity>
+                        <ServiceStatus>http://www.mit.gov.rs/TrstSvc/TrustedList/Svcstatus/granted</ServiceStatus>
+                        <StatusStartingTime>2021-08-23T22:00:00Z</StatusStartingTime>
+                        <ServiceInformationExtensions>
+                            <Extension Critical="true">
+<AdditionalServiceInformation>
+    <URI xml:lang="en">http://uri.etsi.org/TrstSvc/TrustedList/SvcInfoExt/ForeSignatures</URI>
+</AdditionalServiceInformation>
+                            </Extension>
+                            <Extension Critical="true">
+<AdditionalServiceInformation>
+    <URI xml:lang="en">http://uri.etsi.org/TrstSvc/TrustedList/SvcInfoExt/ForeSeals</URI>
+</AdditionalServiceInformation>
+                            </Extension>
+                        </ServiceInformationExtensions>
+                    </ServiceInformation>
+                </TSPService>
+                <TSPService>
+                    <ServiceInformation>
+                        <ServiceTypeIdentifier>http://www.mit.gov.rs/TrstSvc/Svctype/CA/QC</ServiceTypeIdentifier>
+                        <ServiceName>
+                            <Name xml:lang="en">Issuance of qualified certificates for electronic seal (2026-12-17)</Name>
+                            <Name xml:lang="sr-latn">Izdavanje kvalifikovanih sertifikata za elektronski pečat (2026-12-17)</Name>
+                        </ServiceName>
+                        <ServiceDigitalIdentity>
+                            <DigitalId>
+<X509Certificate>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</X509Certificate>
+                            </DigitalId>
+                            <DigitalId>
+<X509SubjectName>CN=PKS CA TSA3, O=Privredna Komora Srbije, OU=PKS CA, OID.2.5.4.97=VATRS-100296837, C=RS</X509SubjectName>
+                            </DigitalId>
+                            <DigitalId>
+<X509SKI>cfSh+M/y7qI8DHjNNtcTc4Ai+Ro=</X509SKI>
+                            </DigitalId>
+                        </ServiceDigitalIdentity>
+                        <ServiceStatus>http://www.mit.gov.rs/TrstSvc/TrustedList/Svcstatus/granted</ServiceStatus>
+                        <StatusStartingTime>2021-08-23T22:00:00Z</StatusStartingTime>
+                        <ServiceInformationExtensions>
+                            <Extension Critical="true">
+<AdditionalServiceInformation>
+    <URI xml:lang="en">http://uri.etsi.org/TrstSvc/TrustedList/SvcInfoExt/ForeSeals</URI>
+</AdditionalServiceInformation>
+                            </Extension>
+                        </ServiceInformationExtensions>
+                    </ServiceInformation>
+                </TSPService>
+                <TSPService>
+                    <ServiceInformation>
+                        <ServiceTypeIdentifier>http://www.mit.gov.rs/TrstSvc/Svctype/TSA/QTST</ServiceTypeIdentifier>
+                        <ServiceName>
+                            <Name xml:lang="en">Issuance of qualified electronic time stamps (2026-12-18)</Name>
+                            <Name xml:lang="sr-latn">Izdavanje kvalifikovanih elektronskih vremenskih žigova (2026-12-18)</Name>
+                        </ServiceName>
+                        <ServiceDigitalIdentity>
+                            <DigitalId>
+<X509Certificate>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</X509Certificate>
+                            </DigitalId>
+                            <DigitalId>
+<X509SubjectName>CN=PKS QTSA Servis 3, O=Privredna komora Srbije, OU=PKS CA, OID.2.5.4.97=VATRS-100296837, C=RS</X509SubjectName>
+                            </DigitalId>
+                            <DigitalId>
+<X509SKI>wtEzhP7mNn50c/+QTGH7KYf6EWs=</X509SKI>
                             </DigitalId>
                         </ServiceDigitalIdentity>
                         <ServiceStatus>http://www.mit.gov.rs/TrstSvc/TrustedList/Svcstatus/granted</ServiceStatus>
@@ -3724,6 +3871,50 @@
                         <StatusStartingTime>2017-10-26T22:00:00Z</StatusStartingTime>
                     </ServiceInformation>
                 </TSPService>
+                <TSPService>
+                    <ServiceInformation>
+                        <ServiceTypeIdentifier>http://www.mit.gov.rs/TrstSvc/Svctype/TSA/QTST</ServiceTypeIdentifier>
+                        <ServiceName>
+                            <Name xml:lang="en">Issuance of qualified electronic time stamps - TSU 1 (2026-12-16)</Name>
+                            <Name xml:lang="sr-latn">Izdavanje kvalifikovanih elektronskih vremenskih žigova - TSU 1 (2026-12-16)</Name>
+                        </ServiceName>
+                        <ServiceDigitalIdentity>
+                            <DigitalId>
+<X509Certificate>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</X509Certificate>
+                            </DigitalId>
+                            <DigitalId>
+<X509SubjectName>CN=RS-GOV TSA-1 200120218, SERIALNUMBER=CA:RS-200120218, O=Kancelarija za informacione tehnologije i elektronsku upravu, OID.2.5.4.97=VATRS-110177886, OID.2.5.4.97=MB:RS-18820803, C=RS</X509SubjectName>
+                            </DigitalId>
+                            <DigitalId>
+<X509SKI>8zUQGagC09/nGvUOxbcmOCQU/0U=</X509SKI>
+                            </DigitalId>
+                        </ServiceDigitalIdentity>
+                        <ServiceStatus>http://www.mit.gov.rs/TrstSvc/TrustedList/Svcstatus/granted</ServiceStatus>
+                        <StatusStartingTime>2017-10-26T22:00:00Z</StatusStartingTime>
+                    </ServiceInformation>
+                </TSPService>
+                <TSPService>
+                    <ServiceInformation>
+                        <ServiceTypeIdentifier>http://www.mit.gov.rs/TrstSvc/Svctype/TSA/QTST</ServiceTypeIdentifier>
+                        <ServiceName>
+                            <Name xml:lang="en">Issuance of qualified electronic time stamps - TSU 3 (2026-12-16)</Name>
+                            <Name xml:lang="sr-latn">Izdavanje kvalifikovanih elektronskih vremenskih žigova - TSU 3 (2026-12-16)</Name>
+                        </ServiceName>
+                        <ServiceDigitalIdentity>
+                            <DigitalId>
+<X509Certificate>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</X509Certificate>
+                            </DigitalId>
+                            <DigitalId>
+<X509SubjectName>CN=RS-GOV TSA-3 200120217, SERIALNUMBER=CA:RS-200120217, O=Kancelarija za informacione tehnologije i elektronsku upravu, OID.2.5.4.97=VATRS-110177886, OID.2.5.4.97=MB:RS-18820803, C=RS</X509SubjectName>
+                            </DigitalId>
+                            <DigitalId>
+<X509SKI>5H2j2GtXMluZ0YqOFd8Vi0XXvV4=</X509SKI>
+                            </DigitalId>
+                        </ServiceDigitalIdentity>
+                        <ServiceStatus>http://www.mit.gov.rs/TrstSvc/TrustedList/Svcstatus/granted</ServiceStatus>
+                        <StatusStartingTime>2017-10-26T22:00:00Z</StatusStartingTime>
+                    </ServiceInformation>
+                </TSPService>
             </TSPServices>
         </TrustServiceProvider>
         <TrustServiceProvider>
@@ -4262,6 +4453,50 @@
                         <StatusStartingTime>2022-04-28T22:00:00Z</StatusStartingTime>
                     </ServiceInformation>
                 </TSPService>
+                <TSPService>
+                    <ServiceInformation>
+                        <ServiceTypeIdentifier>http://www.mit.gov.rs/TrstSvc/Svctype/EDS/Q</ServiceTypeIdentifier>
+                        <ServiceName>
+                            <Name xml:lang="en">Qualified electronic registered delivery (2026-12-10)</Name>
+                            <Name xml:lang="sr-latn">Usluga kvalifikovane elektronske dostave (2026-12-10)</Name>
+                        </ServiceName>
+                        <ServiceDigitalIdentity>
+                            <DigitalId>
+<X509Certificate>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</X509Certificate>
+                            </DigitalId>
+                            <DigitalId>
+<X509SubjectName>C=RS, SERIALNUMBER=CA:RS-11, L=Beograd, EMAILADDRESS=office@inception.rs, CN=INCEPTION DRUŠTVO SA OGRANIČENOM ODGOVORNOŠĆU BEOGRAD (VOŽDOVAC) eDelivery 11, O=INCEPTION DRUŠTVO SA OGRANIČENOM ODGOVORNOŠĆU BEOGRAD (VOŽDOVAC), OID.2.5.4.97=MB:RS-20701242, OID.2.5.4.97=VATRS-106893018</X509SubjectName>
+                            </DigitalId>
+                            <DigitalId>
+<X509SKI>TCSYBb1LtN6kAzMc9aB9wp1JRxM=</X509SKI>
+                            </DigitalId>
+                        </ServiceDigitalIdentity>
+                        <ServiceStatus>http://www.mit.gov.rs/TrstSvc/TrustedList/Svcstatus/granted</ServiceStatus>
+                        <StatusStartingTime>2021-09-15T22:00:00Z</StatusStartingTime>
+                    </ServiceInformation>
+                </TSPService>
+                <TSPService>
+                    <ServiceInformation>
+                        <ServiceTypeIdentifier>http://www.mit.gov.rs/TrstSvc/Svctype/TSA/QTST</ServiceTypeIdentifier>
+                        <ServiceName>
+                            <Name xml:lang="en">Issuance of qualified electronic time stamps (2026-12-08)</Name>
+                            <Name xml:lang="sr-latn">Izdavanje kvalifikovanih elektronskih vremenskih žigova (2026-12-08)</Name>
+                        </ServiceName>
+                        <ServiceDigitalIdentity>
+                            <DigitalId>
+<X509Certificate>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</X509Certificate>
+                            </DigitalId>
+                            <DigitalId>
+<X509SubjectName>C=RS, SERIALNUMBER=CA:RS-10, L=Beograd, EMAILADDRESS=office@inception.rs, CN=Inception TSA 10, O=INCEPTION DRUŠTVO SA OGRANIČENOM ODGOVORNOŠĆU BEOGRAD (VOŽDOVAC), OID.2.5.4.97=MB:RS-20701242, OID.2.5.4.97=VATRS-106893018</X509SubjectName>
+                            </DigitalId>
+                            <DigitalId>
+<X509SKI>HiSGvSRfpX0H1cHS8OX+nw0Gj4o=</X509SKI>
+                            </DigitalId>
+                        </ServiceDigitalIdentity>
+                        <ServiceStatus>http://www.mit.gov.rs/TrstSvc/TrustedList/Svcstatus/granted</ServiceStatus>
+                        <StatusStartingTime>2022-04-28T22:00:00Z</StatusStartingTime>
+                    </ServiceInformation>
+                </TSPService>
             </TSPServices>
         </TrustServiceProvider>
         <TrustServiceProvider>
@@ -4770,4 +5005,4 @@
             </TSPServices>
         </TrustServiceProvider>
     </TrustServiceProviderList>
-<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="id-c44baf9416ebb3bfb14f8bc18b348ae6"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/><ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha512"/><ds:Reference Id="tl_signing_tool" URI=""><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"/><ds:DigestValue>UljAxzNeJ888zI3weU6LAFwGQp0g4VAtMi23sc4ToYUlL8vIzxnJgM0CCtOF6HYxtp9VqSaUtftsymxHjaq03w==</ds:DigestValue></ds:Reference><ds:Reference Type="http://uri.etsi.org/01903#SignedProperties" URI="#xades-id-c44baf9416ebb3bfb14f8bc18b348ae6"><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"/><ds:DigestValue>d2120u6yp6caR6s4fJH0IihmZnPeO9ETrA9zY4kKKNdfYRELP0ZGOxF9YGaCZ9xWKhKEtzHQMFRm+fZ9VbScTg==</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue Id="value-id-c44baf9416ebb3bfb14f8bc18b348ae6">lWBti20UAUu496HWHVvqbBt34jOBTmpBI7NHeiXFMHKjl0l21Ilfuo6yXN8sOPqDkiKjPx8OF/qggANA2zi/LtHZOorJpsSD1xByFJGvybCZMlKaY5U074Epd08yKnPzSjTY2Vk8GpyAMAuppdHhAh/++pPDDk7+xxNmOFPIm6o+K2WktEsBmRqo6hb5q/Jhd5C1rpiWQ5rKDreKL2JyhG36CdyNwDdTzcaVqXSJTzLWBoR1d9LMxpxw+G/aBGNQPFY5cIJwV8P0cq0CnZQfYiyWtr0MYnGrthcy2r7L9S4WBLatHyKsBB0/ObRSld07xfMEhg8VBPKhWmDqITAbVw==</ds:SignatureValue><ds:KeyInfo><ds:X509Data><ds:X509Certificate>MIIEazCCA1OgAwIBAgIQFvY/pZ0tvaBDxQlFq6TCIzANBgkqhkiG9w0BAQ0FADCBtTELMAkGA1UEBhMCUlMxFzAVBgNVBGEMDk1COlJTLTE4ODIwNzkwMRgwFgYDVQRhDA9WQVRSUy0xMTMzNDQ1NjMxSzBJBgNVBAoMQlJlcHVibGljIG9mIFNlcmJpYSwgTWluaXN0cnkgb2YgSW5mb3JtYXRpb24gYW5kIFRlbGVjb21tdW5pY2F0aW9uczEmMCQGA1UEAwwdU2VyYmlhbiBUcnVzdGVkIExpc3QgU2lnbmVyIDEwHhcNMjUwNjEwMTA0NjM0WhcNMjgwNjEwMTA1NjM0WjCBtTELMAkGA1UEBhMCUlMxFzAVBgNVBGEMDk1COlJTLTE4ODIwNzkwMRgwFgYDVQRhDA9WQVRSUy0xMTMzNDQ1NjMxSzBJBgNVBAoMQlJlcHVibGljIG9mIFNlcmJpYSwgTWluaXN0cnkgb2YgSW5mb3JtYXRpb24gYW5kIFRlbGVjb21tdW5pY2F0aW9uczEmMCQGA1UEAwwdU2VyYmlhbiBUcnVzdGVkIExpc3QgU2lnbmVyIDEwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDIYwVZ8MlJ26Za0GQyrvfp1lq7XHcvQOjGuogc+/sQtCNy19WJLJM3hGGr2ygjcJpeqXyc43SsNnZ95xqryBg8VTo9Gm80jcfJ4j58bzuQevbd4kpnVwVQbTZY14JGGOQSBTKmcYuXh/lT9szDPeC+8gBI3Y1jxGqzXyvEbrnxthg1AT9hc7SjS5LX1kkpUHuVrutTTYyoob5AHKhdo5rd1Dy0Vc5j14TrFIYBrSpRC/Fho+Sb8kyD3KsMQQcD9j1UW8yG7AgkvqxfaEzFMNq2AryKdwI8Sa2cSdym1r3JUMoh3/f/YMmqkz6VGIlRi/bz0pwAofwzrtRda7i5CtXpAgMBAAGjdTBzMAkGA1UdEwQCMAAwCwYDVR0PBAQDAgZAMBEGA1UdJQQKMAgGBgQAkTcDADAnBgNVHREEIDAegRx1c2x1Z2VvZHBvdmVyZW5qYUBtaXQuZ292LnJzMB0GA1UdDgQWBBQXdAAU1u9Oi4JZ93051g5BNP4lLDANBgkqhkiG9w0BAQ0FAAOCAQEAY49r2tTNG2JWCOP5oS2dMcPeQC2wZ5smSArgpZZ85/JZ+TjnhoAVEsCGOR/l4ruFfrI4lBpxDeXkPoN+mk5mQ+fabiw/i2VuShbsu0SBz9SZ9ISDUP44jhiR2+Ixqb7uLcZNKlxLgBIyuKCPFaYvNcXttCjAUCPP8a7YolbVzxJiMInzvdKPW0lzg/hoZCAVbjSLqRlakwPPrJun4BQjvL+vywjlGr9Fzon8kK8oFF4ek4Y67tCrcO6ovofHq9KjgjQIj7ufu3isA/d8kHupG8pV+Xvo6yKWY1V5pDd9o80lkjG+C/GgguWpfJadocm50tPZmAuTQaDD+XTM9iMPAQ==</ds:X509Certificate></ds:X509Data></ds:KeyInfo><ds:Object><xades:QualifyingProperties xmlns:xades="http://uri.etsi.org/01903/v1.3.2#" Target="#id-c44baf9416ebb3bfb14f8bc18b348ae6"><xades:SignedProperties Id="xades-id-c44baf9416ebb3bfb14f8bc18b348ae6"><xades:SignedSignatureProperties><xades:SigningTime>2026-05-28T08:17:31Z</xades:SigningTime><xades:SigningCertificateV2><xades:Cert><xades:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"/><ds:DigestValue>s/VgLa+56+SnfcSew3SvwZdO+oIcvfcOmkH7TJKahDJhQHEAnoCu312HmM538nWzMfAZimZsI67X9UL7RTAr+Q==</ds:DigestValue></xades:CertDigest><xades:IssuerSerialV2>MIHQMIG7pIG4MIG1MQswCQYDVQQGEwJSUzEXMBUGA1UEYQwOTUI6UlMtMTg4MjA3OTAxGDAWBgNVBGEMD1ZBVFJTLTExMzM0NDU2MzFLMEkGA1UECgxCUmVwdWJsaWMgb2YgU2VyYmlhLCBNaW5pc3RyeSBvZiBJbmZvcm1hdGlvbiBhbmQgVGVsZWNvbW11bmljYXRpb25zMSYwJAYDVQQDDB1TZXJiaWFuIFRydXN0ZWQgTGlzdCBTaWduZXIgMQIQFvY/pZ0tvaBDxQlFq6TCIw==</xades:IssuerSerialV2></xades:Cert></xades:SigningCertificateV2></xades:SignedSignatureProperties><xades:SignedDataObjectProperties><xades:DataObjectFormat ObjectReference="#tl_signing_tool"><xades:MimeType>text/xml</xades:MimeType></xades:DataObjectFormat></xades:SignedDataObjectProperties></xades:SignedProperties></xades:QualifyingProperties></ds:Object></ds:Signature></TrustServiceStatusList>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="id-dd75611e48d5884f69d2d8d921b7fc28"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/><ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha512"/><ds:Reference Id="tl_signing_tool" URI=""><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"/><ds:DigestValue>i94MsUK8bV0rAUE78IT1RuwPRklw0zHe1AyLculKNnWuuyNUAEnUUAYZYt7rYmG4BmwJ28Tk22Asbeo7hfcihg==</ds:DigestValue></ds:Reference><ds:Reference Type="http://uri.etsi.org/01903#SignedProperties" URI="#xades-id-dd75611e48d5884f69d2d8d921b7fc28"><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"/><ds:DigestValue>AVrgw/k+0FXoG3SIqVv9lt4Dhkq9UDn75DDTmJHbOwPkBowLqRvbfKxPRULrM/JUVsBY6mnbBoAME8nTSKWz2g==</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue Id="value-id-dd75611e48d5884f69d2d8d921b7fc28">XoFjoX63CYo9w+VSa58kOkH1SkwxXi7drfr7bq93V6R+gdK0QCJvkB7LPWo3iKk3w5EL7gW2+AnTnm5ssq9Pb3TNtoLB0likxBpL9OABBgTyPD45xTjgnml6BVpio/yn4o1B91KjA3KcDddFmIA4o0ml4fkh3Yk2a/vH+56Y34GIVcKdon1wtPY28Y1xWwpsw0o+fZDvHn+eR3+P15FMBWIr2PGLdcwX9HTtzEiSdN9Xc5mwf/guYAY4dXkax1XHHYysJpBRs9NauXh+cpEzLeXLoSyvCuXGW3u4XieZfAP3hiDIa6Dudp+48ecIimdAo/VDxXo3La2fA1+I5VggvKsaWHkxEpipBI+Qug8UQsU/+NNU8KVZzrbwICdcZ+28Y01rv/xTeJC/OHr+3vW8Rgtv980i8JUieBDXXEShU+5wqVWRdS38HNfQ66fA5xgY2Rbt9A5iNTBFSfdhWV4SnwLEgNSZj6FFHt2gvCC0FgZM/H8k9PdY3TTDbfGobZlGfzuwxcnbaGVTnJdvUFgHNaJokE3rJKjrRDDveFBgROGKgqcoJbbonkvw46/WuNhIqZIGAVRtZj07tG/m5zni98J72DLUBK/C4st2Y5qab0s9W8PiSAObwf0KYs4iMFk4z6mZnyESrzb9NiPGBnhcAMBDtSXC2j9v3UpDMq2FErM=</ds:SignatureValue><ds:KeyInfo><ds:X509Data><ds:X509Certificate>MIIGcTCCBFmgAwIBAgIQEbhQuQKZ3YNERRdKBZroDzANBgkqhkiG9w0BAQ0FADCBtTELMAkGA1UEBhMCUlMxFzAVBgNVBGEMDk1COlJTLTE4ODIwNzkwMRgwFgYDVQRhDA9WQVRSUy0xMTMzNDQ1NjMxSzBJBgNVBAoMQlJlcHVibGljIG9mIFNlcmJpYSwgTWluaXN0cnkgb2YgSW5mb3JtYXRpb24gYW5kIFRlbGVjb21tdW5pY2F0aW9uczEmMCQGA1UEAwwdU2VyYmlhbiBUcnVzdGVkIExpc3QgU2lnbmVyIDEwHhcNMjYxMjE2MTA1MzAxWhcNMjkxMjE2MTEwMjU5WjCBtTELMAkGA1UEBhMCUlMxFzAVBgNVBGEMDk1COlJTLTE4ODIwNzkwMRgwFgYDVQRhDA9WQVRSUy0xMTMzNDQ1NjMxSzBJBgNVBAoMQlJlcHVibGljIG9mIFNlcmJpYSwgTWluaXN0cnkgb2YgSW5mb3JtYXRpb24gYW5kIFRlbGVjb21tdW5pY2F0aW9uczEmMCQGA1UEAwwdU2VyYmlhbiBUcnVzdGVkIExpc3QgU2lnbmVyIDEwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQDny90vNKbsh3+mjAIaYphmjBr9z41qrnjzSqzD0uuXgjMbp8povkLbB5YmgI9wqpwyegwzIzPczApHelpKExZBiyXX4YevMPVmkLioOpceg0FfJD0WnDEeHnjkcHWazJw/I3xmvUnpTNqWQ3iETWET+1y+dNZgI0aUQQ8WIb4WBvH2azTkxvamguFsbtkSN9cTIt7hDG8q017M8VEgjHj6/qU5urc84RFgOmztmsuBI/GK1/jpcSzAbBUoIBzYrUR4/izozcHq/NGFUs1q0p+WfOVfk5e8jETnv1/6BOXnSTK3ERVfJrP+ST9i33W9ByvTK286G2E3WXJZOSJSDV/0UEzgsklkufdtkEwSTkFh6kCDay4gjVJLLERSodKGx0e7Ka9CKB17qKp/0CHg1Tt0aeFPIH60KDyUrrK8COjYlq6SygZ4StCIbpm1NyFO5/Q9a5+3Bn+hotmlvcrnuiljuXqAy2I3AkQCkx5MrE2lH74Y8Z2BOeMCDmR0l63S5Urk1b04xEY7Ek8nhJeFubHRsy0mTAUZ4PAhH0kR1RuHEpZ0hHc4wkgqknmdvkohonx3xyuZFRP0JuFg9sXINh7S6jrKJ8AbJlpsz4qI3SDQEJSO5PtHz6DUGcKKBFuOmo6pmaCCyLU2ILBOu2XIte4hBEMXNZaFl0MXYF0J6D3rqQIDAQABo3sweTAOBgNVHQ8BAf8EBAMCBkAwJwYDVR0RBCAwHoEcdXNsdWdlb2Rwb3ZlcmVuamFAbWl0Lmdvdi5yczARBgNVHSUECjAIBgYEAJE3AwAwDAYDVR0TAQH/BAIwADAdBgNVHQ4EFgQUf/U3349MFPow5eAbpm2GIXmJkLUwDQYJKoZIhvcNAQENBQADggIBACLSErWcGpgoPsdWnpmrKFMhomM7Dr9BbV1dbsyDgglzijb7oVhIT6JSCU0XreA0z3ea9blPm6fSREUBwvEUyy3fjm4ZWkIpV6vJ5XE5zz4vx5017z/ltDxDueN6Q+3m1DiWpYq5VmY8QVLXaNbBpb+tFPtve/fNnyo24YW1ON5POSusYtQst36aLpS6/zejI5pWCU/Tfab7T/jqBPr6hnM33QLPtQOKO8cobHzkNbvrLODqDtwEfCgJR1oU+4zlu5Uz9YLXjlxmROlQM+dF+VXvcW+z+ZtqkN6Aaax6M5Ytd+XyQ9RecBrF4SJb87MQZTk9MEqEhys37O+9qaIxCAu2BTPfQRSiFtmx0nkJEjv4qiX84b7hHBMrLJo6Cz4lUweDsTG+4p0/f4pcZMCERw0FqwtX8MgMyGiTJhdbW46ECqoQW109psPu3BtapevitPGHJDdLqmDRnGlcgAa09iq6A0TEnNeGhlqX7+HRo4wQ8LTmJL0oVIXPDhli3pfSMZR+alZxAVHtOv1cNp10fSwaQcZ/4E6u6HJJM+8TqgXrNYOhPkH3nNabvivZLKAkfl9IruM9z8ejF06utuvPsHzV6JEjxCy6llPXAVSAKPDgueUTR9NSyXJDdyLP3XeNfxwXA8nTd99sOOb6sJ05vTmt0SRTe58UoJPCI0qh5R/A</ds:X509Certificate></ds:X509Data></ds:KeyInfo><ds:Object><xades:QualifyingProperties xmlns:xades="http://uri.etsi.org/01903/v1.3.2#" Target="#id-dd75611e48d5884f69d2d8d921b7fc28"><xades:SignedProperties Id="xades-id-dd75611e48d5884f69d2d8d921b7fc28"><xades:SignedSignatureProperties><xades:SigningTime>2026-12-21T13:15:11Z</xades:SigningTime><xades:SigningCertificateV2><xades:Cert><xades:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"/><ds:DigestValue>gNPp5WWQOunxwAvg7jwC4x/KYsBV1izWFpBNu/pmSEcI3llwXVmnLMWoHKMezmuWLucEBFS08QwKpW1cvSpxpQ==</ds:DigestValue></xades:CertDigest><xades:IssuerSerialV2>MIHQMIG7pIG4MIG1MQswCQYDVQQGEwJSUzEXMBUGA1UEYQwOTUI6UlMtMTg4MjA3OTAxGDAWBgNVBGEMD1ZBVFJTLTExMzM0NDU2MzFLMEkGA1UECgxCUmVwdWJsaWMgb2YgU2VyYmlhLCBNaW5pc3RyeSBvZiBJbmZvcm1hdGlvbiBhbmQgVGVsZWNvbW11bmljYXRpb25zMSYwJAYDVQQDDB1TZXJiaWFuIFRydXN0ZWQgTGlzdCBTaWduZXIgMQIQEbhQuQKZ3YNERRdKBZroDw==</xades:IssuerSerialV2></xades:Cert></xades:SigningCertificateV2></xades:SignedSignatureProperties><xades:SignedDataObjectProperties><xades:DataObjectFormat ObjectReference="#tl_signing_tool"><xades:MimeType>text/xml</xades:MimeType></xades:DataObjectFormat></xades:SignedDataObjectProperties></xades:SignedProperties></xades:QualifyingProperties></ds:Object></ds:Signature></TrustServiceStatusList>

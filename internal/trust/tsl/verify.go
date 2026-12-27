@@ -34,17 +34,28 @@ const (
 
 // ErrSignatureInvalid means the list's XML-DSig signature did not verify:
 // wrong signature, wrong digest, or the signer certificate is not one of
-// the two pinned Ministry certificates (F1 §4.6). It is also returned
+// the pinned Ministry certificates (F1 §4.6). It is also returned
 // for a document that does not even parse as a signed Trusted List.
 var ErrSignatureInvalid = errors.New("trusted list signature is invalid")
 
-// PinnedSigners are the SHA-256 fingerprints (lowercase hex) of the two
-// certificates the Ministry publishes for signing the Trusted List
-// (F1 §4.6). There is no chain to validate — both are self-signed — so a
-// fingerprint match is both simpler and stronger than chain validation.
+// PinnedSigners are the SHA-256 fingerprints (lowercase hex) of the
+// certificates the Ministry signs the Trusted List with (F1 §4.6). There
+// is no chain to validate — all are self-signed — so a fingerprint match
+// is both simpler and stronger than chain validation.
+//
+// The Ministry replaced both on 2026-12-16 and signed list 38 with the
+// new first one. The old two stay: lists 36 and 37 are signed with them,
+// and a cache on somebody's machine may still hold either.
+//
+// Where the new two come from (D-538): the EU's list of third countries'
+// lists names both for Serbia; it is signed by e0a620fb…, which the
+// Official Journal publishes (C/2026/1944) and which Serbian list 37,
+// signed with a certificate already here, names as an EU signer.
 var PinnedSigners = map[string]bool{
 	"cfd20b5a6696621266171c7cd3969bce23bbb2910ddf73bbf54e235d26b7e4b1": true, // Serbian Trusted List Signer 1, valid to 2028-06-10
 	"397e057c6d818feaa4e17154aeb88c2071ade2077520de42e092853e73336d2d": true, // Serbian Trusted List Signer 2, valid to 2028-12-31
+	"8ba4e8ba84d152c815bbec39c5c81bdb1987f30a82e743d31a7e8fc240371cc0": true, // Serbian Trusted List Signer 1, valid to 2029-12-16
+	"36ed13f8421f4755b6eb94ef467d80296f80ab41ae3cb8ff7aa8057f712b94d6": true, // Serbian Trusted List Signer 2, valid to 2030-04-16
 }
 
 func hashFor(algorithm string) (crypto.Hash, error) {
@@ -111,7 +122,7 @@ func decodeBase64Element(n *c14n.Node) ([]byte, error) {
 
 // Verify checks the Trusted List XML's enveloped XML-DSig signature:
 //
-//  1. The signer certificate embedded in KeyInfo must be one of the two
+//  1. The signer certificate embedded in KeyInfo must be one of the
 //     pinned Ministry certificates (F1 §4.6) — SHA-256 fingerprint match,
 //     no chain building.
 //  2. The RSA signature in SignatureValue must verify against
