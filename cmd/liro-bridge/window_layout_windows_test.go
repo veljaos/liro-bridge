@@ -28,11 +28,13 @@ import (
 	"time"
 
 	"github.com/veljaos/liro-bridge/internal/audit"
+	"github.com/veljaos/liro-bridge/internal/cli"
 	"github.com/veljaos/liro-bridge/internal/config"
 	"github.com/veljaos/liro-bridge/internal/consent"
 	"github.com/veljaos/liro-bridge/internal/errs"
 	"github.com/veljaos/liro-bridge/internal/i18n"
 	"github.com/veljaos/liro-bridge/internal/trust/classify"
+	"github.com/veljaos/liro-bridge/internal/trust/tsl"
 	"github.com/veljaos/liro-bridge/internal/ui"
 )
 
@@ -500,7 +502,7 @@ func TestCertificatesWindowFitsWithSixCertificates(t *testing.T) {
 			c := i18n.Load(locale)
 			win := sharedCertificatesWindow(t)
 
-			if err := win.PostJSON(buildCertificatesInit(c, sixCertificates())); err != nil {
+			if err := win.PostJSON(buildCertificatesInit(c, sixCertificates(), "")); err != nil {
 				t.Fatalf("PostJSON: %v", err)
 			}
 			if got := evalNumber(t, win, "document.querySelectorAll('#cert-list .liro-cert-row').length"); got != 6 {
@@ -509,6 +511,57 @@ func TestCertificatesWindowFitsWithSixCertificates(t *testing.T) {
 			assertPageDoesNotScroll(t, win, "certificates "+locale, "#cert-list")
 			assertButtonsVisible(t, win, "certificates "+locale, "#cert-list")
 			assertScrolls(t, win, "certificates "+locale, "#cert-list")
+		})
+	}
+}
+
+// TestAnOutdatedTrustedListIsSaid: the sentence is on both screens that
+// show certificates, whole, above rows that can still be chosen, and it
+// is not there when the list is good (D-538).
+func TestAnOutdatedTrustedListIsSaid(t *testing.T) {
+	outdated := cli.Report{TSL: tsl.Provenance{Refused: true}}
+	good := cli.Report{TSL: tsl.Provenance{NextUpdate: time.Now().Add(time.Hour)}}
+	past := cli.Report{TSL: tsl.Provenance{NextUpdate: time.Now().Add(-time.Hour)}}
+	for _, locale := range everyLocale {
+		t.Run(locale, func(t *testing.T) {
+			c := i18n.Load(locale)
+			win := sharedCertificatesWindow(t)
+			for _, report := range []cli.Report{outdated, past} {
+				if err := win.PostJSON(buildCertificatesInit(c, sixCertificates(), trustedListNotice(c, report))); err != nil {
+					t.Fatal(err)
+				}
+				if got := evalString(t, win, `(function(e){return e.hidden || e.scrollHeight > e.clientHeight + 1 ? '' : e.textContent})(document.getElementById('list-notice'))`); got != c.T("certs.tsl_outdated") {
+					t.Errorf("the Certificates window shows %q", got)
+				}
+				assertPageDoesNotScroll(t, win, "certificates, outdated list "+locale, "#cert-list")
+				assertButtonsVisible(t, win, "certificates, outdated list "+locale, "#cert-list")
+			}
+			if err := win.PostJSON(buildCertificatesInit(c, sixCertificates(), trustedListNotice(c, good))); err != nil {
+				t.Fatal(err)
+			}
+			if got := evalString(t, win, `String(document.getElementById('list-notice').hidden)`); got != "true" {
+				t.Errorf("a good list leaves the sentence on the screen")
+			}
+
+			step, _ := sharedConsentWindow(t)
+			vm := consent.BuildViewModel(consent.ApplicationLocal, [][]byte{{1}}, []string{"ugovor.pdf"}, sixCertificates())
+			if err := step.PostJSON(withStepHeaderIn(locale, buildConsentInit(c, vm, trustedListNotice(c, outdated)))); err != nil {
+				t.Fatal(err)
+			}
+			if got := evalString(t, step, `(function(e){return e.hidden ? '' : e.textContent})(document.getElementById('cert-notice'))`); got != c.T("certs.tsl_outdated") {
+				t.Errorf("the certificate step shows %q", got)
+			}
+			assertPageDoesNotScroll(t, step, "consent, outdated list "+locale, "#cert-list")
+			assertButtonsVisible(t, step, "consent, outdated list "+locale, "#cert-list")
+
+			m := &mainWindow{c: c, certs: outdated, certInfos: sixCertificates()}
+			if got := m.certificateNotice(); got != c.T("certs.tsl_outdated") {
+				t.Errorf("the certificate step says %q", got)
+			}
+			m.certs = good
+			if got := m.certificateNotice(); got != "" {
+				t.Errorf("the certificate step says %q with a good list", got)
+			}
 		})
 	}
 }

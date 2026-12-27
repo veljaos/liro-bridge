@@ -261,6 +261,17 @@ func renderTSL(w io.Writer, prov tsl.Provenance, c *i18n.Catalogue, now time.Tim
 	}
 }
 
+// TrustedListNotice names the sentence a person is told wherever
+// certificates are shown, when the list in use cannot know the newest
+// issuers: a newer one was refused, or its next-update date has passed.
+// Empty otherwise. It is a sentence and never a reason not to sign.
+func TrustedListNotice(prov tsl.Provenance, now time.Time) string {
+	if prov.Outdated(now) {
+		return "certs.tsl_outdated"
+	}
+	return ""
+}
+
 // tslWarningKey names the warning this provenance calls for, or "" for
 // a list this agent has confirmed recently enough.
 //
@@ -273,6 +284,9 @@ func renderTSL(w io.Writer, prov tsl.Provenance, c *i18n.Catalogue, now time.Tim
 // to wait it out. Saying so in one sentence made the commoner of the
 // two (a fresh install with no network) the one it fitted worst.
 func tslWarningKey(prov tsl.Provenance, now time.Time) string {
+	if key := TrustedListNotice(prov, now); key != "" {
+		return key
+	}
 	if prov.Source == tsl.SourceEmbedded {
 		return "certs.tsl_never_refreshed"
 	}

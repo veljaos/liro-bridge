@@ -4,6 +4,9 @@
   window.__liroOnMessage = function (payload) {
     if (payload.type !== "init") return;
     window.liroApplyStaticStrings();
+    var notice = document.getElementById("list-notice");
+    window.liroSetText(notice, payload.model.notice || "");
+    notice.hidden = !payload.model.notice;
     renderCertList(payload.model.certificates || []);
   };
 

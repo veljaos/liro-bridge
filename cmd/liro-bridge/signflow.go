@@ -449,6 +449,9 @@ func (m *mainWindow) postCertificateStep() {
 // showed: one certificate whose card was out, with "Ubacite karticu u
 // čitač." printed twice on one screen. The rows are more specific than
 // any summary could be, so they are left to it (D-236).
+//
+// One thing no row can say is said above them: that the Trusted List is
+// outdated, so "qualified" may be missing where it belongs (D-538).
 func (m *mainWindow) certificateNotice() string {
 	if m.listing != nil {
 		// The enumeration has not answered yet. Without this the screen
@@ -457,7 +460,7 @@ func (m *mainWindow) certificateNotice() string {
 		return m.c.T("consent.looking_for_certificates")
 	}
 	if len(m.certInfos) > 0 {
-		return ""
+		return trustedListNotice(m.c, m.certs)
 	}
 	if m.certReason == "" {
 		return ""
