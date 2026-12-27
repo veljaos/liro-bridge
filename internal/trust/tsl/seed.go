@@ -9,7 +9,7 @@ import (
 
 // seedXML is the Trusted List bundled in the binary so a first run with no
 // network access can still make a truthful (if aged) qualification
-// decision (F1 §4.7). It is sequence 36, issued 2026-05-20, fetched from
+// decision (F1 §4.7). It is sequence 38, issued 2026-12-21, fetched from
 // the Ministry's own publication endpoint.
 //
 //go:embed seed/TSL-RS.xml
@@ -24,14 +24,14 @@ var seedXML []byte
 // true. Regenerate with `go run ./scripts/genseed -write`, which
 // verifies the candidate's signature against PinnedSigners before it
 // will write anything.
-const seedSHA256 = "3f5744843bcfaba0698c6b5f7121ee9f133151249808c9de0ebb8e351d9ddb8b"
+const seedSHA256 = "18c2e7ccd10a0135d7264a21dd06cf9571872d24bb52c385d94f1d2e6dd974d6"
 
 // seedSequence is the TSL sequence number the embedded seed carries.
 // Stating it here, as a constant a human read off the document, is what
 // lets TestSeedSequenceAgreesWithWhatTheCodeReports check that the file,
 // the parser and the Store all say the same number — three things that
 // were reported as disagreeing (F6 §0a) and turned out not to.
-const seedSequence = 36
+const seedSequence = 38
 
 // verifySeedDigest recomputes the seed's SHA-256 and compares it against
 // seedSHA256, returning an error on mismatch.

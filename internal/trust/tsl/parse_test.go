@@ -25,10 +25,10 @@ func TestSeedDigestMatchesExpected(t *testing.T) {
 
 func TestParseSeedSequenceAndDate(t *testing.T) {
 	list := mustParseSeed(t)
-	if list.Sequence != 36 {
-		t.Fatalf("Sequence = %d, want 36", list.Sequence)
+	if list.Sequence != seedSequence {
+		t.Fatalf("Sequence = %d, want %d", list.Sequence, seedSequence)
 	}
-	want := time.Date(2026, 5, 20, 1, 0, 0, 0, time.UTC)
+	want := time.Date(2026, 12, 21, 2, 0, 0, 0, time.UTC)
 	if !list.IssuedAt.Equal(want) {
 		t.Fatalf("IssuedAt = %v, want %v", list.IssuedAt, want)
 	}
