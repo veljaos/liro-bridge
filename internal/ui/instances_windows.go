@@ -16,6 +16,7 @@ import (
 	"errors"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 	"unsafe"
@@ -142,8 +143,13 @@ func EndOtherInstances(wait time.Duration) (int, error) {
 }
 
 // olderProcesses lists the processes in this session that were started
-// from this same file, by name, before this one was. The installer
-// replaces the file in place, so an older version's has the same name.
+// from this program's file before this one was: the file that is there
+// now, or the one that was there before the installer replaced it. That
+// one Windows Installer has renamed under the running process, to
+// C:\Config.Msi\16b05f.rbf (P33a), and the process keeps the name it was
+// started by. The same name in another folder is another copy, which no
+// installation touches.
+//
 // Started before: what this agent starts itself, and whatever a person
 // opens after the update, is not an older version.
 func olderProcesses() []uint32 {
@@ -167,14 +173,20 @@ func olderProcesses() []uint32 {
 		if e.ProcessID == self || windows.ProcessIdToSessionId(e.ProcessID, &s) != nil || s != session {
 			continue
 		}
-		if p, at, ok := processFile(e.ProcessID); ok && strings.EqualFold(p, path) && at < started {
+		name := filepath.Base(path)
+		if !strings.EqualFold(windows.UTF16ToString(e.ExeFile[:]), name) {
+			continue
+		}
+		p, at, ok := processFile(e.ProcessID)
+		if ok && at < started && (strings.EqualFold(p, path) || !strings.EqualFold(filepath.Base(p), name)) {
 			out = append(out, e.ProcessID)
 		}
 	}
 	return out
 }
 
-// processFile is the file a process was started from, and when.
+// processFile is the file a process runs from, by the name the file has
+// now, and when the process was started.
 func processFile(pid uint32) (path string, started int64, ok bool) {
 	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
 	if err != nil {
