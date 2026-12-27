@@ -8,7 +8,6 @@ import (
 	"crypto/sha512"
 	"crypto/x509"
 	"encoding/base64"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"strings"
@@ -136,32 +135,39 @@ func decodeBase64Element(n *c14n.Node) ([]byte, error) {
 // nothing here consumes XAdES metadata such as the claimed signing time
 // (see docs/decisions.md).
 func Verify(raw []byte) error {
+	_, err := verifySignature(raw, func(fp string) bool { return PinnedSigners[fp] })
+	return err
+}
+
+// verifySignature is Verify with the trusted signers asked of trusted, by
+// fingerprint, and gives back the certificate that signed.
+func verifySignature(raw []byte, trusted func(fp string) bool) (*x509.Certificate, error) {
 	root, err := c14n.Parse(bytes.NewReader(raw))
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrSignatureInvalid, err)
+		return nil, fmt.Errorf("%w: %v", ErrSignatureInvalid, err)
 	}
 
 	sig := c14n.Find(root, dsigNS, "Signature")
 	if sig == nil {
-		return fmt.Errorf("%w: no XML-DSig Signature element found", ErrSignatureInvalid)
+		return nil, fmt.Errorf("%w: no XML-DSig Signature element found", ErrSignatureInvalid)
 	}
 	signedInfo := child(sig, dsigNS, "SignedInfo")
 	sigValueNode := child(sig, dsigNS, "SignatureValue")
 	keyInfo := child(sig, dsigNS, "KeyInfo")
 	if signedInfo == nil || sigValueNode == nil || keyInfo == nil {
-		return fmt.Errorf("%w: missing SignedInfo, SignatureValue or KeyInfo", ErrSignatureInvalid)
+		return nil, fmt.Errorf("%w: missing SignedInfo, SignatureValue or KeyInfo", ErrSignatureInvalid)
 	}
 
 	canonMethod := child(signedInfo, dsigNS, "CanonicalizationMethod")
 	if algo, ok := attrValue(canonMethod, "Algorithm"); !ok || algo != exclusiveC14NAlgorithm {
-		return fmt.Errorf("%w: unsupported CanonicalizationMethod %q", ErrSignatureInvalid, algo)
+		return nil, fmt.Errorf("%w: unsupported CanonicalizationMethod %q", ErrSignatureInvalid, algo)
 	}
 
 	sigMethod := child(signedInfo, dsigNS, "SignatureMethod")
 	sigAlgoURI, _ := attrValue(sigMethod, "Algorithm")
 	sigHash, err := hashFor(sigAlgoURI)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// --- Pinned certificate ---
@@ -169,20 +175,19 @@ func Verify(raw []byte) error {
 	certNode := child(x509Data, dsigNS, "X509Certificate")
 	certDER, err := decodeBase64Element(certNode)
 	if err != nil {
-		return fmt.Errorf("%w: decoding signer certificate: %v", ErrSignatureInvalid, err)
+		return nil, fmt.Errorf("%w: decoding signer certificate: %v", ErrSignatureInvalid, err)
 	}
-	fp := sha256.Sum256(certDER)
-	fpHex := hex.EncodeToString(fp[:])
-	if !PinnedSigners[fpHex] {
-		return fmt.Errorf("%w: signer certificate %s is not a pinned Trusted List signer", ErrSignatureInvalid, fpHex)
+	fpHex := fingerprint(certDER)
+	if !trusted(fpHex) {
+		return nil, fmt.Errorf("%w: signer certificate %s is not a pinned Trusted List signer", ErrSignatureInvalid, fpHex)
 	}
 	signerCert, err := x509.ParseCertificate(certDER)
 	if err != nil {
-		return fmt.Errorf("%w: parsing signer certificate: %v", ErrSignatureInvalid, err)
+		return nil, fmt.Errorf("%w: parsing signer certificate: %v", ErrSignatureInvalid, err)
 	}
 	pub, ok := signerCert.PublicKey.(*rsa.PublicKey)
 	if !ok {
-		return fmt.Errorf("%w: signer certificate does not carry an RSA key", ErrSignatureInvalid)
+		return nil, fmt.Errorf("%w: signer certificate does not carry an RSA key", ErrSignatureInvalid)
 	}
 
 	// --- Signature over SignedInfo ---
@@ -191,22 +196,22 @@ func Verify(raw []byte) error {
 
 	sigValue, err := decodeBase64Element(sigValueNode)
 	if err != nil {
-		return fmt.Errorf("%w: decoding SignatureValue: %v", ErrSignatureInvalid, err)
+		return nil, fmt.Errorf("%w: decoding SignatureValue: %v", ErrSignatureInvalid, err)
 	}
 	if err := rsa.VerifyPKCS1v15(pub, sigHash, signedInfoDigest, sigValue); err != nil {
-		return fmt.Errorf("%w: RSA signature over SignedInfo did not verify", ErrSignatureInvalid)
+		return nil, fmt.Errorf("%w: RSA signature over SignedInfo did not verify", ErrSignatureInvalid)
 	}
 
 	// --- Whole-document Reference (URI="") ---
 	docRef := findReferenceByURI(signedInfo, "")
 	if docRef == nil {
-		return fmt.Errorf("%w: no whole-document Reference (URI=\"\") in SignedInfo", ErrSignatureInvalid)
+		return nil, fmt.Errorf("%w: no whole-document Reference (URI=\"\") in SignedInfo", ErrSignatureInvalid)
 	}
 	if err := verifyEnvelopedReference(root, sig, docRef); err != nil {
-		return err
+		return nil, err
 	}
 
-	return nil
+	return signerCert, nil
 }
 
 func findReferenceByURI(signedInfo *c14n.Node, uri string) *c14n.Node {

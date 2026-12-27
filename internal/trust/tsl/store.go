@@ -51,6 +51,21 @@ type Provenance struct {
 	IssuedAt  time.Time
 	FetchedAt time.Time
 	Sequence  int
+
+	// NextUpdate is the day the list in use was to be replaced by.
+	NextUpdate time.Time
+
+	// Refused is true when the last refresh got a list and would not take
+	// it. A network that did not answer is not a refusal.
+	Refused bool
+}
+
+// Outdated reports whether the list in use can no longer be relied on to
+// know the newest issuers: a newer one was refused, or its own date has
+// passed. The list still answers for everything it knows, and nothing
+// about signing depends on it.
+func (p Provenance) Outdated(now time.Time) bool {
+	return p.Refused || (!p.NextUpdate.IsZero() && now.After(p.NextUpdate))
 }
 
 // Store holds the current Trusted List and keeps it fresh.
@@ -103,12 +118,14 @@ type FileStore struct {
 	url       string
 	cachePath string
 	fetch     Fetcher
+	now       func() time.Time
 
 	// mu guards current and provenance, which Refresh replaces and
 	// Current reads. A FileStore may be shared by a background refresh
 	// goroutine (Run) and a caller reading Current concurrently.
 	mu         sync.Mutex
 	current    *List
+	currentRaw []byte
 	provenance Provenance
 }
 
@@ -126,34 +143,50 @@ func NewFileStore(cachePath, url string, fetch Fetcher) (*FileStore, error) {
 		url:       url,
 		cachePath: cachePath,
 		fetch:     fetch,
+		now:       time.Now,
 	}
 
-	if raw, mtime, err := readCache(cachePath); err == nil {
-		list, perr := verifyAndParse(raw)
-		if perr == nil {
-			s.current = list
-			s.provenance = Provenance{Source: SourceCache, IssuedAt: list.IssuedAt, FetchedAt: mtime, Sequence: list.Sequence}
-			return s, nil
-		}
-		slog.Warn("tsl: cached list failed verification, falling back to embedded seed", "error", perr)
-	}
-
-	seedList, err := verifyAndParse(seedXML)
+	seedList, err := accept(nil, seedXML, time.Time{})
 	if err != nil {
 		// The embedded seed is checked at build time (TestVerifyBundledSeedSucceeds);
 		// reaching this in production would mean the binary itself is broken.
 		return nil, fmt.Errorf("tsl: embedded seed failed verification: %w", err)
 	}
-	s.current = seedList
-	s.provenance = Provenance{Source: SourceEmbedded, IssuedAt: seedList.IssuedAt, Sequence: seedList.Sequence}
+
+	if raw, mtime, err := readCache(cachePath); err == nil {
+		list, perr := accept(nil, raw, time.Time{})
+		if perr != nil {
+			list, perr = accept(proven(cachePath), raw, time.Time{})
+		}
+		switch {
+		case perr != nil:
+			slog.Warn("tsl: cached list failed verification, falling back to embedded seed", "error", perr)
+		case list.Sequence < seedList.Sequence:
+			// A program newer than its cache: the list it brought is the
+			// one to use.
+		default:
+			s.use(list, raw, Provenance{Source: SourceCache, FetchedAt: mtime})
+			return s, nil
+		}
+	}
+	s.use(seedList, seedXML, Provenance{Source: SourceEmbedded})
 	return s, nil
 }
 
-func verifyAndParse(raw []byte) (*List, error) {
-	if err := Verify(raw); err != nil {
-		return nil, err
-	}
-	return Parse(raw)
+// use puts an accepted list in place. p says where it came from; the rest
+// of the provenance is the list's own.
+func (s *FileStore) use(list *List, raw []byte, p Provenance) {
+	p.IssuedAt, p.Sequence, p.NextUpdate = list.IssuedAt, list.Sequence, list.NextUpdate
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.current, s.currentRaw, s.provenance = list, raw, p
+}
+
+// refused records that a list arrived and was not taken.
+func (s *FileStore) refused() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.provenance.Refused = true
 }
 
 func readCache(path string) ([]byte, time.Time, error) {
@@ -179,26 +212,48 @@ func (s *FileStore) Current(_ context.Context) (*List, Provenance, error) {
 // rollback attempt, is logged and returned, but never replaces the list
 // already in use (F1 §4.8: "network failure is never fatal").
 func (s *FileStore) Refresh(ctx context.Context) error {
+	now := s.now()
+	defer func() {
+		s.mu.Lock()
+		next, sequence := s.provenance.NextUpdate, s.provenance.Sequence
+		s.mu.Unlock()
+		if !next.IsZero() && now.After(next) {
+			slog.Warn("tsl: the list in use is past its next-update date; signing is not affected",
+				"sequence", sequence, "nextUpdate", next.Format(time.RFC3339))
+		}
+	}()
+
 	raw, err := s.fetch(ctx, s.url)
 	if err != nil {
 		slog.Warn("tsl: refresh failed, keeping current list", "error", err)
 		return fmt.Errorf("fetching trusted list: %w", err)
 	}
 
-	list, err := verifyAndParse(raw)
+	s.mu.Lock()
+	current, currentRaw := s.current, s.currentRaw
+	s.mu.Unlock()
+	currentSeq := current.Sequence
+
+	list, err := accept(current, raw, now)
 	if err != nil {
+		s.refused()
 		slog.Warn("tsl: fetched list failed verification, keeping current list", "error", err)
 		return err
 	}
 
-	s.mu.Lock()
-	currentSeq := s.current.Sequence
-	s.mu.Unlock()
-
 	if list.Sequence < currentSeq {
+		s.refused()
 		slog.Warn("tsl: fetched list has a lower sequence number than the current one, rejecting as a rollback",
 			"fetchedSequence", list.Sequence, "currentSequence", currentSeq)
 		return fmt.Errorf("%w: fetched %d, have %d", ErrRollback, list.Sequence, currentSeq)
+	}
+
+	if !PinnedSigners[list.signer] && list.signer != current.signer {
+		slog.Info("tsl: the list is signed by a certificate the list before it announced",
+			"signer", list.signer, "sequence", list.Sequence, "announcedBy", currentSeq)
+		if err := keepProof(s.cachePath, map[int][]byte{currentSeq: currentRaw, list.Sequence: raw}); err != nil {
+			slog.Warn("tsl: could not keep the lists that prove the new signer", "error", err)
+		}
 	}
 
 	if err := writeCacheAtomically(s.cachePath, raw); err != nil {
@@ -208,10 +263,7 @@ func (s *FileStore) Refresh(ctx context.Context) error {
 		slog.Warn("tsl: failed to persist refreshed list to cache", "error", err)
 	}
 
-	s.mu.Lock()
-	s.current = list
-	s.provenance = Provenance{Source: SourceNetwork, IssuedAt: list.IssuedAt, FetchedAt: time.Now(), Sequence: list.Sequence}
-	s.mu.Unlock()
+	s.use(list, raw, Provenance{Source: SourceNetwork, FetchedAt: now})
 	return nil
 }
 
