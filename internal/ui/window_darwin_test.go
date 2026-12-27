@@ -96,6 +96,63 @@ func TestAMacWindowLoadsAPageAndCarriesMessagesBothWays(t *testing.T) {
 	}
 }
 
+// A window asked for taller than the screen is no taller than what the
+// menu bar and the Dock leave of it, when it opens and when a step
+// resizes it, and its page is told: the buttons at the bottom are on
+// the screen. Seen on CI's 1024x768 screen with the Dock over Approve
+// (open item 66).
+func TestAMacWindowStaysAboveTheDock(t *testing.T) {
+	assets, err := fs.Sub(Assets, "assets")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := NewWindow(Options{Title: "Liro Bridge (CI)", Width: 520, Height: 5000, Assets: assets, VirtualHost: "liro.invalid", StartPage: "/pages/consent.html"})
+	if err != nil {
+		t.Fatalf("NewWindow: %v", err)
+	}
+	defer func() { _ = w.Close() }()
+	check := func(when string) {
+		t.Helper()
+		var past bool
+		if err := theUIThread.do(func() { past = nativeWindowPastTheScreen(w.(*darwinWindow).id) }); err != nil {
+			t.Fatal(err)
+		}
+		if past {
+			t.Errorf("%s: the window runs past the usable screen", when)
+		}
+		raw, err := w.Eval("document.getElementById('approve-btn').getBoundingClientRect().bottom <= window.innerHeight && window.innerHeight < 4000")
+		if err != nil || raw != "true" {
+			t.Errorf("%s: Approve is outside its own window (%s, %v)", when, raw, err)
+		}
+	}
+	check("opened")
+	if err := w.Resize(520, 300); err != nil {
+		t.Fatal(err)
+	}
+	check("made small")
+	if err := w.Resize(620, 6000); err != nil {
+		t.Fatal(err)
+	}
+	check("made tall")
+}
+
+// Cmd+V and its neighbours are the Edit menu's (P29e, open item 66).
+func TestTheMacEditKeysAreThere(t *testing.T) {
+	for _, key := range []string{"x", "c", "v", "a", "z"} {
+		var has bool
+		if err := theUIThread.do(func() { has = nativeMenuHas(key) }); err != nil {
+			t.Fatal(err)
+		}
+		if !has {
+			t.Errorf("nothing answers Cmd+%s", key)
+		}
+	}
+	var has bool
+	if err := theUIThread.do(func() { has = nativeMenuHas("j") }); err != nil || has {
+		t.Errorf("the control: Cmd+J, which is nobody's, is answered (%v, %v)", has, err)
+	}
+}
+
 // screenshot photographs the window with screencapture when
 // LIRO_SCREENSHOT_DIR names a directory: the one way a person can see a
 // window this machine drew without a Mac of their own.

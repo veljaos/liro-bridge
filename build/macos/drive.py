@@ -40,6 +40,7 @@ MODULE = os.environ.get("LIRO_SOFTHSM_MODULE", "")
 SIGNER = "Liro F13 Test Signer"
 results = []
 pictures = 0
+past_the_screen = []
 
 
 def run(*args, timeout=30, **kw):
@@ -53,6 +54,11 @@ def picture(name):
     global pictures
     pictures += 1
     path = PICTURES / ("%02d-%s.png" % (pictures, name))
+    try:
+        for w in json.loads(script(ROOM)):
+            past_the_screen.append("%s: %s" % (path.name, w))
+    except Exception as e:  # said, and the last step then does not hold
+        past_the_screen.append("%s: not measured: %s" % (path.name, e))
     r = run("screencapture", "-x", path)
     if r.returncode or not path.exists():
         print("   no picture:", r.stderr.strip())
@@ -82,8 +88,27 @@ def script(source, *args, timeout=40):
     return r.stdout.strip()
 
 
+# The application's windows that run under the Dock, the menu bar or the
+# screen's edge, where a person cannot reach their buttons.
+ROOM = """
+ObjC.import('AppKit');
+function run() {
+  const s = $.NSScreen.screens.objectAtIndex(0), f = s.frame, v = s.visibleFrame, out = [];
+  const left = v.origin.x, right = left + v.size.width;
+  const top = f.size.height - v.origin.y - v.size.height, bottom = f.size.height - v.origin.y;
+  for (const p of Application('System Events').processes().filter(p => /liro.bridge/i.test(p.name()))) for (const w of p.windows()) {
+    const [x, y] = w.position(), [cx, cy] = w.size();
+    if (x < left - 1 || y < top - 1 || x + cx > right + 1 || y + cy > bottom + 1)
+      out.push(w.name() + ' is at ' + [x, y, x + cx, y + cy] + ', and the room is ' + [left, top, right, bottom]);
+  }
+  return JSON.stringify(out);
+}
+"""
+
+
 # Walks the application's accessibility tree. `press` presses the first thing
-# whose name is the text; `read` gives every text there is.
+# whose name is the text, `press-starting` the first whose name begins with
+# it; `read` gives every text there is.
 WALK = """
 function run(argv) {
   const want = argv[0], mode = argv[1];
@@ -97,7 +122,7 @@ function run(argv) {
     if (depth > 40 || Date.now() > deadline) return false;
     const names = [get(e, 'name'), get(e, 'title'), get(e, 'description'), get(e, 'value')].filter(s => s);
     said.push(...names);
-    if (mode === 'press' && names.some(n => n === want)) {
+    if (mode !== 'read' && names.some(n => mode === 'press' ? n === want : n.startsWith(want))) {
       const role = get(e, 'role');
       if (role !== 'AXWindow' && role !== 'AXWebArea') {
         let t = e;
@@ -118,7 +143,7 @@ function run(argv) {
     try { ws = p.windows(); } catch (_) {}
     for (const w of ws) if (visit(w, 0)) return 'pressed';
   }
-  if (mode === 'press') throw new Error('nothing named "' + want + '"; there is: ' + Array.from(new Set(said)).join(' | ').slice(0, 900));
+  if (mode !== 'read') throw new Error('nothing named "' + want + '"; there is: ' + Array.from(new Set(said)).join(' | ').slice(0, 900));
   return Array.from(new Set(said)).join('\\n');
 }
 """
@@ -128,11 +153,11 @@ def texts():
     return script(WALK, "", "read")
 
 
-def press(name, wait=15):
+def press(name, wait=15, mode="press"):
     end, last = time.time() + wait, None
     while time.time() < end:
         try:
-            return script(WALK, name, "press")
+            return script(WALK, name, mode)
         except RuntimeError as e:
             last = e
             time.sleep(1)
@@ -320,9 +345,9 @@ function run() {
 """
 
 
-# An application with no menu bar may have no Paste either: on macOS it is
-# the Edit menu that makes Cmd+V work. Suspected, so measured.
-@step("Cmd+V pastes into a field in Settings", required=False)
+# On macOS it is the Edit menu that makes Cmd+V work. The application had
+# none, and this is where it was seen (P29e).
+@step("Cmd+V pastes into a field in Settings")
 def _():
     subprocess.run(["pbcopy"], input="LIROPASTE", text=True, check=True)
     script(MENU, "Settings")
@@ -374,7 +399,9 @@ def _():
     press("Next")
     see(SIGNER)
     shot = picture("approval")
-    press(SIGNER)
+    # The row is one button, named for everything written on it: the signer,
+    # what the certificate is for, its issuer and its number.
+    press(SIGNER, mode="press-starting")
     time.sleep(1)
     picture("approval-chosen")
     press("Next") if "Next" in texts() else press("Approve")
@@ -451,6 +478,13 @@ def _():
         raise RuntimeError(r.stderr.strip())
     found = discovery()
     return "port %d, %s" % (found["port"], job["ProgramArguments"][1:])
+
+
+@step("windows: none of them ran under the Dock or off the screen, in any picture")
+def _():
+    if past_the_screen:
+        raise RuntimeError("; ".join(past_the_screen))
+    return "%d pictures" % pictures
 
 
 @step("tray: Quit ends it, and it stays ended")

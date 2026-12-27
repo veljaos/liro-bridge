@@ -68,6 +68,28 @@ void liro_dispatch(uintptr_t h) {
 
 int liro_is_main(void) { return [NSThread isMainThread] ? 1 : 0; }
 
+// On macOS it is the Edit menu that makes Cmd+V, Cmd+C, Cmd+X, Cmd+A and
+// Cmd+Z work: the keys are looked up in the main menu, and an application
+// without one has none of them. Nobody sees this menu, because an
+// accessory application shows no menu bar, so its titles need no
+// language.
+static void liro_edit_menu(void) {
+	NSMenu *edit = [[NSMenu alloc] initWithTitle:@"Edit"];
+	[edit addItemWithTitle:@"Undo" action:NSSelectorFromString(@"undo:") keyEquivalent:@"z"];
+	[edit addItemWithTitle:@"Redo" action:NSSelectorFromString(@"redo:") keyEquivalent:@"Z"];
+	[edit addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
+	[edit addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
+	[edit addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
+	[edit addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+	NSMenu *bar = [NSMenu new];
+	// The first item is the application's own menu, whatever it is called.
+	[bar addItem:[NSMenuItem new]];
+	NSMenuItem *item = [NSMenuItem new];
+	item.submenu = edit;
+	[bar addItem:item];
+	[NSApp setMainMenu:bar];
+}
+
 // The application runs as an accessory: no Dock icon and no menu bar of
 // its own, which is what an agent that lives in the status bar is. It
 // can still own windows that take the keyboard.
@@ -75,6 +97,7 @@ void liro_app_run(void) {
 	@autoreleasepool {
 		[NSApplication sharedApplication];
 		[NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+		liro_edit_menu();
 		liroURLHandler = [LiroURLHandler new];
 		[[NSAppleEventManager sharedAppleEventManager] setEventHandler:liroURLHandler
 		                                                   andSelector:@selector(handle:withReply:)
@@ -262,6 +285,44 @@ static void liro_forget(LiroController *c) {
 }
 @end
 
+// liro_fit gives a window its size around a centre, no larger than the
+// part of the screen the menu bar and the Dock leave free, and inside it.
+// Past that, what a window has at its bottom is under the Dock, and
+// those are its buttons. The page's list takes the difference, as it does
+// on Windows (Resize in window_windows.go).
+static void liro_fit(NSWindow *win, NSPoint centre, int width, int height) {
+	NSRect nf = [win frameRectForContentRect:NSMakeRect(0, 0, width, height)];
+	NSScreen *screen = win.screen ?: NSScreen.mainScreen;
+	nf.origin = NSMakePoint(centre.x - nf.size.width / 2, centre.y - nf.size.height / 2);
+	if (screen != nil) {
+		NSRect area = screen.visibleFrame;
+		nf.size.width = MIN(nf.size.width, area.size.width);
+		nf.size.height = MIN(nf.size.height, area.size.height);
+		nf.origin.x = MAX(NSMinX(area), MIN(centre.x - nf.size.width / 2, NSMaxX(area) - nf.size.width));
+		nf.origin.y = MAX(NSMinY(area), MIN(centre.y - nf.size.height / 2, NSMaxY(area) - nf.size.height));
+	}
+	[win setFrame:nf display:YES animate:NO];
+}
+
+// liro_window_room says how a window stands to the usable screen: 0
+// inside it, 1 past it. For the test.
+int liro_window_room(uintptr_t wid) {
+	NSWindow *win = liroWindows[@(wid)].window;
+	NSScreen *screen = win.screen ?: NSScreen.mainScreen;
+	return screen == nil || NSContainsRect(NSInsetRect(screen.visibleFrame, -1, -1), win.frame) ? 0 : 1;
+}
+
+// liro_menu_has says whether the main menu answers Cmd and a key.
+int liro_menu_has(const char *key) {
+	NSString *want = [NSString stringWithUTF8String:key];
+	for (NSMenuItem *top in NSApp.mainMenu.itemArray) {
+		for (NSMenuItem *it in top.submenu.itemArray) {
+			if ([it.keyEquivalent isEqualToString:want] && it.keyEquivalentModifierMask == NSEventModifierFlagCommand) return 1;
+		}
+	}
+	return 0;
+}
+
 uintptr_t liro_window_new(uintptr_t wid, const char *title, int width, int height, int onTop, uintptr_t owner,
                           int acceptsFiles, const char *url) {
 	if (liroWindows == nil) {
@@ -294,6 +355,7 @@ uintptr_t liro_window_new(uintptr_t wid, const char *title, int width, int heigh
 		win.level = NSFloatingWindowLevel;
 	}
 	[win center];
+	liro_fit(win, NSMakePoint(NSMidX(win.frame), NSMidY(win.frame)), width, height);
 	if (owner != 0) {
 		[(__bridge NSWindow *)(void *)owner addChildWindow:win ordered:NSWindowAbove];
 	}
@@ -323,17 +385,12 @@ void liro_window_eval(uintptr_t wid, uintptr_t token, const char *script) {
 	         }];
 }
 
-// The window's centre is kept, not re-centred on the screen: a window
-// that jumps at every step of a flow has to be found again each time.
+// The window's centre is kept as far as the screen allows, not re-centred
+// on the screen: a window that jumps at every step of a flow has to be found again each time.
 void liro_window_resize(uintptr_t wid, int width, int height) {
 	NSWindow *win = liroWindows[@(wid)].window;
 	NSRect f = win.frame;
-	NSPoint centre = NSMakePoint(NSMidX(f), NSMidY(f));
-	NSRect content = [win contentRectForFrameRect:f];
-	content.size = NSMakeSize(width, height);
-	NSRect nf = [win frameRectForContentRect:content];
-	nf.origin = NSMakePoint(centre.x - nf.size.width / 2, centre.y - nf.size.height / 2);
-	[win setFrame:nf display:YES animate:NO];
+	liro_fit(win, NSMakePoint(NSMidX(f), NSMidY(f)), width, height);
 }
 
 void liro_window_close(uintptr_t wid) {
@@ -616,6 +673,14 @@ func nativeWindowResize(wid uintptr, width, height int) {
 func nativeWindowClose(wid uintptr) { C.liro_window_close(C.uintptr_t(wid)) }
 
 func nativeWindowNumber(wid uintptr) int { return int(C.liro_window_number(C.uintptr_t(wid))) }
+
+func nativeWindowPastTheScreen(wid uintptr) bool { return C.liro_window_room(C.uintptr_t(wid)) != 0 }
+
+func nativeMenuHas(key string) bool {
+	ck := C.CString(key)
+	defer C.free(unsafe.Pointer(ck))
+	return C.liro_menu_has(ck) != 0
+}
 
 func cBool(b bool) C.int {
 	if b {
