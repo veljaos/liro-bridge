@@ -16,6 +16,7 @@ import (
 	"errors"
 	"log/slog"
 	"os"
+	"strings"
 	"time"
 	"unsafe"
 
@@ -72,6 +73,7 @@ var instances = instanceCalls{
 	post: func(w instanceWindow, msg uint32, wparam uintptr) {
 		postMessage(w.hwnd, msg, wparam, 0)
 	},
+	older:     olderProcesses,
 	waitEnded: waitForProcessEnd,
 	kill:      killProcess,
 }
@@ -79,6 +81,7 @@ var instances = instanceCalls{
 type instanceCalls struct {
 	windows   func(class string) []instanceWindow
 	post      func(w instanceWindow, msg uint32, wparam uintptr)
+	older     func() []uint32
 	waitEnded func(pid uint32, d time.Duration) bool
 	kill      func(pid uint32) error
 }
@@ -92,6 +95,10 @@ type instanceCalls struct {
 // process that has not gone by itself within wait is terminated, which is
 // what Windows' own dialog has just told the person would happen.
 //
+// A process with no window of ours cannot be asked, and is only waited for
+// and then terminated. That is a 0.9.4 which Windows Installer has closed:
+// its tray's window goes and the process does not (P31b).
+//
 // The caller makes sure that nothing is being signed.
 func EndOtherInstances(wait time.Duration) (int, error) {
 	pids := map[uint32]bool{}
@@ -103,6 +110,9 @@ func EndOtherInstances(wait time.Duration) (int, error) {
 		for _, w := range instances.windows(trayWindowClass) {
 			pids[w.pid] = true
 			instances.post(w, wmCommand, trayCmdQuit)
+		}
+		for _, pid := range instances.older() {
+			pids[pid] = true
 		}
 	}
 	ask()
@@ -129,6 +139,58 @@ func EndOtherInstances(wait time.Duration) (int, error) {
 		}
 	}
 	return len(pids), failed
+}
+
+// olderProcesses lists the processes in this session that were started
+// from this same file, by name, before this one was. The installer
+// replaces the file in place, so an older version's has the same name.
+// Started before: what this agent starts itself, and whatever a person
+// opens after the update, is not an older version.
+func olderProcesses() []uint32 {
+	self := windows.GetCurrentProcessId()
+	var session uint32
+	path, started, ok := processFile(self)
+	if !ok || windows.ProcessIdToSessionId(self, &session) != nil {
+		return nil
+	}
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		slog.Warn("install: the running processes could not be listed", "error", err)
+		return nil
+	}
+	defer func() { _ = windows.CloseHandle(snap) }()
+	var out []uint32
+	var e windows.ProcessEntry32
+	e.Size = uint32(unsafe.Sizeof(e))
+	for err = windows.Process32First(snap, &e); err == nil; err = windows.Process32Next(snap, &e) {
+		var s uint32
+		if e.ProcessID == self || windows.ProcessIdToSessionId(e.ProcessID, &s) != nil || s != session {
+			continue
+		}
+		if p, at, ok := processFile(e.ProcessID); ok && strings.EqualFold(p, path) && at < started {
+			out = append(out, e.ProcessID)
+		}
+	}
+	return out
+}
+
+// processFile is the file a process was started from, and when.
+func processFile(pid uint32) (path string, started int64, ok bool) {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return "", 0, false
+	}
+	defer func() { _ = windows.CloseHandle(h) }()
+	buf := make([]uint16, windows.MAX_LONG_PATH)
+	n := uint32(len(buf))
+	if err := windows.QueryFullProcessImageName(h, 0, &buf[0], &n); err != nil {
+		return "", 0, false
+	}
+	var created, exited, kernel, user windows.Filetime
+	if err := windows.GetProcessTimes(h, &created, &exited, &kernel, &user); err != nil {
+		return "", 0, false
+	}
+	return windows.UTF16ToString(buf[:n]), created.Nanoseconds(), true
 }
 
 // waitForProcessEnd reports whether pid has ended, waiting up to d.

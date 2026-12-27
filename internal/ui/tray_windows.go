@@ -396,6 +396,14 @@ func trayWndProc(hwnd uintptr, msg uint32, wparam, lparam uintptr) uintptr {
 		return 0
 
 	case wmClose:
+		// From outside this is Windows Installer, which closes what it is
+		// about to replace. It has to end the agent as Quit does. In 0.9.4
+		// it took away only this window, and the process ran on with no
+		// icon and nothing the next version could find it by (P31b). From
+		// Close it says quit a second time, which is nothing.
+		if t.opts.OnQuit != nil {
+			t.opts.OnQuit()
+		}
 		_, _, _ = procDestroyWindow.Call(hwnd)
 		return 0
 
