@@ -1,0 +1,31 @@
+name: Trusted List
+
+# Once a week: does the program still take the list the Ministry
+# publishes, and is its signing certificate about to expire? (D-538)
+#
+# GitHub runs a schedule only from the default branch, and sends the
+# e-mail about a failed one to whoever last changed the cron line here.
+# In a public repository it also switches a schedule off after 60 days
+# with no commits; the Actions page then has a button to turn it on again.
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-list:
+    if: github.repository == 'veljaos/liro-bridge'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: the program takes the list published now
+        run: go run ./scripts/checktsl
