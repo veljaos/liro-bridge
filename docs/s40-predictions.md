@@ -132,3 +132,21 @@ list 37 in its cache, as on a machine that had it before 21 December.
 | **P35d** | 0.9.4 refuses list 38 before the update. 0.9.5 takes it after, and its cache holds 38. |
 | **P35e** | 0.9.3, which most people may still have, goes to 0.9.5 the same way, through the older button. |
 | **P35f** | **Least certain:** a per-machine 0.9.4 is offered the per-machine package, and either it asks for the administrator and replaces itself, or it is refused and stays whole. |
+
+### P35 as read (2026-12-28)
+
+| | read |
+|---|---|
+| P35a | held, twice: offered after 44 to 45 s; one product, one process, its icon and its `Run` entry. **False in one part:** the log says nothing about an older process ended, because there was none. 0.9.4 stops itself when its own button is used; D-541's fault is for a package opened by hand. |
+| P35b | held |
+| P35c | held; the installed program's SHA-256 is also the published `.exe`'s |
+| P35d | the refusal by 0.9.4 was read in P31, and here its cache stayed at 37. 0.9.5 took list 38, not always at the first try: see below |
+| P35e | held |
+| P35f | it replaced itself, with the per-machine package and no question. The sandbox's user is an administrator, so **this says nothing about what an ordinary person is asked** |
+
+**The list stayed at 37 in two of the four cases** when the new program asked for it
+seconds after the update. Repeated with the log in view: `lookup www.mit.gov.rs: no
+such host`, once, and list 38 a second later. The published 0.9.5 on its own took
+it in five tries of five. In the first two cases the log was not kept, so that
+they had the same cause is likely and not seen. Nobody is worse off meanwhile:
+0.9.5 uses the list 38 it brought.

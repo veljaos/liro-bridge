@@ -1,27 +1,29 @@
 # Handover after session 40 (2026-12-28)
 
-Entries **D-538 to D-544**; predictions `docs/s40-predictions.md`, P30 to P34.
-**`v0.9.4` is published. `release/0.9.5` at `fb4322f` is green on CI, and the owner
-releases it, typing the tag commands.**
+Entries **D-538 to D-545**; predictions `docs/s40-predictions.md`, P30 to P35.
+**`v0.9.4` and `v0.9.5` are published and verified. 0.9.5 is the latest. Nothing
+waits to be released.**
 
-## 1. CI, read on 2026-12-28
+## 1. Where the branches are
 
-All three branches were pushed and are green: `master` (run 52194076914),
-`release/0.9.5` (52194089661) and this one (52194114265). **For the first time the
-Mac job signed a document from the first window to the report**, with Cmd+V in
-Settings and no window under the Dock.
-
-This branch has two runs for one push. The other, 52194109062, is marked failed
-because GitHub had no Mac to give it for 15 minutes. Nothing in it failed.
+- `master` at `5a62ae5` and `release/0.9.5` at `fb4322f`: green, nothing to push.
+- **This branch, for v1:** green at `6242a3a` in both runs (52198566608 and
+  52198562110), all 21 steps of the Mac's check held. After it there are only
+  commits to `docs/`: the predictions, the record of 0.9.5 and this handover.
+- Run 52194109062 stays red on GitHub: it got no Mac for 15 minutes. Nothing in it
+  failed, and the same commit is green in 52194114265.
 
 ## 2. The first step next time
 
-1. **Is `v0.9.5` tagged?** Then read its release run to the end and verify the
-   published files, as was done for 0.9.4. 0.9.4 updated to the published 0.9.5
-   by its own button has not been tried: until then there is nothing to try.
-2. This branch has commits after the push: the EU's list (D-542), the test of the
-   server question (D-543), the guide (D-544). Read their CI, the Mac first.
-3. Actions, *trusted-list*, *Run workflow*: once by hand, to see it green.
+1. **The weekly check of the Trusted List** was due for its first run on Monday
+   2026-12-28 at 06:23 UTC. Read it under Actions, *trusted-list*. If GitHub did
+   not start it, *Run workflow* once by hand.
+2. Then what stands before v1: `docs/open-items.md`. From this session, items 64
+   (the program runs on after an uninstall) and 69 (CI skips every Linux window
+   test, the proof of D-543 among them).
+3. The rule about the EU's list (D-542) is on this branch only, by the owner's
+   decision. 0.9.5 and `master` do not have it, so another change of the
+   Ministry's certificates before v1 needs a release. The weekly check says so.
 
 ## 3. What is built and not measured
 

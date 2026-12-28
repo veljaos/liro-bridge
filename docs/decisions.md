@@ -51943,3 +51943,21 @@ may show. Six names of buttons and settings were not the program's; they are now
 
 **The eleventh is still of 0.9.0.** The other warning did not appear in any of four
 tries, with SmartScreen on or off.
+
+## D-545 — 0.9.5 is published and verified, and the published 0.9.4 went to it by its own button
+
+**Date:** 2026-12-28
+**Phase:** session 40; the owner typed the tag and pushed it
+
+- **The tag** is annotated, by Unusual312, on `fb4322f`. The release run
+  (52198536426) and CI on the tag (52198536484) are green.
+- **The files:** each SHA-256 is the one GitHub shows and the one in the signed
+  manifest. `release.json` verifies under the key the program carries. A package
+  with one byte changed and a manifest with another version are both refused. The
+  `.exe` was built from `fb4322f`, unmodified, with go1.26.5.
+- **The update** (P35), in Windows Sandbox with the published files: 0.9.4 for one
+  person, with its window closed and open, 0.9.3, and 0.9.4 for all users. Each
+  was offered 0.9.5 within a minute, fetched the right package, and left one
+  product and one process with its icon.
+- **Not measured:** what an ordinary, non-administrator account is asked when the
+  per-machine package updates.
