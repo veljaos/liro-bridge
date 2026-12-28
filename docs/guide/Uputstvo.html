@@ -158,25 +158,9 @@ dugmad u tekstu imenovana i engleski i srpski — gledajte šta piše na
 dugmetu, ne gde stoji na slici.</p>
 </div>
 
-<h3>Ako piše „The publisher could not be verified“</h3>
+<h3>„Windows protected your PC“</h3>
 
-<figure>
-  <img src="slike/09-upozorenje-izdavac.png" alt="Prozor „Open File - Security Warning“: izdavač se ne može proveriti, Publisher piše Unknown Publisher, dugmad Run i Cancel.">
-  <figcaption>Ovo se pojavljuje kada program pokrenete iz fascikle u koju ste ga preuzeli.</figcaption>
-</figure>
-
-<p>U redu <strong>Publisher</strong> piše <strong>Unknown Publisher</strong>
-(„nepoznat izdavač“). To je tačno i to je ono što ovde treba da vas
-zaustavi i natera da proverite odakle vam fajl — dok programi nisu
-potpisani, Windows nema šta drugo da napiše.</p>
-
-<p>Kliknite <strong>Run</strong> („Pokreni“). <strong>Cancel</strong>
-(„Otkaži“) prekida.</p>
-
-<h3>Ako piše „Windows protected your PC“</h3>
-
-<p>Ako ste fajl preuzeli pretraživačem, Windows će umesto toga prikazati
-plav prozor preko celog ekrana, sa naslovom
+<p>Kada otvorite preuzeti fajl, Windows prikaže plav prozor sa naslovom
 <strong>„Windows protected your PC“</strong> („Windows je zaštitio vaš
 računar“).</p>
 
@@ -190,10 +174,10 @@ računar“).</p>
 nema. Ima ga, ali je sakriven:</p>
 
 <ol>
-  <li>Kliknite na <strong>More info</strong> („Više informacija“) — sivi
+  <li>Kliknite na <strong>More info</strong> („Više informacija“) —
     podvučeni tekst ispod druge rečenice, levo, odmah iznad prazne
     polovine prozora. Nije dugme i lako se previdi.</li>
-  <li>Prozor se proširi: pojavljuju se redovi <strong>App</strong> i
+  <li>U istom prozoru se pojave redovi <strong>App</strong> i
     <strong>Publisher</strong>, a u donjem desnom uglu, <em>levo</em> od
     dugmeta <strong>Don’t run</strong>, novo dugme
     <strong>Run anyway</strong> („Svejedno pokreni“).</li>
@@ -226,13 +210,30 @@ svakog fajla, a kako se računa i poredi piše u
 po bajt onaj koji smo objavili — što je jača provera od imena izdavača.</p>
 
 <p>U redu <strong>App</strong> piše ime fajla koji ste preuzeli, sa
-verzijom u imenu. Na slici je <span class="path">liro-bridge-0.9.0-x64.msi</span>;
+verzijom u imenu. Na slici je <span class="path">liro-bridge-0.9.4-x64.msi</span>;
 kod vas će stajati verzija koju ste preuzeli.</p>
 
 <p>Upozorenje se posle toga više ne pojavljuje za tu verziju programa.</p>
 
+<h3>Ako umesto toga piše „The publisher could not be verified“</h3>
+
+<p>Na nekim računarima Windows umesto plavog prikaže ovaj prozor.</p>
+
+<figure>
+  <img src="slike/09-upozorenje-izdavac.png" alt="Prozor „Open File - Security Warning“: izdavač se ne može proveriti, Publisher piše Unknown Publisher, dugmad Run i Cancel.">
+  <figcaption>Isto pitanje, drugi prozor. Kod vas će stajati ime fajla koji ste preuzeli.</figcaption>
+</figure>
+
+<p>U redu <strong>Publisher</strong> piše <strong>Unknown Publisher</strong>
+(„nepoznat izdavač“). To je tačno i to je ono što ovde treba da vas
+zaustavi i natera da proverite odakle vam fajl — dok programi nisu
+potpisani, Windows nema šta drugo da napiše.</p>
+
+<p>Kliknite <strong>Run</strong> („Pokreni“). <strong>Cancel</strong>
+(„Otkaži“) prekida.</p>
+
 <div class="warn">
-<p><strong>Pre nego što kliknete „Run anyway“ — proverite odakle je fajl.</strong>
+<p><strong>Pre nego što kliknete „Run anyway“ ili „Run“ — proverite odakle je fajl.</strong>
 Ovo upozorenje postoji sa razlogom i ne treba ga preskakati iz navike.
 Kliknite ga samo ako ste fajl preuzeli sa zvanične stranice izdanja.
 Ako vam je neko poslao instalaciju mejlom ili porukom, nemojte je
@@ -284,7 +285,7 @@ pa ih pronađite. Možete prevući i celu fasciklu — program uzima PDF-ove
 koji su u njoj.</p>
 
 <figure>
-  <img src="slike/02-dokumenti.png" alt="Spisak od tri dokumenta sa imenima i veličinama, i aktivno dugme Dalje.">
+  <img src="slike/02-dokumenti.png" alt="Spisak od tri dokumenta sa imenima, i aktivno dugme Dalje.">
   <figcaption>Tri dokumenta spremna za potpisivanje. Kliknite <strong>Dalje</strong>.</figcaption>
 </figure>
 
@@ -351,7 +352,7 @@ Nećete morati da unosite PIN ponovo zbog jednog lošeg fajla.</p>
 
 <figure>
   <img src="slike/06-izvestaj.png" alt="Natpis „Završeno“, broj potpisanih dokumenata, fascikla u koju su sačuvani i nivo potpisa B-LT.">
-  <figcaption>Izveštaj kaže koliko je potpisano i gde je sačuvano. <strong>Otvori folder</strong> vas vodi pravo tamo.</figcaption>
+  <figcaption>Izveštaj kaže koliko je potpisano i gde je sačuvano. <strong>Otvori fasciklu</strong> vas vodi pravo tamo.</figcaption>
 </figure>
 
 <div class="ok">
@@ -390,7 +391,7 @@ prepisuje bez vašeg odgovora.</p>
 
 <figure>
   <img src="slike/07-dnevnik.png" alt="Spisak stavki dnevnika: datum i vreme, broj dokumenata, i ishod potpisano ili otkazano.">
-  <figcaption>Otvara se desnim klikom na ikonicu programa pored sata → <em>Prikaži dnevnik revizije</em>.</figcaption>
+  <figcaption>Otvara se u dnu glavnog prozora → <em>Dnevnik revizije</em>, ili desnim klikom na ikonicu programa pored sata → <em>Prikaži dnevnik revizije</em>.</figcaption>
 </figure>
 
 <p>Dnevnik beleži <strong>svaku</strong> grupu dokumenata koju ste
@@ -417,18 +418,18 @@ vlasnika.</p>
 <h2 id="podesavanja">8. Podešavanja</h2>
 
 <figure>
-  <img src="slike/08-podesavanja.png" alt="Prozor sa podešavanjima: jezik, pokretanje uz Windows, izdavalac vremenskog žiga, nivo potpisa i nastavak imena.">
-  <figcaption>Desni klik na ikonicu pored sata → <em>Podešavanja</em>.</figcaption>
+  <img src="slike/08-podesavanja.png" alt="Prozor sa podešavanjima: jezik, pokretanje sa Windows-om, servis za vremenske žigove i sufiks izlazne datoteke.">
+  <figcaption>U dnu glavnog prozora, ili desnim klikom na ikonicu pored sata → <em>Podešavanja</em>.</figcaption>
 </figure>
 
 <p>Ono što ćete najverovatnije menjati:</p>
 
 <table>
   <tr><td><strong>Jezik</strong></td><td>srpski (latinica), srpski (ćirilica) ili engleski.</td></tr>
-  <tr><td><strong>Pokreni uz Windows</strong></td><td>program je spreman čim se prijavite.</td></tr>
-  <tr><td><strong>Izdavalac vremenskog žiga</strong></td><td>četiri izbora: kvalifikovani izdavalac (potreban je ugovor), besplatni FreeTSA.org, bez vremenskog žiga, ili drugi izdavalac po adresi. Ispod svakog piše šta će primalac videti. Dok ništa ne izaberete, program pita pri svakom potpisivanju.</td></tr>
+  <tr><td><strong>Pokreće se sa Windows-om</strong></td><td>program je spreman čim se prijavite.</td></tr>
+  <tr><td><strong>Servis za vremenske žigove</strong></td><td>četiri izbora: kvalifikovani izdavalac (potreban je ugovor), besplatni FreeTSA.org, bez vremenskog žiga, ili drugi izdavalac po adresi. Ispod svakog piše šta će primalac videti. Dok ništa ne izaberete, program pita pri svakom potpisivanju.</td></tr>
   <tr><td><strong>Nivo potpisa</strong></td><td><em>Najbolji dostupan</em> je podrazumevan: B-LT gde to izdavalac vašeg sertifikata omogućava, inače B-T. Određen nivo izaberite samo ako vam treba baš taj: potpis koji ne može da ga dostigne tada se ne čuva.</td></tr>
-  <tr><td><strong>Nastavak imena</strong></td><td><span class="path">-signed</span> ako ništa ne promenite.</td></tr>
+  <tr><td><strong>Sufiks izlazne datoteke</strong></td><td><span class="path">-signed</span> ako ništa ne promenite.</td></tr>
 </table>
 
 <h2 id="problemi">9. Ako nešto ne radi</h2>

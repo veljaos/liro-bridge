@@ -51892,3 +51892,54 @@ program as it was in November: it took list 38.
   needs a newer version, which brings a newer list.
 - **0.9.5 and before**, which do not have it. So the weekly check fails, and an
   e-mail goes out, also when *this* version takes a list on another's word.
+
+## D-543 — The server question with a 255-character address does fit on Linux in any font: the window grows, and it was the test that did not know it (closes open item 68)
+
+**Date:** 2026-12-28
+**Phase:** session 40; the owner asked for the fix
+
+The failing test opened the page at 420 by 406 and measured it there. The program
+does one thing more, on every system: it makes the window as tall as the page
+needs (`fitWindow`, D54). That had been measured on Windows only.
+
+**Measured** on Ubuntu 24.04 with DejaVu alone and with Ubuntu's fonts, on X11 and
+on Wayland (P34). The page needs 415 points in Latin script and 451 in Cyrillic,
+and the window ends at 415 and 451, with the whole address and both buttons on
+screen. The pairing window, which nobody had reported, grows from 369 to 452 the
+same way. On a screen too small for that, the button that allows comes after the
+whole address. With the growing taken out on a copy, the test fails on all four.
+
+**So no page and no program code changed.** Making the explanation scroll, which
+is how item 68 was to be closed, would have been a second answer to a question
+D54 had already answered.
+
+- The two D54 tests run on Linux as well as on Windows (`askfit_test.go`), with a
+  third that does it in the agent's own order: open, fill, grow.
+- `internal/ui`'s test asks only what that size promises: an ordinary address.
+- CI skips them, as it does every Linux window test (open item 69).
+
+## D-544 — Ten of the guide's eleven pictures are of today's program and today's Windows, and the guide leads with the warning people do get
+
+**Date:** 2026-12-28
+**Phase:** session 40; the owner asked for the old pictures to be replaced where that can be done here
+
+**The program's eight** had the old icon, wording it no longer uses, file sizes it
+no longer shows, and no row of links at the bottom. Remade in Windows Sandbox by
+the committed tool. It took a black window for a painted one there, because it
+only refused a window that was too empty; now it refuses a dark one too, and
+opens one window it does not photograph first.
+
+**Windows' two** are of the published `liro-bridge-0.9.4-x64.msi`, its SHA-256
+checked, opened in the sandbox with the mark a browser leaves. D-253 held that no
+agent could produce them. Nothing in the pictures is edited but the corners, made
+transparent.
+
+**What the guide had wrong.** It led with "The publisher could not be verified",
+said that this is what a downloaded file brings, and called the blue window full
+screen. In the sandbox the `.msi` and the `.exe` both brought the blue one, as the
+owner saw in October (D-451), and after *Run anyway* the installer starts with no
+second question. So the blue one is first, and the other is what some computers
+may show. Six names of buttons and settings were not the program's; they are now.
+
+**The eleventh is still of 0.9.0.** The other warning did not appear in any of four
+tries, with SmartScreen on or off.

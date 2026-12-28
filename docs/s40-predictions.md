@@ -106,3 +106,13 @@ about somebody by name, a 255-character address, three languages.
 | **P34b** | With it, the window ends tall enough: the whole address and both buttons on screen, nothing to scroll. |
 | **P34c** | On a screen too small for that, the button that allows is not on screen before all of the address has been. |
 | **P34d** | **Least certain:** P34b on Wayland as on X11. GTK may take the new size later than the program waits for it. |
+
+### P34 as read (2026-12-28)
+
+All of it held. With DejaVu the page needs 415 points in Latin script and 451 in
+Cyrillic, the window opens at 406, and it ends at 415 and 451: on X11 and on
+Wayland, with nothing to scroll. The pairing window grows from 369 to 452. With
+the growing taken out on a copy, the test fails on all four desktops.
+
+The first reading said 429 in Cyrillic. The font file for that run left out the
+system's own font rules; with them back it was the 451 of item 68.

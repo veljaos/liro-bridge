@@ -164,25 +164,10 @@ here for that reason — read the button, do not go by where it sits in
 the picture.</p>
 </div>
 
-<h3>If it says “The publisher could not be verified”</h3>
+<h3>“Windows protected your PC”</h3>
 
-<figure>
-  <img src="slike/09-upozorenje-izdavac.png" alt="An “Open File - Security Warning” dialog: the publisher could not be verified, Publisher reads Unknown Publisher, with Run and Cancel buttons.">
-  <figcaption>This is what appears when you run the program from the folder you downloaded it into.</figcaption>
-</figure>
-
-<p>The <strong>Publisher</strong> line reads <strong>Unknown
-Publisher</strong>. That is accurate, and it is the line that should make
-you stop and check where the file came from — until programs are signed,
-Windows has nothing else it can put there.</p>
-
-<p>Click <strong>Run</strong>. <strong>Cancel</strong> stops.</p>
-
-<h3>If it says “Windows protected your PC”</h3>
-
-<p>If you downloaded the file with a browser, Windows shows a blue
-full-window warning headed <strong>“Windows protected your PC”</strong>
-instead.</p>
+<p>When you open the downloaded file, Windows shows a blue window headed
+<strong>“Windows protected your PC”</strong>.</p>
 
 <figure>
   <img src="slike/10-smartscreen.png" alt="A blue “Windows protected your PC” window: the text says Microsoft Defender SmartScreen prevented an unrecognized app from starting, with a More info link below it and a single Don’t run button in the bottom right corner.">
@@ -197,7 +182,7 @@ no choice. There is one, but it is hidden:</p>
   <li>Click <strong>More info</strong> — the small underlined text on the
     left, under the second sentence and just above the empty half of the
     window. It is not a button and it is easy to miss.</li>
-  <li>The window expands: an <strong>App</strong> line and a
+  <li>In the same window, an <strong>App</strong> line and a
     <strong>Publisher</strong> line appear, and in the bottom right
     corner a new <strong>Run anyway</strong> button appears to the
     <em>left</em> of <strong>Don’t run</strong>.</li>
@@ -233,13 +218,29 @@ name.</p>
 
 <p>The <strong>App</strong> line shows the name of the file you
 downloaded, with its version in the name. The picture shows
-<span class="path">liro-bridge-0.9.0-x64.msi</span>; yours will name the
+<span class="path">liro-bridge-0.9.4-x64.msi</span>; yours will name the
 version you downloaded.</p>
 
 <p>The warning does not come back for that version of the program.</p>
 
+<h3>If it says “The publisher could not be verified” instead</h3>
+
+<p>On some computers Windows shows this window in place of the blue one.</p>
+
+<figure>
+  <img src="slike/09-upozorenje-izdavac.png" alt="An “Open File - Security Warning” dialog: the publisher could not be verified, Publisher reads Unknown Publisher, with Run and Cancel buttons.">
+  <figcaption>The same question in another window. Yours will name the file you downloaded.</figcaption>
+</figure>
+
+<p>The <strong>Publisher</strong> line reads <strong>Unknown
+Publisher</strong>. That is accurate, and it is the line that should make
+you stop and check where the file came from — until programs are signed,
+Windows has nothing else it can put there.</p>
+
+<p>Click <strong>Run</strong>. <strong>Cancel</strong> stops.</p>
+
 <div class="warn">
-<p><strong>Before you click “Run anyway”, check where the file came from.</strong>
+<p><strong>Before you click “Run anyway” or “Run”, check where the file came from.</strong>
 This warning exists for a reason and is not one to click through out of
 habit. Only click it if you downloaded the file from the official
 releases page yourself. If somebody sent you an installer by email or
@@ -290,7 +291,7 @@ Start menu.</p>
 the PDFs inside it.</p>
 
 <figure>
-  <img src="slike/02-dokumenti.png" alt="A list of three documents with names and sizes, and an enabled Dalje button.">
+  <img src="slike/02-dokumenti.png" alt="A list of three documents by name, and an enabled Dalje button.">
   <figcaption>Three documents ready. Click <strong>Dalje</strong> (Next).</figcaption>
 </figure>
 
@@ -360,7 +361,7 @@ not have to enter your PIN again because of one bad file.</p>
 
 <figure>
   <img src="slike/06-izvestaj.png" alt="“Završeno”, the number of documents signed, the folder they were saved in, and the signature level B-LT.">
-  <figcaption>The report says how many were signed and where they went. <strong>Otvori folder</strong> takes you straight there.</figcaption>
+  <figcaption>The report says how many were signed and where they went. <strong>Otvori fasciklu</strong> (Open folder) takes you straight there.</figcaption>
 </figure>
 
 <div class="ok">
@@ -399,7 +400,7 @@ overwritten without your answer.</p>
 
 <figure>
   <img src="slike/07-dnevnik.png" alt="A list of log entries: date and time, number of documents, and the outcome, signed or cancelled.">
-  <figcaption>Right-click the program's icon near the clock → <em>Prikaži dnevnik revizije</em>.</figcaption>
+  <figcaption>At the bottom of the main window → <em>Dnevnik revizije</em>, or right-click the program's icon near the clock → <em>Prikaži dnevnik revizije</em>.</figcaption>
 </figure>
 
 <p>The log records <strong>every</strong> batch you signed or refused:
@@ -425,18 +426,18 @@ its digest, not by its holder's name.</p>
 <h2 id="settings">8. Settings</h2>
 
 <figure>
-  <img src="slike/08-podesavanja.png" alt="The settings window: language, start with Windows, timestamp authority, signature level and the name suffix.">
-  <figcaption>Right-click the icon near the clock → <em>Podešavanja</em>.</figcaption>
+  <img src="slike/08-podesavanja.png" alt="The settings window: language, start with Windows, timestamp authority and the name suffix.">
+  <figcaption>At the bottom of the main window, or right-click the icon near the clock → <em>Podešavanja</em>.</figcaption>
 </figure>
 
 <p>What you are most likely to change:</p>
 
 <table>
   <tr><td><strong>Jezik</strong> — Language</td><td>Serbian (Latin), Serbian (Cyrillic) or English.</td></tr>
-  <tr><td><strong>Pokreni uz Windows</strong> — Start with Windows</td><td>ready as soon as you sign in.</td></tr>
-  <tr><td><strong>Izdavalac vremenskog žiga</strong> — Timestamp authority</td><td>four choices: a qualified authority (contract needed), the free FreeTSA.org, no timestamp, or another authority by address. Each says what the recipient will see. Until you choose, the program asks every time you sign.</td></tr>
+  <tr><td><strong>Pokreće se sa Windows-om</strong> — Start with Windows</td><td>ready as soon as you sign in.</td></tr>
+  <tr><td><strong>Servis za vremenske žigove</strong> — Timestamp authority</td><td>four choices: a qualified authority (contract needed), the free FreeTSA.org, no timestamp, or another authority by address. Each says what the recipient will see. Until you choose, the program asks every time you sign.</td></tr>
   <tr><td><strong>Nivo potpisa</strong> — Signature level</td><td><em>Najbolji dostupan</em> (the best available) is the default: B-LT where your certificate's issuer allows it, B-T where it does not. Choose a level only if you need exactly that one: a signature that cannot reach it is then not saved at all.</td></tr>
-  <tr><td><strong>Nastavak imena</strong> — Name suffix</td><td><span class="path">-signed</span> unless you change it.</td></tr>
+  <tr><td><strong>Sufiks izlazne datoteke</strong> — Name suffix</td><td><span class="path">-signed</span> unless you change it.</td></tr>
 </table>
 
 <h2 id="trouble">9. If something does not work</h2>
