@@ -42,7 +42,7 @@ var ErrSignatureInvalid = errors.New("trusted list signature is invalid")
 // is no chain to validate — all are self-signed — so a fingerprint match
 // is both simpler and stronger than chain validation.
 //
-// The Ministry replaced both on 2026-12-16 and signed list 38 with the
+// The Ministry replaced both in December 2026 and signed list 38 with the
 // new first one. The old two stay: lists 36 and 37 are signed with them,
 // and a cache on somebody's machine may still hold either.
 //

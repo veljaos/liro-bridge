@@ -3,7 +3,7 @@ sertifikatom sa kartice ili USB tokena.
 
 **Šta ispravlja ovo izdanje**
 
-Ministarstvo je 16. decembra 2026. promenilo sertifikate kojima
+Ministarstvo je u decembru 2026. promenilo sertifikate kojima
 potpisuje listu poverenja, pa ranije verzije ne prihvataju novu listu.
 Potpisivanje u njima radi, ali uz sertifikate novih izdavalaca, na
 primer novih izdavalaca Privredne komore, ne piše da su kvalifikovani.
