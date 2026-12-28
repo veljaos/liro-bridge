@@ -51841,3 +51841,54 @@ Each time one process, the new one, with its icon.
 **A person already on 0.9.4** gets this from 0.9.5's side. If they see nothing
 wrong it is because there is nothing to see: signing out, or a restart, also ends
 the old one.
+
+## D-542 — For v1, a new Serbian signer is also accepted when the EU's list names it and that list is signed by a signer our list already names; this one would have saved December
+
+**Date:** 2026-12-28
+**Phase:** session 40; the owner's decision, on the working branch only. D-538 had left it as the owner's to ask for.
+
+D-538's rule waits for the Ministry to announce its next signer, which it has
+never done. The European Commission publishes a list of other countries' lists,
+and that one names Serbia's signers. The Serbian list names the Commission's. So
+the chain still starts from a list this program already trusts:
+
+    the list in use names an EU signer
+      -> who signed the EU's list
+        -> which names the new Serbian signer
+          -> who signed the new list
+
+**What it requires** (`eulist.go`), beyond the signatures. Of the EU's list: that it
+is the EU's; that it was issued while the list in use was in force; that it is in
+force now; that its certificate was valid then and is now; that it is not older
+than number 15, the one verified by hand for D-538, nor than any the program has
+used since. Of the name in it: that it stands under Serbia and under the Serbian
+list's address. Of the new list: that it is newer, and issued before the EU's
+stopped being in force; its certificate valid then and now. A signer our own list
+has retired stays retired whatever the EU's says.
+
+**Asked only when needed.** `ec.europa.eu` gets a request when a newer Serbian list
+arrives, properly signed, by a certificate the program does not know. Not at the
+start, not for the same list again, not for a forged one. It waits five seconds at
+most, because a person is waiting for their certificates. SPEC §6.8 row 3.
+
+**Kept and verified again.** The EU's list goes beside the cache with the two lists it
+stands between, and all three signatures are checked at every start.
+
+**Tested as D-538's was:** named, not named, named for another country or address,
+forged, altered, expired, not valid yet, replayed, no answer, and the files on
+disk tampered with. Twenty-three conditions were each broken on purpose. Five
+were not caught the first time: one was redundant and is gone, four got a test.
+Then all were caught, with a control.
+
+**December, for real.** `TestDecember2026` holds list 37, the EU's list 15 and list 38
+as published, with the two new fingerprints taken out: refused without the EU's
+list, accepted with it. The same was then run against both live servers, with a
+program as it was in November: it took list 38.
+
+**What it still does not cover:**
+- **The days before the EU names a new signer.** Its list 15 is of 2026-12-23, two
+  days after list 38. Until then the program keeps its older list and says so.
+- **A program whose own list has run out**, after half a year switched off. It
+  needs a newer version, which brings a newer list.
+- **0.9.5 and before**, which do not have it. So the weekly check fails, and an
+  e-mail goes out, also when *this* version takes a list on another's word.

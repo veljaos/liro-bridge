@@ -93,6 +93,20 @@ func decodeCert(b64 string) ([]byte, error) {
 	return base64.StdEncoding.DecodeString(b64)
 }
 
+// parseCertificates reads a pointer's certificates. One that does not
+// parse names nobody, and must not cost the person the list.
+func parseCertificates(encoded []string) []*x509.Certificate {
+	var out []*x509.Certificate
+	for _, c := range encoded {
+		if der, err := decodeCert(c); err == nil && der != nil {
+			if cert, err := x509.ParseCertificate(der); err == nil {
+				out = append(out, cert)
+			}
+		}
+	}
+	return out
+}
+
 // Parse decodes raw Trusted List XML into a List. It does not verify the
 // document's signature — see Verify — and does not decide whether any
 // individual certificate is trustworthy.
@@ -118,17 +132,11 @@ func Parse(data []byte) (*List, error) {
 		NextUpdate: nextUpdate,
 	}
 	for _, p := range doc.Scheme.Pointers {
-		if !isThisList(p.Location) {
-			continue
-		}
-		for _, c := range p.Certificates {
-			// One that does not parse announces nobody, and must not cost
-			// the person the list.
-			if der, err := decodeCert(c); err == nil && der != nil {
-				if cert, err := x509.ParseCertificate(der); err == nil {
-					list.NextSigners = append(list.NextSigners, cert)
-				}
-			}
+		switch {
+		case isThisList(p.Location):
+			list.NextSigners = append(list.NextSigners, parseCertificates(p.Certificates)...)
+		case sameAddress(p.Location, euSignersFor):
+			list.EUSigners = append(list.EUSigners, parseCertificates(p.Certificates)...)
 		}
 	}
 

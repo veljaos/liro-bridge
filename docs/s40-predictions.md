@@ -88,3 +88,21 @@ the same file, and Windows Installer had renamed the file under it, to
 `C:\Config.Msi\16b05f.rbf`. With the process known by the name it was started
 by, one process is left 6 seconds after the installer ends. P33b held: the old
 one was gone before the new one looked. P33c held.
+
+---
+
+## P34 — the server question in a wide font, as the program opens it (2026-12-28)
+
+Open item 68 was read from a test that opens the page at 420 by 406 and measures
+it there. The program does one thing more: it makes the window as tall as the page
+needs (`fitWindow`, D54). That step has never been measured on Linux.
+
+Ubuntu 24.04 with DejaVu only, Xvfb and headless Weston, the two windows that ask
+about somebody by name, a 255-character address, three languages.
+
+| | predicted |
+|---|---|
+| **P34a** | At 420 by 406, without the growing, the old result comes back: 9 points over in Latin script, 45 in Cyrillic. |
+| **P34b** | With it, the window ends tall enough: the whole address and both buttons on screen, nothing to scroll. |
+| **P34c** | On a screen too small for that, the button that allows is not on screen before all of the address has been. |
+| **P34d** | **Least certain:** P34b on Wayland as on X11. GTK may take the new size later than the program waits for it. |

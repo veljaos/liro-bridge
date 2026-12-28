@@ -12,6 +12,9 @@
 //   - the list does not arrive after three attempts;
 //   - the program would refuse it;
 //   - it is past its own next-update date;
+//   - it is signed by a certificate this version takes only on the EU's word
+//     or an announcement (D-538, D-542). This version is well, and every one
+//     before 1.0 refuses the list, so the certificate has to be pinned;
 //   - the certificate that signed it, or the longest-lived one it announces
 //     for the next list, expires within 60 days. That one is a warning, and it
 //     fails too, because GitHub sends nobody an e-mail about a warning.
@@ -40,7 +43,9 @@ func main() {
 			b, err = tsl.HTTPFetcher(one, url)
 			cancel()
 			if err == nil {
-				raw = b
+				if url == tsl.DefaultURL {
+					raw = b
+				}
 				return b, nil
 			}
 			fmt.Printf("attempt %d: %v\n", attempt, err)
@@ -97,6 +102,9 @@ func check(cache string, fetch tsl.Fetcher, raw *[]byte, now time.Time) (problem
 	signer, err := tsl.SignerCertificate(*raw)
 	if err != nil {
 		return append(problems, err.Error())
+	}
+	if !tsl.PinnedSigners[name(signer)] {
+		say("list %d is signed by a certificate that is not built into the program, %s. This version took it on another list's word; versions before 1.0 refuse it. Verify it as D-538 did and release it.", prov.Sequence, name(signer))
 	}
 	// A list that announces its successor's signers is answered for by the
 	// one that lasts longest; today's announce nobody, and then the one in

@@ -146,7 +146,7 @@ func NewFileStore(cachePath, url string, fetch Fetcher) (*FileStore, error) {
 		now:       time.Now,
 	}
 
-	seedList, err := accept(nil, seedXML, time.Time{})
+	seedList, err := accept(nil, nil, seedXML, time.Time{})
 	if err != nil {
 		// The embedded seed is checked at build time (TestVerifyBundledSeedSucceeds);
 		// reaching this in production would mean the binary itself is broken.
@@ -154,9 +154,9 @@ func NewFileStore(cachePath, url string, fetch Fetcher) (*FileStore, error) {
 	}
 
 	if raw, mtime, err := readCache(cachePath); err == nil {
-		list, perr := accept(nil, raw, time.Time{})
+		list, perr := accept(nil, nil, raw, time.Time{})
 		if perr != nil {
-			list, perr = accept(proven(cachePath), raw, time.Time{})
+			list, perr = accept(proven(cachePath), nil, raw, time.Time{})
 		}
 		switch {
 		case perr != nil:
@@ -234,7 +234,13 @@ func (s *FileStore) Refresh(ctx context.Context) error {
 	s.mu.Unlock()
 	currentSeq := current.Sequence
 
-	list, err := accept(current, raw, now)
+	list, err := accept(current, nil, raw, now)
+	var eu *euList
+	if err != nil {
+		if eu = s.askEU(ctx, current, raw, now); eu != nil {
+			list, err = accept(current, eu, raw, now)
+		}
+	}
 	if err != nil {
 		s.refused()
 		slog.Warn("tsl: fetched list failed verification, keeping current list", "error", err)
@@ -249,8 +255,16 @@ func (s *FileStore) Refresh(ctx context.Context) error {
 	}
 
 	if !PinnedSigners[list.signer] && list.signer != current.signer {
-		slog.Info("tsl: the list is signed by a certificate the list before it announced",
-			"signer", list.signer, "sequence", list.Sequence, "announcedBy", currentSeq)
+		if eu != nil {
+			slog.Info("tsl: the list is signed by a certificate the EU's list names for Serbia",
+				"signer", list.signer, "sequence", list.Sequence, "euList", eu.sequence)
+			if err := writeCacheAtomically(euProof(s.cachePath, list.Sequence), eu.raw); err != nil {
+				slog.Warn("tsl: could not keep the EU list that proves the new signer", "error", err)
+			}
+		} else {
+			slog.Info("tsl: the list is signed by a certificate the list before it announced",
+				"signer", list.signer, "sequence", list.Sequence, "announcedBy", currentSeq)
+		}
 		if err := keepProof(s.cachePath, map[int][]byte{currentSeq: currentRaw, list.Sequence: raw}); err != nil {
 			slog.Warn("tsl: could not keep the lists that prove the new signer", "error", err)
 		}
@@ -265,6 +279,40 @@ func (s *FileStore) Refresh(ctx context.Context) error {
 
 	s.use(list, raw, Provenance{Source: SourceNetwork, FetchedAt: now})
 	return nil
+}
+
+// askEU gets the EU's list, when there is something to ask it: raw is a
+// Serbian list newer than the one in use, whole and properly signed, whose
+// signer is known neither here nor to the list in use. It returns nil where
+// there is not, and where the answer is no list that verifies.
+func (s *FileStore) askEU(ctx context.Context, current *List, raw []byte, now time.Time) *euList {
+	signer, err := SignerCertificate(raw)
+	if err != nil {
+		return nil
+	}
+	fp := fingerprint(signer.Raw)
+	if PinnedSigners[fp] || current.names(fp) || len(current.EUSigners) == 0 {
+		return nil
+	}
+	if list, err := Parse(raw); err != nil || list.Sequence <= current.Sequence {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, euListTimeout)
+	defer cancel()
+	euRaw, err := s.fetch(ctx, EUListURL)
+	if err != nil {
+		slog.Warn("tsl: the list has a new signer, and the EU's list could not be asked about it", "signer", fp, "error", err)
+		return nil
+	}
+	eu, err := current.readEUList(euRaw, now)
+	if err != nil {
+		slog.Warn("tsl: the list has a new signer, and the EU's list proves nothing about it", "signer", fp, "error", err)
+		return nil
+	}
+	if !eu.names(fp) {
+		slog.Warn("tsl: the list has a new signer, and the EU's list does not name it for Serbia", "signer", fp, "euList", eu.sequence)
+	}
+	return eu
 }
 
 // writeCacheAtomically writes data to path via a temp file plus rename,

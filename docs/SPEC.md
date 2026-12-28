@@ -516,7 +516,7 @@ quietly. That is what append-only logs do.
 |---|---|---|---|
 | 1. **TSA** | the timestamp authority the person chose in Settings; none is chosen out of the box (§12.7) | once per document signed at B-T or above, up to three attempts | an RFC 3161 request: a SHA-256 digest of the signature value, a nonce, and the user name and password or client certificate the person entered for it. Never the document. |
 | 2. **OCSP / CRL** | the addresses inside the certificates in the signature's chain, the timestamp's and the responders' | when B-LT is attempted, which the default does (§12.6) | OCSP: an `http` POST naming one certificate by its serial number and hashes of its issuer. CRL: a plain GET for the issuer's whole list. |
-| 3. **TSL** | `www.mit.gov.rs`, the Ministry's published list | each time the program lists the person's certificates | a plain GET. |
+| 3. **TSL** | `www.mit.gov.rs`, the Ministry's published list; and `ec.europa.eu`, the Commission's list of other countries' lists | the first, each time the program lists the person's certificates. The second, only when that brings a newer list, properly signed, whose signer the program does not know (§11.1, D-542) | a plain GET. The second waits 5 seconds at most. |
 | 4. **Update check** | `github.com`, this project's releases | once a day while the tray runs, unless switched off in Settings; when the person presses *Check for updates*; and for the installer itself, on Windows, only after the person presses *Install now* | a plain GET with the fixed `User-Agent: liro-bridge`. No version, no identifier. |
 | 5. **AIA `caIssuers`** | the `http` or `https` address the certificate's issuer wrote inside the certificate, for that issuer's own certificate | while signing, for a certificate whose issuer is neither among those at hand nor in the Trusted List: once per such certificate per document. For a MUP card that is once per document, because its root is not in the list (D-514) | a plain GET of that address: no body, no cookie, no header of this program's. The address is the same for every certificate that issuer signs, so it tells the server which issuer and not which person. One attempt, 10 seconds, at most 1 MB read. The answer is used only if it is a certificate (D-524). |
 | 6. **The cloud channel** (F14) | the server named in a `liro-bridge:` link the person opened, over `https` only, and only after the person has allowed that server by name | twice per link: once to fetch the request, once to return the answer. Never on a timer, never without a link | **Fetch:** a GET of the link's own address with `Accept` and `User-Agent: LiroBridge/<version> liro-cloud/1`. No cookie, no credential. **Answer:** a POST to an address on the same server, up to three attempts, carrying what a loopback caller would be given: the signed documents with the names the server gave them and the level each reached, or the signatures; which ones failed, by code; the counts; and the batch fingerprint. A signed document contains the signer's certificate. If nothing was signed: §7's code, with the reason's details when the request was refused before any window. |
@@ -524,6 +524,8 @@ quietly. That is what append-only logs do.
 Every one of them also shows the server this machine's network address, as any connection does.
 
 Any other outbound connection is a bug.
+
+*Amended 2026-12-28 (the owner, D-542):* the second address in row 3.
 
 *Amended 2026-12-26 (the owner, D-529).* This section said four. The AIA fetch (§12.6) and the cloud channel (F14) were built without being added here.
 
@@ -731,7 +733,7 @@ Supporting evidence (used to enrich display, never as the primary test): the eID
 
 The agent fetches the TSL periodically, verifies its XML signature against the published signer certificates, caches it locally, and **works offline against the last known list**, displaying its age. It never fails closed because the network is down, and never fails open by pretending an unknown certificate is qualified.
 
-The published signer certificates are built in. **One that is not is accepted only when the list in use, itself verified, announced it for this list's own address**, never on the word of the list it signed. When a new list is refused, or the one in use is past its next-update date, the person is told in one sentence where certificates are shown, and signing goes on (D-538).
+The published signer certificates are built in. **One that is not is accepted only when the list in use, itself verified, announced it for this list's own address, or when the EU's list of other countries' lists names it for Serbia and is itself verified by a signer the list in use names**, never on the word of the list it signed (D-542). When a new list is refused, or the one in use is past its next-update date, the person is told in one sentence where certificates are shown, and signing goes on (D-538).
 
 Note: the TSL contains **no `ServiceSupplyPoint` elements**. OCSP and TSA endpoints cannot be derived from it. They come from the certificate's own AIA extension or from configuration.
 
