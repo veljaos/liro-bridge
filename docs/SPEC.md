@@ -448,6 +448,7 @@ Because file names arrive from a potentially hostile caller, they must be treate
 - **Truncate.** Maximum 120 characters displayed, with the middle elided (`long-start…long-end.pdf`), so a long name cannot push the Approve/Cancel buttons off screen.
 - **Strip control characters** and Unicode direction-override characters (`U+202A`–`U+202E`, `U+2066`–`U+2069`). These are used to make `invoice\u202Efdp.exe` display as `invoice exe.pdf`.
 - **Cap the visible list.** Show at most 10 names, then "…and N more". The full list is available on a second screen.
+- **In the open where somebody else sent them.** For a request from a server or another program, names are in sight before Approve without opening anything: at most five, fewer where the certificates or the buttons need the room, never none, and then how many more there are (D-551).
 - **Never treat the name as a path.** Display only; the agent must not open, resolve, or act on a name supplied over the API.
 - The batch fingerprint (SHA-256 over the concatenated digests) is shown so a technical user can verify what was approved against what the calling application says it sent.
 

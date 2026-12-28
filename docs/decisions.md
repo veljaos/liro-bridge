@@ -52028,5 +52028,28 @@ that cannot be reached: a box on Windows, a notification elsewhere.
 - **What the server is told did not change.**
 - **The loopback protocol did not change.** There the program that asked is on the
   same computer and says it itself.
-- **Not in any build yet**, and the box was not seen on a screen: the owner was
-  testing, and asked for one build at the end.
+- *Seen on a screen the same evening, in the build of D-551.*
+
+## D-551 — What the owner found by hand: the names in the open, one sentence in the report, a window at once, and no grey strip
+
+**Date:** 2026-12-28
+**Phase:** session 41; the owner's four findings from rows 2.1 to 3.3
+
+- **The names are in the open.** The approval window shows up to five document
+  names before *Odobri*, then "...i još N". They give way to the certificates and
+  to the buttons, down to one name. *Detalji* repeats them only when some are not
+  in sight. It is so for every request another program or a server sends; a
+  document the person chose is not listed again.
+- **The report is one sentence:** "Rezultat je vraćen serveru …", or for a program
+  on this computer "Rezultat je vraćen aplikaciji koja ga je tražila."
+- **The window opens before the card is read.** The five to six empty seconds
+  between queued requests were the card being read before there was a window. Now
+  the window is there in about a second and says it is looking for the certificate.
+  The two minutes to answer are counted from when it has been found. It is so for a
+  server's request only: a local program's is unchanged.
+- **With nothing to sign with, that window closes itself** and D-550's box follows.
+- **The grey strip** was the background of the two parts that stay in place while
+  the text scrolls. The pairing window had it too.
+
+**Not done:** opening a document before approving. The owner asked what it would
+take and not for it: `docs/open-items.md`, item 72.

@@ -116,3 +116,35 @@ In the sandbox, with the software token except where there must be no card.
 | **P39e** | The server question has no strip: every point of it that is not text or a button is the window's white. |
 | **P39f** | The build installs over the owner's present one, `1.0.0-rc1` from `b8e7775`, with everything kept. |
 | **P39g** | **Least certain:** that a window which opens before its certificates still fits when they arrive, with long names and six of them. |
+
+### P39 as read (2026-12-28, Windows Sandbox)
+
+The package measured is the one the owner gets, from `9f316f9`. The approval and
+report windows were seen in a build of the same source with the software token.
+
+| | read |
+|---|---|
+| **P39a** | **Half held.** The window comes, goes, and the box says "Čitač kartica nije pronađen. Priključite čitač i pokušajte ponovo." The code told to the server was not read in this case. With the real package and no card service: the service's sentence, and `SMART_CARD_SERVICE_DOWN`. |
+| **P39b** | **Held.** "Test 2.pdf" in sight; with twelve, "Ugovor 1.pdf" to "Ugovor 5.pdf" and "...i još 7". |
+| **P39c** | **Held**, word for word. |
+| **P39d** | **Held.** With a five-second card read the next window came 0.7 s after *Završi* and 1.2 s after *Otkaži*, and said "Tražim vaš sertifikat..." until the certificate came. |
+| **P39e** | **Held**, by the picture and by `TestTheAskWindowsHaveNoStrips`. |
+| **P39f** | **Held**, with the window closed and open. All five files kept were the same afterwards. |
+| **P39g** | **False on the first build**, in a case the prediction did not name: forty very long names with *Detalji* open put *Odobri* under the window's edge (735 to 778 of 736). Fixed in `9f316f9`: as many names stay as leave the page within its window. |
+
+The whole `cmd/liro-bridge` suite: 350 passed in the sandbox; the five that failed
+there need Go, and pass on this computer. `internal/ui`: 67 passed, none failed.
+
+## P40 — the kit for the Linux sitting, rehearsed before the owner gets it (2026-12-28)
+
+On an Ubuntu 24.04 and a Fedora 44 made for this and removed after, with an Xvfb
+and a headless Weston and no person. The packages installed as a person installs
+them, and WebKit's own sandbox on.
+
+| | predicted |
+|---|---|
+| **P40a** | Both packages install, and the desktop names `liro-bridge-open-link.desktop` for `liro-bridge://`. |
+| **P40b** | **No `xdg-dbus-proxy` is left** after eleven windows, on either. |
+| **P40c** | The log names `x11` under Xvfb and `wayland` under Weston. |
+| **P40d** | `TestTheAskWindowsHaveNoStrips` holds in WebKitGTK as it did in WebView2. |
+| **P40e** | **Least certain:** that a link opened with `xdg-open` reaches the program where there is no desktop to ask. |
