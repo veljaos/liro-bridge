@@ -23,11 +23,15 @@ waits to be released.**
    test, the proof of D-543 among them).
 3. The rule about the EU's list (D-542) is on this branch only, by the owner's
    decision. 0.9.5 and `master` do not have it, so another change of the
-   Ministry's certificates before v1 needs a release. The weekly check says so.
+   Ministry's certificates before v1 needs a release, unless a list announced it
+   first. The weekly check says so.
 
 ## 3. What is built and not measured
 
-- Everything of this session's on macOS.
+- macOS on a person's own Mac, with a real card. On CI's Mac this session's work is
+  measured, with a made-up signer.
+- What an ordinary, non-administrator account is asked when the per-machine
+  package updates itself (P35f).
 - The Linux protections at a real login, on Wayland and on Xorg.
 - A new signer accepted because the Ministry announced it: its lists announce
   nobody yet. Accepted because the EU's list names it: done, with the real lists
