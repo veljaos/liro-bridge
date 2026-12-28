@@ -19,6 +19,7 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/x509"
 	"fmt"
 	"os"
@@ -101,21 +102,25 @@ func check(cache string, fetch tsl.Fetcher, raw *[]byte, now time.Time) (problem
 	// one that lasts longest; today's announce nobody, and then the one in
 	// use is all there is to go by.
 	last := signer
-	fmt.Printf("signed by %s, valid to %s\n", signer.Subject.CommonName, day(signer.NotAfter))
+	fmt.Printf("signed by %s, valid to %s\n", name(signer), day(signer.NotAfter))
 	for i, c := range list.NextSigners {
-		fmt.Printf("announces %s, valid to %s\n", c.Subject.CommonName, day(c.NotAfter))
+		fmt.Printf("announces %s, valid to %s\n", name(c), day(c.NotAfter))
 		if i == 0 || c.NotAfter.After(last.NotAfter) {
 			last = c
 		}
 	}
 	for _, c := range unique(signer, last) {
 		if left := c.NotAfter.Sub(now); left < notice {
-			say("the signing certificate %q expires on %s, in %d days: the Ministry will change it, and the program needs the new one unless a list announces it first",
-				c.Subject.CommonName, day(c.NotAfter), int(left.Hours()/24))
+			say("the signing certificate %s expires on %s, in %d days: the Ministry will change it, and the program needs the new one unless a list announces it first",
+				name(c), day(c.NotAfter), int(left.Hours()/24))
 		}
 	}
 	return problems
 }
+
+// name is a certificate's SHA-256, which is what the program knows it by. Not
+// its subject: no tool here prints one (scripts/guards).
+func name(c *x509.Certificate) string { return fmt.Sprintf("%x", sha256.Sum256(c.Raw)) }
 
 func unique(a, b *x509.Certificate) []*x509.Certificate {
 	if a.Equal(b) {
