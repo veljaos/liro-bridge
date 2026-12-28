@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Liro Bridge test server</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 46rem; padding: 0 1rem; }
+  a { display: inline-block; margin: .25rem .5rem .25rem 0; padding: .4rem .8rem; border: 1px solid #888; border-radius: .3rem; }
+  pre { background: #f3f3f3; color: #111; padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<h1>Liro Bridge test server</h1>
+<p>It runs on this computer only. Each link is one document, "Test", and works once. Reload the page for new links.</p>
+<h2>One document</h2>
+<div id="one"></div>
+<h2>Nine requests</h2>
+<div id="eight"></div>
+<h2>A request that wants its answer sent to another server</h2>
+<p>Liro Bridge must refuse this one.</p>
+<div id="elsewhere"></div>
+<h2>What the server was asked</h2>
+<pre id="log"></pre>
+<script>
+  const names = { one: "Link", eight: "Request", elsewhere: "Wrong address" };
+  fetch("/links").then(r => r.json()).then(links => {
+    for (const kind in names) {
+      links[kind].forEach((href, i) => {
+        const a = document.createElement("a");
+        a.href = href;
+        a.id = kind + "-" + (i + 1);
+        a.textContent = names[kind] + (links[kind].length > 1 ? " " + (i + 1) : "");
+        document.getElementById(kind).append(a);
+      });
+    }
+  });
+  const show = () => fetch("/log").then(r => r.json()).then(l => { document.getElementById("log").textContent = l.join("\n"); }).catch(() => {});
+  show();
+  setInterval(show, 1000);
+</script>
+</html>
