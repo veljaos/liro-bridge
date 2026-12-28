@@ -83,6 +83,42 @@ func TestAGoodLinkWithNoAgentRunningBecomesIt(t *testing.T) {
 	}
 }
 
+// A link clicked while the agent's own window is open is taken at once. The
+// loop that takes links used to be the one the window ran on when a second
+// launch asked for it, so with the program open from its desktop icon a
+// clicked link did nothing until the window was closed (session 41, P38).
+func TestALinkIsTakenWhileTheWindowIsOpen(t *testing.T) {
+	withIsolatedHome(t)
+	up, closeWindow, ended := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	old := showAgentWindow
+	showAgentWindow = func(config.Config, []string, func(), windowDoors, bool) { close(up); <-closeWindow }
+
+	quit, taken := make(chan struct{}), make(chan string, 1)
+	opened := false
+	go func() {
+		defer close(ended)
+		watchForHandovers(config.Default(), &oneWindow{}, quit, &opened, func() {}, windowDoors{}, false, func(l string) { taken <- l })
+	}()
+	t.Cleanup(func() { close(quit); close(closeWindow); <-ended; showAgentWindow = old })
+
+	box := jobs.NewInbox(shellInboxDir())
+	if err := box.RequestOpen(); err != nil {
+		t.Fatal(err)
+	}
+	<-up
+	if err := box.AppendLink(goodLink); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case got := <-taken:
+		if got != goodLink {
+			t.Fatalf("took %q", got)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the link waits for as long as the window is open")
+	}
+}
+
 // ---- the origin question --------------------------------------------------
 
 // answeringWindow is a window that the person answers the moment it is

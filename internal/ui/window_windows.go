@@ -339,6 +339,15 @@ func (w *window) create(t *uiThread, opts Options) error {
 		return err
 	}
 
+	// Settings is taller than many screens. What does not fit is the
+	// page's to scroll; its buttons have to be on the screen.
+	if r, ok := windowRect(hwnd); ok {
+		if area, ok := workAreaFor(hwnd); ok &&
+			(r.Top < area.Top || r.Bottom > area.Bottom || r.Left < area.Left || r.Right > area.Right) {
+			w.setClientSize(opts.Width, opts.Height)
+		}
+	}
+
 	showAndFocusWindow(hwnd, opts.AlwaysOnTop)
 	return nil
 }
@@ -966,48 +975,54 @@ func (w *window) Resize(widthPts, heightPts int) error {
 	done := make(chan struct{})
 	w.invoke(func() {
 		defer close(done)
-		w.widthPts, w.heightPts = widthPts, heightPts
-		dpi := getDpiForWindow(w.hwnd)
-		clientW, clientH := scaleForDPI(widthPts, dpi), scaleForDPI(heightPts, dpi)
-
-		r := rect{Left: 0, Top: 0, Right: clientW, Bottom: clientH}
-		style := uintptr(wsPopup | wsCaption | wsSysMenu)
-		_, _, _ = procAdjustWindowRectEx.Call(uintptr(unsafe.Pointer(&r)), style, 0, 0)
-		winW, winH := r.Right-r.Left, r.Bottom-r.Top
-
-		// No larger than the work area either: past it, what a window
-		// has at its bottom is under the taskbar or off the screen, and
-		// those are its buttons.
-		area, haveArea := workAreaFor(w.hwnd)
-		if haveArea {
-			overW, overH := max(0, winW-(area.Right-area.Left)), max(0, winH-(area.Bottom-area.Top))
-			winW, winH = winW-overW, winH-overH
-			clientW, clientH = clientW-overW, clientH-overH
-		}
-
-		x, y := int32(0), int32(0)
-		if cur, ok := windowRect(w.hwnd); ok {
-			cx := cur.Left + (cur.Right-cur.Left)/2
-			cy := cur.Top + (cur.Bottom-cur.Top)/2
-			x, y = cx-winW/2, cy-winH/2
-		}
-		if haveArea {
-			x = clampInt32(x, area.Left, area.Right-winW)
-			y = clampInt32(y, area.Top, area.Bottom-winH)
-		}
-		setWindowPos(w.hwnd, 0, x, y, winW, winH, 0)
-
-		if w.controller != 0 {
-			if err := controllerSetBounds(w.controller, 0, 0, clientW, clientH); err != nil {
-				slog.Warn("ui: resizing WebView2 bounds failed", "error", err)
-			}
-		}
+		w.setClientSize(widthPts, heightPts)
 	})
 	select {
 	case <-done:
 		return nil
 	case <-w.closedCh:
 		return ErrWindowClosed
+	}
+}
+
+// setClientSize is Resize on the window's own thread, and what create uses
+// for a window that would open past the edge of its screen.
+func (w *window) setClientSize(widthPts, heightPts int) {
+	w.widthPts, w.heightPts = widthPts, heightPts
+	dpi := getDpiForWindow(w.hwnd)
+	clientW, clientH := scaleForDPI(widthPts, dpi), scaleForDPI(heightPts, dpi)
+
+	r := rect{Left: 0, Top: 0, Right: clientW, Bottom: clientH}
+	style := uintptr(wsPopup | wsCaption | wsSysMenu)
+	_, _, _ = procAdjustWindowRectEx.Call(uintptr(unsafe.Pointer(&r)), style, 0, 0)
+	winW, winH := r.Right-r.Left, r.Bottom-r.Top
+
+	// No larger than the work area either: past it, what a window
+	// has at its bottom is under the taskbar or off the screen, and
+	// those are its buttons.
+	area, haveArea := workAreaFor(w.hwnd)
+	if haveArea {
+		overW, overH := max(0, winW-(area.Right-area.Left)), max(0, winH-(area.Bottom-area.Top))
+		winW, winH = winW-overW, winH-overH
+		clientW, clientH = clientW-overW, clientH-overH
+	}
+
+	x, y := int32(0), int32(0)
+	if cur, ok := windowRect(w.hwnd); ok {
+		cx := cur.Left + (cur.Right-cur.Left)/2
+		cy := cur.Top + (cur.Bottom-cur.Top)/2
+		x, y = cx-winW/2, cy-winH/2
+	}
+	if haveArea {
+		x = clampInt32(x, area.Left, area.Right-winW)
+		y = clampInt32(y, area.Top, area.Bottom-winH)
+	}
+	setWindowPos(w.hwnd, 0, x, y, winW, winH, 0)
+
+	if w.controller != 0 {
+		if err := controllerSetBounds(w.controller, 0, 0, clientW, clientH); err != nil {
+			slog.Warn("ui: resizing WebView2 bounds failed", "error", err)
+		}
 	}
 }
 

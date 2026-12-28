@@ -244,6 +244,10 @@ func openAgentWindow(cfg config.Config, paths []string, quitAgent func(), doors 
 	}
 }
 
+// showAgentWindow is openAgentWindow, a variable so that a test can hold a
+// window open without one.
+var showAgentWindow = openAgentWindow
+
 // watchForHandovers opens the window when another launch asks for it.
 //
 // **Only an open-request asks.** It used to be two things — an open-request
@@ -261,8 +265,38 @@ func openAgentWindow(cfg config.Config, paths []string, quitAgent func(), doors 
 //
 // Links are the other thing a launch leaves (F14 §1, [[D-461]]): each is
 // handed to offerLink, and never opens the main window — a link has its
-// own windows, and only if what it fetched is worth showing.
+// own windows, and only if what it fetched is worth showing. They are taken
+// on a loop of their own, because this one runs the window it opens and does
+// not come round again until that window is closed.
 func watchForHandovers(cfg config.Config, windows *oneWindow, quit <-chan struct{}, opened *bool, quitAgent func(), doors windowDoors, unreachable bool, offerLink func(string)) {
+	go watchForLinks(quit, offerLink)
+
+	box := jobs.NewInbox(shellInboxDir())
+	ticker := time.NewTicker(inboxPollInterval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-quit:
+			return
+		case <-ticker.C:
+			asked, err := agentWindowWanted(box)
+			if err != nil {
+				slog.Warn("tray: reading the handover request failed", "error", err)
+			}
+			if !asked {
+				continue
+			}
+			*opened = true
+			if !windows.run(func() { showAgentWindow(cfg, nil, quitAgent, doors, unreachable) }) {
+				slog.Debug("tray: a launch handed over while the window was already up")
+			}
+		}
+	}
+}
+
+// watchForLinks takes the links launches leave, until quit.
+func watchForLinks(quit <-chan struct{}, offerLink func(string)) {
 	box := jobs.NewInbox(shellInboxDir())
 	ticker := time.NewTicker(inboxPollInterval)
 	defer ticker.Stop()
@@ -273,23 +307,12 @@ func watchForHandovers(cfg config.Config, windows *oneWindow, quit <-chan struct
 			return
 		case <-ticker.C:
 			offerInboxLinks(box, offerLink)
-			asked, err := agentWindowWanted(box)
-			if err != nil {
-				slog.Warn("tray: reading the handover request failed", "error", err)
-			}
-			if !asked {
-				continue
-			}
-			*opened = true
-			if !windows.run(func() { openAgentWindow(cfg, nil, quitAgent, doors, unreachable) }) {
-				slog.Debug("tray: a launch handed over while the window was already up")
-			}
 		}
 	}
 }
 
 // offerInboxLinks hands the running agent every link a launch left in the
-// inbox (open-link, F14 §1). One tick of watchForHandovers' loop, on its
+// inbox (open-link, F14 §1). One tick of watchForLinks' loop, on its
 // own so a test can run it without a tray (worklist 0.4, D-473).
 func offerInboxLinks(box *jobs.Inbox, offerLink func(string)) {
 	links, err := box.TakeLinks()
