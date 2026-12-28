@@ -70,7 +70,7 @@
   "cloud.outcome_job_gone": "That request from %s has expired or was already answered.",
   "cloud.outcome_job_refused": "The request from %s could not be shown.",
   "cloud.outcome_link_unusable": "This link could not be used. Ask the page that showed it for a new one.",
-  "cloud.outcome_not_shown": "The request from %s was not shown. %s To try again, send it again from its page.",
+  "cloud.outcome_not_shown": "The request from %s was not shown.\n\n%s\n\nTo try again, send it again from its page.",
   "cloud.outcome_undelivered": "You answered, but %s did not accept the answer. Nothing was kept on this computer. Try again from its page.",
   "cloud.outcome_unreachable": "%s could not be reached, so its request was not shown. Try again from its page.",
   "cloud.reason_other_certificate": "The server asks for a certificate that is not here. Check that the right card is in the reader.",
