@@ -1,6 +1,6 @@
 # Handover after session 41 (2026-12-28)
 
-Entries **D-546 to D-549**; predictions `docs/s41-predictions.md`, P36 to P38.
+Entries **D-546 to D-550**; predictions `docs/s41-predictions.md`, P36 to P38.
 **A v1 test build waits for the owner. Nothing was published.**
 
 ## 1. What was done
@@ -13,18 +13,21 @@ Entries **D-546 to D-549**; predictions `docs/s41-predictions.md`, P36 to P38.
   did nothing (D-547), and Settings opened taller than a low screen (D-548).
 - **The build:** `dist/v1-test/liro-bridge-1.0.0-rc1-x64.msi`, SHA-256
   `790fe337083f2a579fcee1c0da524e1cb48a43a9e319da37ed475c45b328736b`, from
-  `b8e7775`. After it only a test and `docs/` changed.
+  `b8e7775`. What came after it is not in it.
 
 ## 2. The first step next time
 
 1. Read what the owner saw in the steps below, and close rows 2.1 to 3.3 with it.
-2. The owner's decision on open item 70: nothing is shown when there is no card.
-3. CI for `0299539`: runs 52378377109 and 52378364253. Everything but the Mac was
-   green when this was written; the Mac waited for a runner.
+2. Then one new test build, with the box of D-550 and whatever the owner's test
+   finds. The owner asked for one build at the end, not one for each change. See
+   the box in the sandbox before it goes to the owner.
+3. The Mac's CI: for `0299539` (runs 52378377109 and 52378364253) GitHub found no
+   Mac and cancelled the job. Everything else was green.
 
 ## 3. The owner's steps
 
-The card is in the reader the whole time: without it nothing appears (item 70).
+The card is in the reader the whole time: without it this build may show nothing
+(item 70).
 
 **Install**
 1. Double-click `liro-bridge-1.0.0-rc1-x64.msi` in `dist/v1-test`.

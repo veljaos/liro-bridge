@@ -37,6 +37,26 @@ const (
 	// OutcomeUndelivered: the person answered and the server would not
 	// take the answer. Nothing is kept: the documents were the server's.
 	OutcomeUndelivered
+
+	// The next six are requests the person was shown no window for,
+	// because there was nothing to sign with. The server has its code;
+	// the person clicked a link and saw nothing happen, so they are told
+	// which nothing it was (D-550).
+
+	// OutcomeNoCardService: the smart card service does not answer.
+	OutcomeNoCardService
+	// OutcomeNoReader: no card reader.
+	OutcomeNoReader
+	// OutcomeNoCard: a reader with no card in it.
+	OutcomeNoCard
+	// OutcomeNoCertificate: a card with no certificate to sign with.
+	OutcomeNoCertificate
+	// OutcomeOtherCertificate: the server asked for one certificate, and
+	// it is not among those here.
+	OutcomeOtherCertificate
+	// OutcomeCardsUnread: looking for certificates failed some other way.
+	OutcomeCardsUnread
+
 	// OutcomeDropped: the link never reached Handle — the agent already
 	// had cloudLinkQueue links waiting, and this one was let go. Not
 	// Handle's to return; the agent's queue says it (worklist 0.6,
@@ -168,12 +188,41 @@ func (c *Channel) Handle(ctx context.Context, raw string) Outcome {
 	}
 	c.Jobs.Forget(tracked.ID)
 
-	if err := c.Client.PostResult(ctx, resultURL, out); err != nil {
+	err = c.Client.PostResult(ctx, resultURL, out)
+	if err != nil {
 		log.Warn("cloud: the server did not take the answer", "error", err, "code", string(result.Code), "signed", result.Signed())
+	} else {
+		log.Info("cloud: the answer was delivered", "code", string(result.Code), "signed", result.Signed())
+	}
+	switch {
+	case result.NotShown != "":
+		// Whether or not the server took it: this person answered
+		// nothing, so OutcomeUndelivered's "you answered" is not theirs.
+		log.Info("cloud: no window was shown for the request", "reason", string(result.NotShown))
+		return outcomeNotShown(result.NotShown, req.Thumbprint != "")
+	case err != nil:
 		return OutcomeUndelivered
 	}
-	log.Info("cloud: the answer was delivered", "code", string(result.Code), "signed", result.Signed())
 	return OutcomeAnswered
+}
+
+// outcomeNotShown is the outcome for a request no window opened for. named
+// is whether the server asked for one particular certificate.
+func outcomeNotShown(why errs.Code, named bool) Outcome {
+	switch why {
+	case errs.CodeSmartCardServiceDown:
+		return OutcomeNoCardService
+	case errs.CodeNoReader:
+		return OutcomeNoReader
+	case errs.CodeCardNotPresent:
+		return OutcomeNoCard
+	case errs.CodeCertNotFound:
+		if named {
+			return OutcomeOtherCertificate
+		}
+		return OutcomeNoCertificate
+	}
+	return OutcomeCardsUnread
 }
 
 func (c *Channel) deliverFailure(ctx context.Context, log *slog.Logger, to *url.URL, e *errs.Error) {

@@ -52012,3 +52012,21 @@ allows for exactly what the screen took.
   `Trojan:Win32/Ceprolad.A`. The likely reason is `certutil` in it; it ran nothing.
   Both the installing and the removing were tried by hand in the sandbox, and
   the steps are in `docs/handover-session-41.md`.
+
+## D-550 — A request that no window can open for is said to the person, with the reason
+
+**Date:** 2026-12-28
+**Phase:** session 41; the owner's decision on open item 70
+
+With nothing to sign with, a person who clicked a server's link saw nothing, and
+only the server was told. Now the person is told in the same way as for a server
+that cannot be reached: a box on Windows, a notification elsewhere.
+
+- **The reason is the window's own**, in the window's own words: no card service,
+  no reader, no card, or no certificate on the card. One is new: the server asked
+  for a certain certificate, and it is not here.
+- **What the server is told did not change.**
+- **The loopback protocol did not change.** There the program that asked is on the
+  same computer and says it itself.
+- **Not in any build yet**, and the box was not seen on a screen: the owner was
+  testing, and asked for one build at the end.

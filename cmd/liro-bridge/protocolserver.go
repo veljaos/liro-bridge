@@ -64,7 +64,7 @@ func runProtocolFlow(ctx context.Context, cfg config.Config, locale string, req 
 		slog.Info("protocol: the certificate listing failed for a request",
 			"jobId", job.ID, "code", string(code))
 		close(gone)
-		return api.SignResult{Code: code}, gone
+		return api.SignResult{Code: code, NotShown: code}, gone
 	}
 	certs, err := certificatesOfferedFor(m.certInfos, req.Thumbprint)
 	if err != nil {
@@ -74,7 +74,15 @@ func runProtocolFlow(ctx context.Context, cfg config.Config, locale string, req 
 		slog.Info("protocol: no certificate to offer for a request",
 			"jobId", job.ID, "code", string(codeOfInteractive(err)))
 		close(gone)
-		return api.SignResult{Code: codeOfInteractive(err)}, gone
+		// The caller's code stays what it was. The person's reason is the
+		// window's own, except that with certificates on offer and only
+		// the named one missing the window would have had none.
+		code := codeOfInteractive(err)
+		why := code
+		if len(m.certInfos) == 0 && m.certReason != "" {
+			why = m.certReason
+		}
+		return api.SignResult{Code: code, NotShown: why}, gone
 	}
 	m.certInfos = certs
 

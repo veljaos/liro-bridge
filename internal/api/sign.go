@@ -159,6 +159,13 @@ type SignResult struct {
 	// signed — the person refused, the window timed out, the card was
 	// not there. Outcomes is then empty.
 	Code errs.Code
+
+	// NotShown is why the person was shown no window at all, or empty
+	// when one opened. It is the window's own reason for an empty
+	// certificate list, which can say more than Code: a caller is told
+	// CERT_NOT_FOUND where the person needs to hear that there is no
+	// reader. For the agent, never for the caller.
+	NotShown errs.Code
 }
 
 // Signed reports how many of the outcomes actually produced something.

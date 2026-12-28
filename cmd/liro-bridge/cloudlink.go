@@ -20,8 +20,10 @@ import (
 	"time"
 
 	"github.com/veljaos/liro-bridge/internal/api"
+	"github.com/veljaos/liro-bridge/internal/cli"
 	"github.com/veljaos/liro-bridge/internal/cloud"
 	"github.com/veljaos/liro-bridge/internal/config"
+	"github.com/veljaos/liro-bridge/internal/errs"
 	"github.com/veljaos/liro-bridge/internal/i18n"
 	"github.com/veljaos/liro-bridge/internal/jobs"
 	"github.com/veljaos/liro-bridge/internal/platform"
@@ -242,8 +244,22 @@ var cloudOutcomeKeys = map[cloud.Outcome]string{
 	cloud.OutcomeDropped:      "cloud.outcome_dropped",
 }
 
+// cloudNotShownKeys is why a request had no window, in the words the
+// window itself uses for an empty certificate list (D-550).
+var cloudNotShownKeys = map[cloud.Outcome]string{
+	cloud.OutcomeNoCardService:    i18n.CodeKey(errs.CodeSmartCardServiceDown),
+	cloud.OutcomeNoReader:         i18n.CodeKey(errs.CodeNoReader),
+	cloud.OutcomeNoCard:           i18n.CodeKey(errs.CodeCardNotPresent),
+	cloud.OutcomeNoCertificate:    cli.NothingUsableKey(errs.CodeCertNotFound),
+	cloud.OutcomeOtherCertificate: "cloud.reason_other_certificate",
+	cloud.OutcomeCardsUnread:      i18n.CodeKey(errs.CodeInternal),
+}
+
 // cloudOutcomeText is the sentence for o, or "" for none.
 func cloudOutcomeText(c *i18n.Catalogue, o cloud.Outcome, origin string) string {
+	if why, ok := cloudNotShownKeys[o]; ok {
+		return fmt.Sprintf(c.T("cloud.outcome_not_shown"), origin, c.T(why))
+	}
 	key, ok := cloudOutcomeKeys[o]
 	if !ok {
 		return ""

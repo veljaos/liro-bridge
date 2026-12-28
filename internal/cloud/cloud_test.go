@@ -304,6 +304,36 @@ func TestAPersonsRefusalIsTheAnswerTheServerGets(t *testing.T) {
 	}
 }
 
+// A request that no window opened for is not one the person answered: they
+// clicked, saw nothing, and are told why, whether or not the server took
+// its code. The server's code stays the signer's.
+func TestARequestWithNothingToSignWithIsSaidAndTheServerIsTold(t *testing.T) {
+	for _, tc := range []struct {
+		code, why errs.Code
+		want      Outcome
+	}{
+		{errs.CodeSmartCardServiceDown, errs.CodeSmartCardServiceDown, OutcomeNoCardService},
+		{errs.CodeCertNotFound, errs.CodeNoReader, OutcomeNoReader},
+		{errs.CodeCertNotFound, errs.CodeCardNotPresent, OutcomeNoCard},
+		{errs.CodeCertNotFound, errs.CodeCertNotFound, OutcomeNoCertificate},
+		{errs.CodeInternal, errs.CodeInternal, OutcomeCardsUnread},
+	} {
+		s := newServer(t, documentsJob)
+		c, _ := channelFor(t, s, true, &fakeSigner{answer: func(api.SignRequest) api.SignResult {
+			return api.SignResult{Code: tc.code, NotShown: tc.why}
+		}})
+		if got := c.Handle(context.Background(), s.link()); got != tc.want {
+			t.Errorf("%s: outcome %d, want %d", tc.why, got, tc.want)
+		}
+		if len(s.posted) != 1 || s.posted[0]["code"] != string(tc.code) {
+			t.Errorf("%s: the server was told %v, want %s", tc.why, s.posted, tc.code)
+		}
+	}
+	if got := outcomeNotShown(errs.CodeCertNotFound, true); got != OutcomeOtherCertificate {
+		t.Errorf("a certificate the server named and nobody has: outcome %d", got)
+	}
+}
+
 func TestAJobTheServerSaysIsGoneIsNotAFailure(t *testing.T) {
 	s := newServer(t, documentsJob)
 	s.jobCode = http.StatusGone
