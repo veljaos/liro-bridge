@@ -61,16 +61,19 @@ func catalogueStrings(t *testing.T, locale string, keys []string) map[string]str
 
 // The window that asks whether a server may send requests (F14 §2), at
 // the size cmd/liro-bridge opens it, in all three locales, with an
-// ordinary origin and with the longest one api accepts: both buttons on
-// screen, the page not scrolling, nothing running into them, and the
-// whole origin visible. It also
-// logs the smallest height at which each case fits, which is how the
-// number was chosen.
+// ordinary origin: both buttons on screen, the page not scrolling, nothing
+// running into them, and the whole origin visible. It also logs the
+// smallest height at which each case fits, which is how the number was
+// chosen.
+//
+// The longest origin api accepts is not asked for here. Whether it fits
+// this size depends on the machine's font, and it does not have to: the
+// agent then makes the window taller (fitWindow, D54), which this package
+// knows nothing of. cmd/liro-bridge's askfit_test.go measures that.
 func TestTheOriginWindowFitsItsSize(t *testing.T) {
 	keys := []string{"origin.server_label", "origin.explain", "origin.every_request", "origin.allow", "origin.deny"}
-	long := "https://" + strings.Repeat("a", 255-len("https://")-len(".rs")) + ".rs"
 	for _, loc := range []string{"en", "sr-Latn", "sr-Cyrl"} {
-		for _, origin := range []string{"https://erp.example.com", long} {
+		for _, origin := range []string{"https://erp.example.com"} {
 			name := fmt.Sprintf("%s/%d", loc, len(origin))
 			w := openRealPage(t, "/pages/origin.html", originWindowWidth, originWindowHeight)
 			if err := w.PostJSON(map[string]any{

@@ -308,19 +308,6 @@ func withStepHeaderIn(locale string, payload map[string]any) map[string]any {
 	return payload
 }
 
-// everyLocale is the three this product ships (SPEC 9.1), always with
-// the script subtag.
-//
-// Measuring only sr-Cyrl was reasonable -- it is usually the longest
-// catalogue -- but "usually" is not a property, and FTEST 9 asks for
-// every window at every step in all three with realistic content.
-// Serbian Latin carries diacritics Cyrillic does not, and English is
-// shorter in most places and longer in a few; a layout that holds in one
-// is not evidence about the other two. The windows are shared
-// (sharedwindow_windows_test.go), so a second and third locale costs one
-// PostJSON each, not a second and third WebView2 environment.
-var everyLocale = []string{"sr-Latn", "sr-Cyrl", "en"}
-
 func TestConsentWindowFitsWithSixCertificates(t *testing.T) {
 	for _, locale := range everyLocale {
 		t.Run(locale, func(t *testing.T) { consentSixCertificates(t, locale) })

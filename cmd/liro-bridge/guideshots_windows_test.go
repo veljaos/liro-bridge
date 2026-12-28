@@ -239,6 +239,7 @@ func shootWhen(t *testing.T, win ui.Window, name string, want func(*image.NRGBA)
 	var img *image.NRGBA
 	var ink int
 	for {
+		time.Sleep(300 * time.Millisecond)
 		img, ink = capture(t, win, name)
 		h := pixelHash(img)
 		// Two conditions, because two different things go wrong. The
@@ -255,14 +256,17 @@ func shootWhen(t *testing.T, win ui.Window, name string, want func(*image.NRGBA)
 		// emptiest one it has is the documents step, which still carries
 		// a heading, a hint, a footer and two buttons.
 		prev, seen := lastShot[hwnd]
-		if ink > 2000 && (!seen || h != prev) && (want == nil || want(img)) {
+		//
+		// Nor is it ever mostly dark: a black window, which Windows Sandbox
+		// gives (below), has more ink than any page.
+		painted := ink > 2000 && ink < len(img.Pix)/4/2
+		if painted && (!seen || h != prev) && (want == nil || want(img)) {
 			lastShot[hwnd] = h
 			break
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("%s: 30s of captures and the window still shows the previous screen (ink %d)", name, ink)
 		}
-		time.Sleep(100 * time.Millisecond)
 	}
 
 	if err := os.MkdirAll(shotDir, 0o755); err != nil {
@@ -314,6 +318,12 @@ func TestCaptureGuideScreens(t *testing.T) {
 	const locale = "sr-Latn"
 	c := i18n.Load(locale)
 	dir := t.TempDir()
+
+	// In Windows Sandbox, which has no graphics card, PrintWindow answers
+	// black for as long as one asks about the first window a process
+	// opened, though the screen shows it well. So the first is one that is
+	// not photographed.
+	_ = sharedCertificatesWindow(t)
 
 	// ---- the documents step, empty and then with documents ----------
 	m, _ := testMainWindow(t, locale, config.Default(), nil)
@@ -377,13 +387,13 @@ func TestCaptureGuideScreens(t *testing.T) {
 	// ---- the audit log ----------------------------------------------
 	now := time.Now().Truncate(time.Second)
 	entries := []audit.Entry{
-		{Sequence: 0, Timestamp: now.Add(-72 * time.Hour), Thumbprint: "3F2A9C0B7E1D4855AA31C7E077777777",
+		{Sequence: 0, Timestamp: now.Add(-72 * time.Hour), Thumbprint: "9C41B7E0D3A25F881164ACD07E5B3F2A",
 			Application: "local", DocumentCount: 1, Outcome: audit.OutcomeApproved, AchievedLevel: "b-lt"},
-		{Sequence: 1, Timestamp: now.Add(-26 * time.Hour), Thumbprint: "3F2A9C0B7E1D4855AA31C7E077777777",
+		{Sequence: 1, Timestamp: now.Add(-26 * time.Hour), Thumbprint: "9C41B7E0D3A25F881164ACD07E5B3F2A",
 			Application: "local", DocumentCount: 12, Outcome: audit.OutcomeApproved, AchievedLevel: "b-lt"},
-		{Sequence: 2, Timestamp: now.Add(-3 * time.Hour), Thumbprint: "3F2A9C0B7E1D4855AA31C7E077777777",
+		{Sequence: 2, Timestamp: now.Add(-3 * time.Hour), Thumbprint: "9C41B7E0D3A25F881164ACD07E5B3F2A",
 			Application: "local", DocumentCount: 2, Outcome: audit.OutcomeDenied},
-		{Sequence: 3, Timestamp: now.Add(-40 * time.Minute), Thumbprint: "3F2A9C0B7E1D4855AA31C7E077777777",
+		{Sequence: 3, Timestamp: now.Add(-40 * time.Minute), Thumbprint: "9C41B7E0D3A25F881164ACD07E5B3F2A",
 			Application: "local", DocumentCount: 3, Outcome: audit.OutcomeApproved, AchievedLevel: "b-t"},
 	}
 	auditWin := sharedAuditLogWindow(t)

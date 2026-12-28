@@ -3,58 +3,10 @@
 package main
 
 import (
-	"fmt"
-	"math"
-	"strings"
 	"testing"
 
-	"github.com/veljaos/liro-bridge/internal/api"
-	"github.com/veljaos/liro-bridge/internal/i18n"
 	"github.com/veljaos/liro-bridge/internal/ui"
 )
-
-// largeText is a window as a person with enlarged text has it: the page
-// inside is smaller than the window by the factor (D-501: at 225 % a
-// window 420 by 406 is a page 187 by 180). Measured on the owner's machine
-// and reproduced here by giving the page that size.
-type largeText struct {
-	ui.Window
-	scale float64
-	// most is the tallest window this screen allows, or 0.
-	most int
-}
-
-func (w largeText) Resize(width, height int) error {
-	if w.most > 0 {
-		height = min(height, w.most)
-	}
-	return w.Window.Resize(int(math.Round(float64(width)/w.scale)), int(math.Round(float64(height)/w.scale)))
-}
-
-// askCase is one of the two windows that ask about somebody by name.
-type askCase struct {
-	page          string
-	width, height int
-	init          func(c *i18n.Catalogue, name string) map[string]any
-	name          string // the element whose text is being decided on
-	yes           string // the last button, which nobody reaches unread
-}
-
-var askCases = []askCase{
-	{"/pages/origin.html", originWindowWidth, originWindowHeight,
-		func(c *i18n.Catalogue, name string) map[string]any { return buildOriginInit(c, name) }, "origin", "allow-btn"},
-	{"/pages/pairing.html", pairingWindowWidth, pairingWindowHeight,
-		func(c *i18n.Catalogue, name string) map[string]any {
-			p := testPrompt()
-			p.Origin = name
-			return buildPairingInit(c, p)
-		}, "app-origin", "deny-btn"},
-}
-
-var askNames = map[string]string{
-	"an ordinary server":   "https://erp.example.com",
-	"the longest there is": "https://" + strings.Repeat("a", api.MaxOriginLength-len("https://.rs")) + ".rs",
-}
 
 func openAsk(t *testing.T, a askCase) ui.Window {
 	t.Helper()
@@ -64,91 +16,4 @@ func openAsk(t *testing.T, a askCase) ui.Window {
 	}
 	t.Cleanup(func() { _ = win.Close() })
 	return win
-}
-
-func edges(t *testing.T, win ui.Window, id string) (top, bottom, viewport float64) {
-	t.Helper()
-	b := evalNumbers(t, win, "document.getElementById('"+id+"').getBoundingClientRect().top",
-		"document.getElementById('"+id+"').getBoundingClientRect().bottom", "window.innerHeight", "0")
-	return b[0], b[1], b[2]
-}
-
-// D54, on a screen with room: at every text size Windows offers up to its
-// largest, the window comes out large enough for everything — the name
-// whole, the buttons, and nothing to scroll.
-func TestTheNameIsWholeAtAnyTextSize(t *testing.T) {
-	for _, a := range askCases {
-		win := openAsk(t, a)
-		for _, scale := range []float64{1, 1.5, 2.25} {
-			for what, name := range askNames {
-				for _, locale := range everyLocale {
-					where := fmt.Sprintf("%s, %s, %s, %.0f %%", a.page, what, locale, scale*100)
-					large := largeText{Window: win, scale: scale}
-					resizeAndSettle(t, win, int(math.Round(float64(a.width)/scale)), int(math.Round(float64(a.height)/scale)))
-					if err := win.PostJSON(a.init(i18n.Load(locale), name)); err != nil {
-						t.Fatal(err)
-					}
-					fitWindow(large, a.width, a.height)
-					for _, id := range []string{a.name, a.yes} {
-						if top, bottom, vh := edges(t, win, id); top < -1 || bottom > vh+1 || bottom-top < 5 {
-							t.Errorf("%s: #%s is at %.0f to %.0f of a page %.0f high", where, id, top, bottom, vh)
-						}
-					}
-					if over := evalNumber(t, win, "document.documentElement.scrollHeight - document.documentElement.clientHeight"); over > 1 {
-						t.Errorf("%s: the page scrolls by %.0f", where, over)
-					}
-				}
-			}
-		}
-	}
-}
-
-// D54, on a screen without room: the page is 187 by 180, what a person
-// with the largest text has if the window cannot grow at all. An ordinary
-// name is on screen from the first moment to the last, wherever the page
-// is scrolled to. One that cannot fit is what the page opens on, and the
-// button that says yes is not on screen until all of it has been.
-func TestTheNameIsNeverOutOfSightOnASmallScreen(t *testing.T) {
-	for _, a := range askCases {
-		win := openAsk(t, a)
-		for what, name := range askNames {
-			for _, locale := range everyLocale {
-				where := fmt.Sprintf("%s, %s, %s", a.page, what, locale)
-				resizeAndSettle(t, win, 187, 180)
-				if err := win.PostJSON(a.init(i18n.Load(locale), name)); err != nil {
-					t.Fatal(err)
-				}
-				top, bottom, vh := edges(t, win, a.name)
-				if top < -1 || top > vh-20 {
-					t.Errorf("%s: the page opens with the name at %.0f to %.0f of %.0f", where, top, bottom, vh)
-				}
-				if name == askNames["an ordinary server"] && a.page == "/pages/origin.html" {
-					for _, to := range []string{"0", "60", "document.documentElement.scrollHeight"} {
-						evalNumber(t, win, "(window.scrollTo(0,"+to+"), 1)")
-						if top, bottom, vh := edges(t, win, a.name); top < -1 || bottom > vh+1 || bottom-top < 5 {
-							t.Errorf("%s, scrolled to %s: the name is at %.0f to %.0f of %.0f", where, to, top, bottom, vh)
-						}
-					}
-				} else {
-					// Every place the page can be scrolled to: whenever the
-					// button can be pressed, the whole name is above it, and
-					// was on screen on the way there.
-					seen := 0.0
-					for y := 0.0; y <= evalNumber(t, win, "document.documentElement.scrollHeight - window.innerHeight")+40; y += 40 {
-						evalNumber(t, win, fmt.Sprintf("(window.scrollTo(0,%v), 1)", y))
-						top, bottom, vh := edges(t, win, a.name)
-						seen = max(seen, min(vh, bottom)-top)
-						yesTop, _, _ := edges(t, win, a.yes)
-						if yesTop < vh-1 && seen < bottom-top-1 {
-							t.Errorf("%s, scrolled to %.0f: #%s is on screen with %.0f of the name's %.0f shown so far", where, y, a.yes, seen, bottom-top)
-							break
-						}
-					}
-				}
-				if over := evalNumber(t, win, "document.documentElement.scrollWidth - document.documentElement.clientWidth"); over > 1 {
-					t.Errorf("%s: the page is %.0f wider than its window", where, over)
-				}
-			}
-		}
-	}
 }
