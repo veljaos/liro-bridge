@@ -93,7 +93,7 @@ func TestVerifyRejectsGarbage(t *testing.T) {
 }
 
 // TestTheNewSignersAreNeeded: the bundled list is signed with the
-// certificate the Ministry took into use on 2026-12-16, so without its
+// certificate the Ministry took into use in December 2026, so without its
 // fingerprint the program refuses the list, which is what every version
 // up to 0.9.4 does (D-538).
 func TestTheNewSignersAreNeeded(t *testing.T) {
