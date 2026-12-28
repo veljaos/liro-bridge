@@ -94,45 +94,43 @@
   }
 
   // At most this many names in the open, and at most this much of the
-  // window's height, so that the certificates keep their place. At least
-  // one name always.
+  // window's height, so that the certificates keep their place — and
+  // fewer where the page would otherwise be taller than the window, which
+  // would put the buttons below its edge. At least one name always.
   var OPEN_NAMES = 5;
   var OPEN_NAMES_SHARE = 0.25;
 
   function renderOpenNames() {
+    var root = document.documentElement;
     var box = document.getElementById("open-names");
     var list = document.getElementById("open-name-list");
     var more = document.getElementById("open-name-more");
-    var filesLabel = document.getElementById("files-label");
-    var inDetails = document.getElementById("file-list");
+
+    // Says how many are not in sight, and lets Details repeat the names
+    // only where there are some.
+    function count() {
+      var left = model.documentCount - list.children.length;
+      window.liroSetText(more, left > 0 ? window.liroT("consent.files_overflow").replace("%d", String(left)) : "");
+      more.hidden = left <= 0;
+      document.getElementById("files-label").hidden = left <= 0;
+      document.getElementById("file-list").hidden = left <= 0;
+    }
+
     list.innerHTML = "";
     box.hidden = !namesInTheOpen || model.files.length === 0;
-    var shown = 0;
-    if (!box.hidden) {
-      var room = document.documentElement.clientHeight * OPEN_NAMES_SHARE;
-      // Measured with the line that counts the rest in place.
-      function count(n) {
-        var left = model.documentCount - n;
-        window.liroSetText(more, left > 0 ? window.liroT("consent.files_overflow").replace("%d", String(left)) : "");
-        more.hidden = left <= 0;
-      }
-      while (shown < model.files.length && shown < OPEN_NAMES) {
-        var li = document.createElement("li");
-        window.liroSetText(li, model.files[shown]);
-        list.appendChild(li);
-        count(shown + 1);
-        if (shown > 0 && box.offsetHeight > room) {
-          list.removeChild(li);
-          count(shown);
-          break;
-        }
-        shown++;
-      }
+    count();
+    if (box.hidden) return;
+    model.files.slice(0, OPEN_NAMES).forEach(function (name) {
+      var li = document.createElement("li");
+      window.liroSetText(li, name);
+      list.appendChild(li);
+    });
+    count();
+    while (list.children.length > 1 &&
+           (box.offsetHeight > root.clientHeight * OPEN_NAMES_SHARE || root.scrollHeight > root.clientHeight)) {
+      list.removeChild(list.lastChild);
+      count();
     }
-    // Details repeats the names only where some are not already in sight.
-    var all = !box.hidden && shown === model.documentCount;
-    filesLabel.hidden = all;
-    inDetails.hidden = all;
   }
 
   function renderWaiting() {
@@ -172,9 +170,9 @@
       fileList.appendChild(li);
     });
     window.liroSetText(document.getElementById("file-overflow"), model.filesOverflowText);
-    renderOpenNames();
 
     renderCertList();
+    renderOpenNames();
 
     // F5 §5.6: Approve is never the initially focused control — Cancel
     // gets it instead, so the user must move to Approve deliberately.
@@ -221,7 +219,11 @@
     window.liroAct("back");
   });
 
+  // Whatever changes the room there is changes how many names fit.
   window.addEventListener("resize", function () {
+    if (model) renderOpenNames();
+  });
+  document.getElementById("details").addEventListener("toggle", function () {
     if (model) renderOpenNames();
   });
 

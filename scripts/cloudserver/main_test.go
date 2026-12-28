@@ -38,7 +38,7 @@ func ask(t *testing.T, h http.Handler, method, path, body string) *httptest.Resp
 // the agent would refuse is caught here and not in front of a person.
 func TestTheAgentTakesTheLinksAndTheJobs(t *testing.T) {
 	s, _ := testServer(t)
-	for kind, sameOrigin := range map[string]bool{"one": true, "eight": true, "elsewhere": false} {
+	for kind, sameOrigin := range map[string]bool{"one": true, "many": true, "eight": true, "elsewhere": false} {
 		raw, err := s.link(kind, 1)
 		if err != nil {
 			t.Fatal(err)
@@ -53,6 +53,9 @@ func TestTheAgentTakesTheLinksAndTheJobs(t *testing.T) {
 		job, e := api.ParseCloudJob(ask(t, s.jobs(s.origin), http.MethodGet, link.JobURL.Path, "").Body.Bytes(), link.Origin, true)
 		if e != nil {
 			t.Fatalf("%s: %v", kind, e)
+		}
+		if want := map[string]int{"many": manyDocuments}[kind]; len(job.Request.Documents) != max(1, want) {
+			t.Errorf("%s: %d documents in one request", kind, len(job.Request.Documents))
 		}
 		if _, same := cloud.SameOrigin(job.ResultURL, link.Origin); same != sameOrigin {
 			t.Errorf("%s: the answer goes to %s", kind, job.ResultURL)
@@ -136,7 +139,7 @@ func TestThePageIsServed(t *testing.T) {
 	if err := json.Unmarshal(ask(t, h, http.MethodGet, "/links", "").Body.Bytes(), &links); err != nil {
 		t.Fatal(err)
 	}
-	if len(links["eight"]) != 9 || len(links["one"]) != 2 || len(links["elsewhere"]) != 1 {
+	if len(links["eight"]) != 9 || len(links["one"]) != 2 || len(links["many"]) != 1 || len(links["elsewhere"]) != 1 {
 		t.Errorf("the page has %d, %d and %d links", len(links["eight"]), len(links["one"]), len(links["elsewhere"]))
 	}
 }

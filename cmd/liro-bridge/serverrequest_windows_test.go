@@ -155,6 +155,7 @@ func TestTheNamesSomebodyElseSentAreInTheOpen(t *testing.T) {
 			vm := consent.BuildViewModel("https://erp.example.com", make([][]byte, len(tc.names)), tc.names, sixCertificates())
 			payload := withStepHeaderIn(locale, buildConsentInit(c, vm, "", ""))
 			payload["namesInTheOpen"] = true
+			evalNumber(t, win, "(document.getElementById('details').open = false, 1)")
 			if err := win.PostJSON(payload); err != nil {
 				t.Fatal(err)
 			}
@@ -177,7 +178,7 @@ func TestTheNamesSomebodyElseSentAreInTheOpen(t *testing.T) {
 				}); return n; })()`); cut != 0 {
 				t.Errorf("%s: %v names are cut", where, cut)
 			}
-			assertPageDoesNotScroll(t, win, where, "#cert-list")
+			assertPageDoesNotScroll(t, win, where, "#cert-list", "#file-list")
 			assertButtonsVisible(t, win, where, "#cert-list")
 			assertNoHorizontalOverflow(t, win, where)
 			openConsentDetails(t, win)

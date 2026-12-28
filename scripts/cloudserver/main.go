@@ -164,6 +164,9 @@ func certificate(dir, host string) (tls.Certificate, error) {
 	return tls.X509KeyPair(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), keyPEM)
 }
 
+// manyDocuments is how many the "many" link sends in one request.
+const manyDocuments = 12
+
 type server struct {
 	origin, other string
 	dir           string
@@ -205,7 +208,7 @@ func (s *server) page() http.Handler {
 	})
 	mux.HandleFunc("GET /links", func(w http.ResponseWriter, _ *http.Request) {
 		links := map[string][]string{}
-		for kind, count := range map[string]int{"one": 2, "elsewhere": 1, "eight": 9} {
+		for kind, count := range map[string]int{"one": 2, "many": 1, "elsewhere": 1, "eight": 9} {
 			for n := 1; n <= count; n++ {
 				l, err := s.link(kind, n)
 				if err != nil {
@@ -251,10 +254,18 @@ func (s *server) jobs(at string) http.Handler {
 		if kind == "elsewhere" {
 			to = s.other
 		}
+		content := base64.StdEncoding.EncodeToString(s.document)
+		documents := []map[string]string{{"name": "Test " + number + ".pdf", "content": content}}
+		if kind == "many" {
+			documents = nil
+			for i := range manyDocuments {
+				documents = append(documents, map[string]string{"name": fmt.Sprintf("Ugovor %d.pdf", i+1), "content": content})
+			}
+		}
 		writeJSON(w, map[string]any{
 			"protocol":  protocol,
 			"kind":      "documents",
-			"documents": []map[string]string{{"name": "Test " + number + ".pdf", "content": base64.StdEncoding.EncodeToString(s.document)}},
+			"documents": documents,
 			"resultUrl": to + "/result/" + id,
 		})
 	})
