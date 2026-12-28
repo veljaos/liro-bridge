@@ -54,3 +54,49 @@ In the sandbox, in Edge, with the same two programs.
 
 **What none of it shows:** a real card and its PIN, Firefox, and the owner's
 own computer. Those are the owner's.
+
+---
+
+## As read (2026-12-28)
+
+The first run used a build of `7d710f8`. It found the two faults of D-547 and
+D-548. The build for the owner is of `b8e7775`; what was repeated on it, or on
+the same source with the software token, is marked **final**.
+
+### P36
+
+| | read |
+|---|---|
+| a | **Held, final.** The installer asks to close the program first; after *OK* one product, one process, the icon and the `Run` entry. |
+| b | **Held, final.** 37 s, about 30 of them Windows waiting. |
+| c | **Held, final, for the settings, the allowed servers and the audit log.** Pairings and saved secrets were not in the sandbox, so for them it was **not measured**. |
+| d | **Held** on the first build. |
+| e | **Held, final**, with an `rc2` made for it, in both directions. |
+| f | **Held, final:** refused, nothing changed, the program still running. |
+
+### P37
+
+| | read |
+|---|---|
+| a | **Held, final**, with 21 and with 255 characters, at 100 % and at 225 %. |
+| b | **Held, final:** closed after 120 s, the server asked nothing. A first run measured nothing, because the program was not installed at the time. |
+| c | **Held, final.** Escape refuses. |
+| d | **Held, final**, with the software token. |
+| e | **False, then held, final.** Settings opened taller than the sandbox's screen and *Sačuvaj* was below its edge (D-548). That a removed server is asked about again was seen only after deleting the file, not after *Ukloni*. |
+| f | **Held, final**, after 0.5 s. |
+| g | **Held.** |
+
+### P38
+
+| | read |
+|---|---|
+| a | **Held, final.** Edge asks first whether to open Liro Bridge. |
+| b | **Held, final.** |
+| c | **Held, final.** |
+| d | **Held, final:** level B-B, with the software token. |
+| e | **Held, final.** |
+| f | **Held, final, but the count was wrong.** One is in hand and eight wait, so it is the tenth that is dropped and said in a box, not the ninth. |
+| g | **Held.** |
+
+**Not predicted, and false:** with the program's main window open, a clicked link
+did nothing until that window was closed (D-547).

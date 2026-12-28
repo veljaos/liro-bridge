@@ -51961,3 +51961,54 @@ tries, with SmartScreen on or off.
   product and one process with its icon.
 - **Not measured:** what an ordinary, non-administrator account is asked when the
   per-machine package updates.
+
+## D-546 — The update window's date ends with one full stop
+
+**Date:** 2026-12-28
+**Phase:** session 41; the owner saw "Objavljena 28.12.2026.." on a real 0.9.2
+
+The date was written with its own full stop and the sentence has one too. The
+date no longer brings one. A test reads the line in all three languages; it was
+red in all three before.
+
+## D-547 — A link clicked while the program's window is open is taken at once
+
+**Date:** 2026-12-28
+**Phase:** session 41, found while measuring row 3.1
+
+With the main window open from its icon, a clicked link did nothing at all until
+that window was closed. The loop that takes links was the one that opened the
+window, and it waited for it. Links now have a loop of their own
+(`watchForLinks`), and the question comes after 0.6 s with the window open. One
+signing window at a time is as before.
+
+## D-548 — No window opens larger than its screen
+
+**Date:** 2026-12-28
+**Phase:** session 41, found while measuring row 2.2
+
+Settings asks for 880 points. On a screen 823 pixels high it opened past the lower
+edge, with *Sačuvaj* cut off and nothing to scroll. A window that would pass the
+work area is now made to fit it, by the rule `Resize` already had, and its form
+scrolls. The stamp window's size test took CI's low screen for a fault; it now
+allows for exactly what the screen took.
+
+**Not measured:** a window dragged to a second monitor with a higher scale.
+
+## D-549 — A test server for the cloud channel, and a v1 test build that installs over the owner's
+
+**Date:** 2026-12-28
+**Phase:** session 41; the owner asked for the build and for the steps that need hands
+
+- **`scripts/cloudserver`** runs on one computer only and gives a page with links,
+  a log of everything it was asked, and a check of each signature it receives. Its
+  certificate is for `localhost` alone, is not an authority, and lasts 14 days.
+- **The build** is `1.0.0-rc1`, unsigned, from `b8e7775` with go1.26.5, in
+  `dist/v1-test`, which git does not keep. Windows sees its number as 1.0.0, so the
+  real 1.0.0 replaces it, and 0.9.5 does not.
+- **The certificate is installed by the person, by Windows' own steps.** A small
+  `.cmd` that would have done it with `certutil` was never written: Microsoft
+  Defender stopped the command that was to write it, twice, as
+  `Trojan:Win32/Ceprolad.A`. The likely reason is `certutil` in it; it ran nothing.
+  Both the installing and the removing were tried by hand in the sandbox, and
+  the steps are in `docs/handover-session-41.md`.
