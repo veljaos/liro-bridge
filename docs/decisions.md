@@ -51708,7 +51708,8 @@ because it comes after.
 
 ### What happened
 
-List 38 was issued on 2026-12-16 and signed with a new certificate. Every
+List 38 was issued on 2026-12-21 and signed with a new certificate, itself of
+2026-12-16. Every
 version up to 0.9.4 knows only the two old fingerprints, refuses it, and keeps
 the list it has. **Signing works.** What is wrong is a label: a certificate from
 an issuer that is new in list 38, three of them PKS's of 2026-12-17, is shown as
