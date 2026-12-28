@@ -116,3 +116,19 @@ the growing taken out on a copy, the test fails on all four desktops.
 
 The first reading said 429 in Cyrillic. The font file for that run left out the
 system's own font rules; with them back it was the 451 of item 68.
+
+---
+
+## P35 — the published 0.9.4 to the published 0.9.5, by its own button (2026-12-28)
+
+Windows Sandbox. The files are the ones on the release page. 0.9.4 starts with
+list 37 in its cache, as on a machine that had it before 21 December.
+
+| | predicted |
+|---|---|
+| **P35a** | 0.9.4 offers 0.9.5 within a minute. After *Install now* there is one product, 0.9.5, one process, the new one's, with its icon, and its log says that an older process was ended (D-541). |
+| **P35b** | The same with 0.9.4's main window open. |
+| **P35c** | The file 0.9.4 downloads has the published per-user package's SHA-256. |
+| **P35d** | 0.9.4 refuses list 38 before the update. 0.9.5 takes it after, and its cache holds 38. |
+| **P35e** | 0.9.3, which most people may still have, goes to 0.9.5 the same way, through the older button. |
+| **P35f** | **Least certain:** a per-machine 0.9.4 is offered the per-machine package, and either it asks for the administrator and replaces itself, or it is refused and stays whole. |
