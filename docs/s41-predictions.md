@@ -100,3 +100,19 @@ the same source with the software token, is marked **final**.
 
 **Not predicted, and false:** with the program's main window open, a clicked link
 did nothing until that window was closed (D-547).
+
+---
+
+## P39 — the second test build, before it is measured (2026-12-28)
+
+In the sandbox, with the software token except where there must be no card.
+
+| | predicted |
+|---|---|
+| **P39a** | With no reader, a link brings the approval window for a moment and then the box that says there is no reader. The server is told `CERT_NOT_FOUND`. |
+| **P39b** | With one document its name is in sight before *Odobri*, and *Detalji* does not repeat it. With twelve, five names and "...i još 7". |
+| **P39c** | The report of a server's request says "Rezultat je vraćen serveru https://localhost:8443." with nothing before it. |
+| **P39d** | With the card read made to take five seconds, as on the owner's computer, the next request's window is on screen within two seconds of the last one's going, and says that it is looking for the certificate. |
+| **P39e** | The server question has no strip: every point of it that is not text or a button is the window's white. |
+| **P39f** | The build installs over the owner's present one, `1.0.0-rc1` from `b8e7775`, with everything kept. |
+| **P39g** | **Least certain:** that a window which opens before its certificates still fits when they arrive, with long names and six of them. |

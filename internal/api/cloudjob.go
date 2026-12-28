@@ -87,6 +87,7 @@ func ParseCloudJob(raw []byte, application string, documentSigning bool) (CloudJ
 	if e != nil {
 		return refused, e
 	}
+	req.FromServer = true
 	return CloudJob{Request: req, ResultURL: env.ResultURL}, nil
 }
 

@@ -93,6 +93,30 @@ func TestTheNameIsWholeAtAnyTextSize(t *testing.T) {
 	}
 }
 
+// The name's block and the buttons' hide what scrolls under them, so they
+// are painted, in the window's own colour: in any other they are strips
+// across it (the owner saw them, session 41).
+func TestTheAskWindowsHaveNoStrips(t *testing.T) {
+	for _, a := range askCases {
+		win := openAsk(t, a)
+		if err := win.PostJSON(a.init(i18n.Load("sr-Latn"), askNames["an ordinary server"])); err != nil {
+			t.Fatal(err)
+		}
+		fitWindow(win, a.width, a.height)
+		if n := evalNumber(t, win, `(function () {
+			var page = getComputedStyle(document.body).backgroundColor, painted = 0;
+			document.querySelectorAll('.identity, .actions').forEach(function (e) {
+				if (e.getClientRects().length === 0) return;
+				painted += getComputedStyle(e).backgroundColor === page ? 1 : 100;
+			});
+			return painted;
+		})()`); n != 2 {
+			t.Errorf("%s: of the name's block and the buttons', not both are in the page's colour (%v)", a.page, n)
+		}
+		_ = win.Close()
+	}
+}
+
 // The same in the order the agent does it: a window just opened, filled and
 // made to fit at once, with nothing settled first and at the machine's own
 // text size. What it needs there is the machine's font, which is where the

@@ -133,6 +133,7 @@ func buildConsentInit(c *i18n.Catalogue, vm consent.ViewModel, notice, pinStays 
 			"consent.files_label":               c.T("consent.files_label"),
 			"consent.select_certificate_prompt": c.T("consent.select_certificate_prompt"),
 			"consent.copy_fingerprint":          c.T("consent.copy_fingerprint"),
+			"consent.files_overflow":            c.T("consent.files_overflow"),
 		},
 		"model": jsConsentModel{
 			DocumentCount:     vm.DocumentCount,

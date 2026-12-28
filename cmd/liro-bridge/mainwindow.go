@@ -509,9 +509,13 @@ func (m *mainWindow) open(ctx context.Context, inbox *jobs.Inbox, first flowStep
 		// hundred and twenty seconds, and none of them is spent on
 		// enumerating a smart card or creating a WebView2 instance
 		// (F7 §7.4).
-		m.remote.deadline = time.Now().Add(ConsentTimeout)
+		//
+		// A server's request opens its window before the card has been
+		// read; its clock starts when the certificates are in it (loop).
 		defer m.remote.endCountdown()
-		go m.watchConsentDeadline()
+		if m.listing == nil {
+			m.startConsentClock()
+		}
 	}
 
 	m.loop(ctx)
@@ -683,6 +687,15 @@ func (m *mainWindow) loop(ctx context.Context) {
 			default:
 			}
 			m.applyListing(l)
+			if m.remote != nil {
+				if code, why := m.narrowToRequest(l.err); code != "" {
+					// Nothing to ask about, so the window goes, and the
+					// person is told why by whoever brought them here.
+					m.remote.code, m.remote.notShown = code, why
+					return
+				}
+				m.startConsentClock()
+			}
 			if m.step == stepCertificate && !m.showingReport && !m.failed {
 				m.postCertificateStep()
 			}
@@ -1772,6 +1785,7 @@ func (m *mainWindow) postReport(r jobs.Report) {
 		abortMessage = m.c.T("main.aborted_pin")
 	}
 
+	returned := false
 	outputText := m.c.T("main.report_output_various")
 	if r.OutputDir != "" {
 		outputText = r.OutputDir
@@ -1781,7 +1795,14 @@ func (m *mainWindow) postReport(r jobs.Report) {
 		// answer to the program that asked. Saying "each document's own
 		// folder" would send the person looking for files that do not
 		// exist.
+		//
+		// A whole sentence, so without the label that stands before a
+		// folder: together they read "Sačuvano u vraćeno aplikaciji".
+		returned = true
 		outputText = m.c.T("main.report_output_returned")
+		if m.remote.req.FromServer {
+			outputText = fmt.Sprintf(m.c.T("main.report_output_returned_server"), m.applicationName())
+		}
 	}
 	// D56: when nothing was signed there is no output, and a row headed
 	// "Sačuvano u" is an assertion that there is. The row was
@@ -1805,13 +1826,14 @@ func (m *mainWindow) postReport(r jobs.Report) {
 	}
 
 	payload := map[string]any{
-		"type":         "report",
-		"title":        title,
-		"counts":       m.countsText(r),
-		"failures":     failures,
-		"outputText":   outputText,
-		"outputHidden": outputHidden,
-		"levelText":    levelText,
+		"type":           "report",
+		"title":          title,
+		"counts":         m.countsText(r),
+		"failures":       failures,
+		"outputText":     outputText,
+		"outputHidden":   outputHidden,
+		"outputSentence": returned,
+		"levelText":      levelText,
 		// And nothing to open: offering a folder for a batch that wrote
 		// no file into it sends a person looking for something that is
 		// not there, which is the same defect one control further on.

@@ -66,6 +66,10 @@ type remoteBatch struct {
 	// at least one document was attempted.
 	code errs.Code
 
+	// notShown is api.SignResult's NotShown, for a window that opened
+	// before anybody knew there was nothing to sign with.
+	notShown errs.Code
+
 	// deadline is when the person's 120 seconds run out.
 	deadline time.Time
 
@@ -117,6 +121,12 @@ func (b *remoteBatch) endCountdown() {
 // expire records that nobody answered in time.
 func (b *remoteBatch) expire() {
 	b.expiry.Do(func() { close(b.expired) })
+}
+
+// startConsentClock starts the person's 120 seconds.
+func (m *mainWindow) startConsentClock() {
+	m.remote.deadline = time.Now().Add(ConsentTimeout)
+	go m.watchConsentDeadline()
 }
 
 // watchConsentDeadline publishes how long the person has left, and

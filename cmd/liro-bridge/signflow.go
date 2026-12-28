@@ -432,6 +432,9 @@ func (m *mainWindow) postCertificateStep() {
 		pinStaysSentence(m.c, runtime.GOOS, m.cfg.PreferPKCS11, m.certInfos))
 	payload["otherProgramsText"] = otherProgramsSentence(m.c, ui.DisplayServer())
 	payload["step"] = m.headerFor(stepCertificate)
+	// A person who chose the documents knows what they are. One asked to
+	// sign somebody else's sees their names without opening anything.
+	payload["namesInTheOpen"] = m.remote != nil
 	if err := m.win.PostJSON(payload); err != nil {
 		slog.Error("signing flow: could not post the certificate step", "error", err)
 	}

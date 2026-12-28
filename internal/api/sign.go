@@ -91,6 +91,11 @@ type SignRequest struct {
 	// "Test" and presents itself as "Liro" (SPEC §6.6, F7 §2.2).
 	Application string
 
+	// FromServer is a request that came by a server's link (F14) rather
+	// than from a program on this computer. Application is then the
+	// server's address, and the person has just clicked and is waiting.
+	FromServer bool
+
 	Kind SignKind
 
 	// Thumbprint is the certificate the caller asked for, or empty when

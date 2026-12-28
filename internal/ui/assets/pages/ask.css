@@ -31,7 +31,8 @@
 .liro-name-stays .identity,
 .liro-actions-stay .actions {
   position: sticky;
-  background: var(--liro-color-surface);
+  /* The window's own colour: it only hides what scrolls under it. */
+  background: var(--liro-color-bg);
   z-index: 1;
 }
 

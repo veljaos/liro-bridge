@@ -27,6 +27,14 @@
     <p class="liro-display" id="signer-name"></p>
     <p class="liro-text-secondary" id="document-count"></p>
 
+    <!-- The names of documents somebody else sent, in the open: what is
+         being approved, before the button that approves it. As many whole
+         names as fit, and how many more there are (D-551). -->
+    <div id="open-names" class="liro-card liro-text-small" hidden>
+      <ul id="open-name-list"></ul>
+      <p id="open-name-more" hidden></p>
+    </div>
+
     <div id="select-prompt" class="liro-text-small" data-i18n="consent.select_certificate_prompt"></div>
     <div id="cert-notice" class="liro-text-small" hidden></div>
   </div>
@@ -49,7 +57,7 @@
             <button id="copy-fingerprint-btn" class="liro-btn liro-btn-secondary liro-btn-compact" data-i18n="consent.copy_fingerprint"></button>
           </span>
         </div>
-        <div data-i18n="consent.files_label"></div>
+        <div id="files-label" data-i18n="consent.files_label"></div>
         <ul id="file-list"></ul>
         <div id="file-overflow"></div>
       </div>

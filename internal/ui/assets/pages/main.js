@@ -247,6 +247,8 @@
     // beside it, which reads as a field that failed to fill rather than
     // as a batch that produced nothing.
     document.getElementById("report-output-row").hidden = payload.outputHidden === true;
+    // A sentence of its own has no label in front of it.
+    document.getElementById("report-output-label").hidden = payload.outputSentence === true;
     window.liroSetText(document.getElementById("report-output"), payload.outputText || "");
     var level = document.getElementById("report-level");
     window.liroSetText(level, payload.levelText || "");

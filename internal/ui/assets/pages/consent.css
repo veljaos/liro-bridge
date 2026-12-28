@@ -84,6 +84,22 @@ main {
   overflow-wrap: anywhere;
 }
 
+/* Names in the open: never cut and never behind a scroll. What does not
+   fit is counted under them (consent.js). */
+#open-name-list {
+  margin: 0;
+  padding-left: var(--liro-space-4);
+}
+
+#open-name-list li {
+  overflow-wrap: anywhere;
+}
+
+#open-name-more {
+  margin: 0;
+  font-weight: var(--liro-font-weight-semibold);
+}
+
 #file-list {
   margin: 0;
   padding-left: var(--liro-space-4);
