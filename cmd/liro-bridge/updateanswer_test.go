@@ -1,10 +1,13 @@
 package main
 
 import (
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/veljaos/liro-bridge/internal/i18n"
 	"github.com/veljaos/liro-bridge/internal/ui"
+	"github.com/veljaos/liro-bridge/internal/update"
 )
 
 // An update that failed has something to say, and the window has to be
@@ -44,5 +47,21 @@ func TestTheUpdateWindowsOtherAnswers(t *testing.T) {
 	}
 	if launched, dismissed := answer(ui.MessageTypeCancel, true); launched || !dismissed {
 		t.Errorf("not now: launched %v, dismissed %v", launched, dismissed)
+	}
+}
+
+// The date and the sentence each ended with a full stop, so an installed
+// 0.9.2 said "Objavljena 28.12.2026..".
+func TestTheReleaseDateEndsWithOneFullStop(t *testing.T) {
+	res := update.Result{Manifest: update.Manifest{
+		Version:  "1.2.3",
+		Released: time.Date(2026, 12, 28, 12, 0, 0, 0, time.Local),
+	}}
+	for _, locale := range []string{"sr-Latn", "sr-Cyrl", "en"} {
+		model := updateInitPayload(i18n.Load(locale), res)["model"].(map[string]any)
+		line, _ := model["releasedLine"].(string)
+		if !strings.HasSuffix(line, " 28.12.2026.") {
+			t.Errorf("%s: the update window says %q", locale, line)
+		}
 	}
 }

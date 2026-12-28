@@ -117,7 +117,7 @@ func answerUpdate(messages <-chan ui.Message, closed <-chan struct{}, install fu
 func updateInitPayload(c *i18n.Catalogue, res update.Result) map[string]any {
 	released := ""
 	if !res.Manifest.Released.IsZero() {
-		released = fmt.Sprintf(c.T("update.released_line"), res.Manifest.Released.Local().Format("02.01.2006."))
+		released = fmt.Sprintf(c.T("update.released_line"), res.Manifest.Released.Local().Format("02.01.2006")) // the sentence has the full stop
 	}
 	return map[string]any{
 		"type":    "init",
