@@ -1,10 +1,13 @@
 # The four validators before v1
 
 SPEC §16.7: v1 changes signing, so its output is checked in Adobe Acrobat
-Reader, the PKS and Inception validation services, and the eUprava validator
-before it is tagged. It has never been done for any release (D-523), so the
-first run may find something: it is done on a release candidate, with time left
-to fix what it finds.
+Reader, the EU's DSS, pyHanko and Poppler's pdfsig before it is tagged. All four
+are free and run on the owner's computer, so **no document, no name and no JMBG
+leaves it** (the owner's decision, D-552). PKS (<https://moje.eusluge.rs>) is
+optional; Inception and eUprava are not used.
+
+It has never been done for any release (D-523), so the first run may find
+something: it is done on a release candidate, with time left to fix what it finds.
 
 ## What changed in signing since 0.9.2, and so what the documents must show
 
@@ -13,68 +16,73 @@ to fix what it finds.
 - certificate chains are completed from the issuer's address (`internal/pades/cms/chain.go`);
 - on Linux and macOS, and on Windows where it is preferred, the signature comes from the card's PKCS#11 module.
 
+## What each one can tell
+
+| validator | what it proves | what it cannot |
+|---|---|---|
+| **Adobe** | what the recipient sees; it is stricter than the specification | it does not know MUP's authority |
+| **DSS** | conformance to the EU's own rules, and that the certificate is good by the Serbian Trusted List and MUP's revocation list | — |
+| **pyHanko** | every signature, and what was changed after it | it is not asked about trust here |
+| **pdfsig** | that what was signed and the signature are unchanged | something added after signing; a timestamp |
+
+None of them is a registered Serbian validation service. PKS is one, which is why
+it stays as an option.
+
 ## Prepared: nothing here needs a person
 
-- The documents to sign: `testdata/pdfs/blank.pdf` and `testdata/pdfs/made-up/tokovi.pdf`, which two invented people and a timestamp authority have already signed, with pyHanko.
-- `python scripts/validators/check.py <folder>` reads the signed documents with this project's own verifier and with pyHanko, on this machine. If it says something is not whole, nothing is taken to a validator: that is ours to fix first.
-- The form at the end of this file.
+`python scripts/validators/check.py <folder>` asks DSS, pyHanko, pdfsig and this
+project's own verifier about every document in a folder. It prints no name, and
+DSS is given no way to reach the network. With `--crl` it is given the issuer's
+revocation list, a public file: MUP's is at <http://crl.mup.gov.rs/MUPGradjaniCA4.crl>,
+is good for one day and is downloaded again for each run.
 
-## What a person does
+`python scripts/validators/check.py --try` proves the check itself: it signs the
+four documents below with a test certificate and breaks each in three ways.
+Read on 2026-12-28 (P41): all three accept every good signature, with and without
+a timestamp, and reject every changed byte. DSS and pyHanko also reject text
+added to the page after signing. pdfsig cannot tell that.
 
-**1. Sign four documents** with the release candidate, into one new, empty folder.
+What it needs, once: `mvn package` in `scripts/validators/dss` (Java 17, Maven),
+`pip install pyhanko`, and pdfsig, which on Windows is the one in the WSL Ubuntu.
 
-| | document | card | timestamp | stamp on the page |
-|---|---|---|---|---|
-| **A** | `blank.pdf` | MUP | yes | yes |
-| **B** | `blank.pdf` | MUP | none | none |
-| **C** | `tokovi.pdf` | MUP | yes | yes |
-| **D** | `blank.pdf` | Pošta | yes | yes |
+## What the owner does
 
-Rename each to its letter. D is left out if the card's holder does not agree: a
-validator is shown the name in the certificate. A second run of D from Linux is
-worth having and is not required.
+**1. Sign four documents** with the release candidate and a MUP card. On the owner's
+computer they are ready, under these names, in `dist/validators/to-sign/`.
 
-**2. Say they are signed**, and wait for the local check.
+| | document | timestamp | stamp on the page |
+|---|---|---|---|
+| **A** | `blank.pdf` | Pošta's test service | yes |
+| **B** | `blank.pdf` | none | none |
+| **C** | `tokovi.pdf` | Pošta's test service | yes |
+| **D** | `tokovi.pdf` | none | yes |
 
-**3. Take each to the four validators.**
+`tokovi.pdf` (`testdata/pdfs/made-up`) was already signed by two invented people
+and a timestamp authority, with pyHanko.
 
-> **A signature carries its owner's name, and a MUP one their JMBG.** Uploading
-> the document gives both to whoever runs the validator. For PKS, Inception and
-> eUprava that is what is being tested. The European Commission's demonstration
-> is not one of the four and is not given these documents.
+**2. Open each in Adobe**, and `dist/validators/test/BROKEN-ON-PURPOSE.pdf` too,
+which Adobe must reject. It carries only a test certificate.
 
-| validator | where | known |
-|---|---|---|
-| Adobe Acrobat Reader | the program, on this computer | free; nothing is uploaded |
-| Inception | *eValidacija*, <https://inception.rs/evalidacija-elektronskog-potpisa-cene> | its price page, as a search showed it on 2026-12-26: 60 RSD a report, sold in packages of 600 RSD, VAT not included. An account is probably needed |
-| PKS | registered for this service since 24.08.2021; its rules are at <http://v3.pksca.rs/docs/CPS%20PKSCA%20VALIDACIJA.pdf> | **no page for uploading a document was found.** The rules speak of a web service. Ask PKS CA how a single document is checked |
-| eUprava | — | **no page was found**, on the portal's signing page or by search. The owner named this validator, so they may know where it is |
+**3. Optional: PKS.** That does send the document, with the name and the JMBG in it.
 
-If PKS or eUprava turns out to have nothing a person can use, that is the
-owner's decision to record: which registered service stands in for it. Telekom
-Srbija has been registered for validation since 20.3.2026, by the same register
-(<https://www.mit.gov.rs/tekst/sr/583/registar-pruzalaca-kvalifikovanih-usluga-od-poverenja-.php>).
-
-**4. For each, write down the word it gives, and save its report.** The reports
-hold names, so they stay out of the repository.
+The steps, one action each, are in `docs/handover-session-41.md`.
 
 ## What is expected
 
-- **Adobe: "identity unknown" on A, B and C.** MUP's authority is not on Adobe's list. It is not a defect. What must be there is that the document has not been modified since it was signed, for every signature, in the Signature Panel. "At least one signature is invalid" or an empty panel is a defect.
-- **C shows the two invented people as untrusted everywhere.** Nobody issued their certificates. What is asked of C is that their signatures are *unaltered*, and that ours is good.
-- **A timestamp from freetsa.org is not a qualified one**, so A, C and D may be called valid with the time unproven. With a qualified authority set, they should not be.
-- **A MUP signature may lack validation data.** MUP's OCSP answers nobody and its revocation list is too large to embed (`docs/open-items.md`, item 52). A validator that reaches the list itself should still say valid; one that cannot may say "indeterminate". Write down which.
+- **Adobe: "identity unknown" everywhere.** MUP's authority is not on Adobe's list. It is not a defect. What must be there is that the document has not been modified since it was signed, for every signature, in the Signature Panel. "At least one signature is invalid" or an empty panel is a defect.
+- **DSS: `TOTAL_PASSED` for a MUP signature**, with MUP's list of that day. It said so of the owner's own signature of 2026-12-28. Without the list it says `INDETERMINATE`, which means it could not look.
+- **C and D show the two invented people as untrusted everywhere.** Nobody issued their certificates. What is asked is that their signatures are *unaltered*, and that ours is good.
+- **Pošta's test timestamp is not a qualified one**, so nobody has to trust the time in A and C.
+- **A MUP signature may lack validation data.** MUP's OCSP answers nobody and its revocation list is too large to embed (`docs/open-items.md`, item 52).
 
 ## The form
 
-One line a check. The result goes into `docs/decisions.md` with the release's record.
+The result goes into `docs/decisions.md` with the release's record.
 
-| document | validator | date | its word for our signature | other signatures unaltered | anything unexpected |
+| document | Adobe | DSS | pyHanko | pdfsig | anything unexpected |
 |---|---|---|---|---|---|
-| A | Adobe | | | — | |
-| B | Adobe | | | — | |
-| C | Adobe | | | | |
-| D | Adobe | | | — | |
-| A–D | Inception | | | | |
-| A–D | PKS | | | | |
-| A–D | eUprava | | | | |
+| A | | | | | |
+| B | | | | | |
+| C | | | | | |
+| D | | | | | |
+| broken on purpose | | rejected | rejected | rejected | |

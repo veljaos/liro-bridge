@@ -148,3 +148,36 @@ them, and WebKit's own sandbox on.
 | **P40c** | The log names `x11` under Xvfb and `wayland` under Weston. |
 | **P40d** | `TestTheAskWindowsHaveNoStrips` holds in WebKitGTK as it did in WebView2. |
 | **P40e** | **Least certain:** that a link opened with `xdg-open` reaches the program where there is no desktop to ask. |
+
+## P41 — the validators on this computer, tried with the test certificate (2026-12-28)
+
+Four documents as the owner will sign them, two with the timestamp of Pošta's test
+service and two with none, signed by this program with the software token.
+
+| | predicted |
+|---|---|
+| **P41a** | DSS, pyHanko and pdfsig call every signature whole in all four, the two invented people's in C and D among them. |
+| **P41b** | One byte changed in what was signed, and one changed in the signature: all three reject both, in all four. |
+| **P41c** | Text added to the page after signing: DSS and pyHanko reject it. **pdfsig does not**: it says "Not total document signed", which it also says of an honest earlier signature. |
+| **P41d** | DSS's own word is `INDETERMINATE` for all: nobody issued the test certificate. |
+
+### P40 as read (2026-12-28)
+
+| | read |
+|---|---|
+| **P40a** | **Held**, on both. |
+| **P40b** | **Held**: none before, none after, on Ubuntu (Xorg and Wayland) and Fedora (Wayland). |
+| **P40c** | **Held**, in the log on both, and in the audit entry of a refusal on Xorg. |
+| **P40d** | **Held**, on both. |
+| **P40e** | **Held.** |
+
+**What the rehearsal found was all in the kit**, and is fixed: it counted a window
+nobody had answered as one left behind; it opened a document with a command that
+does not exist; Fedora does not take a server's own certificate as an authority's;
+and it did not find a program that ran since login.
+
+### P41 as read (2026-12-28)
+
+**All four held.** Not predicted: the older documents in `testdata/pdfs/local` have
+timestamps our own verifier and pyHanko do not judge, for their digest (item 65)
+and for how they are labelled. DSS judges the signatures whole.

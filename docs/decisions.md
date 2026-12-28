@@ -52053,3 +52053,24 @@ that cannot be reached: a box on Windows, a notification elsewhere.
 
 **Not done:** opening a document before approving. The owner asked what it would
 take and not for it: `docs/open-items.md`, item 72.
+
+## D-552 — The four validators before v1 are free and run on the owner's computer: Adobe, the EU's DSS, pyHanko and pdfsig
+
+**Date:** 2026-12-28
+**Phase:** session 41; the owner's decision
+
+**Decided by the owner:** nothing with their name or JMBG leaves the computer. PKS
+(moje.eusluge.rs) is optional. Inception and eUprava are dropped. The real run has
+signatures without a timestamp too, not only with Pošta's test one.
+
+**What is given up, said plainly:** the four prove that a signature is whole, that
+it follows the EU's rules, and that its certificate was good by the Serbian list.
+None is a registered Serbian validation service.
+
+**Built:** `scripts/validators/check.py` asks DSS 6.5.2, pyHanko 0.37.0 and pdfsig
+24.02 at once, prints no name, and proves itself with documents broken on purpose.
+
+**Read (P41):** every good signature accepted and every changed byte rejected by all
+three. pdfsig does not see text added after signing. **DSS calls the owner's
+signature of 2026-12-28, made with a MUP card, `TOTAL_PASSED`** with MUP's
+revocation list of that day.
