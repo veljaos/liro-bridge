@@ -389,13 +389,21 @@ func TestAProtocolRequestIsToldWhichKindOfNothingThisIs(t *testing.T) {
 // optional and calling it twice is the same as calling it once.
 func openSigningFlowForTest(t *testing.T, locale string, gather func(context.Context) (cli.Report, error)) (*mainWindow, func() int) {
 	t.Helper()
-	in := blankPDFIn(t, t.TempDir())
-	input, err := newInteractiveInput(in)
-	if err != nil {
-		t.Fatal(err)
+	return openSigningFlowOf(t, locale, 1, gather)
+}
+
+func openSigningFlowOf(t *testing.T, locale string, documents int, gather func(context.Context) (cli.Report, error)) (*mainWindow, func() int) {
+	t.Helper()
+	var inputs []interactiveInput
+	for range documents {
+		input, err := newInteractiveInput(blankPDFIn(t, t.TempDir()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		inputs = append(inputs, input)
 	}
 
-	m := newSigningFlow(config.Default(), locale, flowRequest{inputs: []interactiveInput{input}})
+	m := newSigningFlow(config.Default(), locale, flowRequest{inputs: inputs})
 	m.gather = gather
 	m.auditStore = func() (*audit.Store, error) { return audit.NewStore(t.TempDir()) }
 

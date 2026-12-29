@@ -1,6 +1,9 @@
 Liro Bridge, potpisivanje PDF dokumenata kvalifikovanim elektronskim
 sertifikatom sa kartice ili USB tokena.
 
+*In English: to install on Windows, download the `.msi` without `-per-machine` in
+its name. The guide comes with it, in English too.*
+
 **Šta da preuzmete**
 
 Fajlovi su niže na ovoj stranici, pod *Assets*. Ime svakog sadrži broj
@@ -21,7 +24,7 @@ verzije ovog izdanja.
 protected your PC"). Program još nema Authenticode sertifikat. Kliknite
 **More info**, pa **Run anyway**. Uputstvo objašnjava zašto, sa slikom:
 prečica *Liro Bridge — uputstvo* u Start meniju posle instalacije, ili
-`Uputstvo.html` u folderu u koji je program instaliran. Isto uputstvo na
+`Uputstvo.html` u fascikli u koju je program instaliran. Isto uputstvo na
 engleskom je `Guide.html`, pored njega.
 
 **macOS odbija prvo otvaranje**, jer program nema Apple sertifikat.
@@ -35,5 +38,5 @@ taj sistem; od srpskih je to, koliko znamo, samo Pošta.
 - Windows 10 ili 11, 64-bitni.
 - Microsoft Edge WebView2 Runtime. Windows 11 ga već ima; ako nedostaje,
   instalacija će to reći i dati adresu.
-- Čitač kartica i middleware vašeg izdavača sertifikata (MUP, Pošta
+- Čitač kartica i middleware vašeg izdavaoca sertifikata (MUP, Pošta
   Srbije, Halcom).

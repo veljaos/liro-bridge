@@ -232,6 +232,43 @@ func bottomBrandBlue(img *image.NRGBA) int {
 	return n
 }
 
+// withoutBlackEdges cuts off the strips at the left, the right and the bottom
+// that are a window's unseen resize border: nothing on a screen, black in what
+// PrintWindow gives.
+func withoutBlackEdges(img *image.NRGBA) image.Image {
+	b := img.Bounds()
+	black := func(x, y int) bool {
+		c := img.NRGBAAt(x, y)
+		return c.R == 0 && c.G == 0 && c.B == 0
+	}
+	column := func(x int) bool {
+		for y := b.Dy() / 4; y < b.Dy()*3/4; y++ {
+			if !black(b.Min.X+x, b.Min.Y+y) {
+				return false
+			}
+		}
+		return true
+	}
+	row := func(y int) bool {
+		for x := b.Dx() / 4; x < b.Dx()*3/4; x++ {
+			if !black(b.Min.X+x, b.Min.Y+y) {
+				return false
+			}
+		}
+		return true
+	}
+	for b.Dx() > 100 && column(0) {
+		b.Min.X++
+	}
+	for b.Dx() > 100 && column(b.Dx()-1) {
+		b.Max.X--
+	}
+	for b.Dy() > 100 && row(b.Dy()-1) {
+		b.Max.Y--
+	}
+	return img.SubImage(b)
+}
+
 func shoot(t *testing.T, win ui.Window, name string) {
 	t.Helper()
 	shootWhen(t, win, name, nil)
@@ -284,11 +321,12 @@ func shootWhen(t *testing.T, win ui.Window, name string, want func(*image.NRGBA)
 		t.Fatal(err)
 	}
 	defer func() { _ = f.Close() }()
-	if err := png.Encode(f, img); err != nil {
+	shown := withoutBlackEdges(img)
+	if err := png.Encode(f, shown); err != nil {
 		t.Fatal(err)
 	}
 	fi, _ := f.Stat()
-	b := img.Bounds()
+	b := shown.Bounds()
 	t.Logf("SHOT %-32s %4dx%-4d %7d bytes  ink=%d", name+".png", b.Dx(), b.Dy(), fi.Size(), ink)
 }
 
@@ -356,7 +394,7 @@ func TestCaptureGuideScreens(t *testing.T) {
 	usable.Subject.DisplayName = "Ana Petrović"
 	usable.IssuerCN = "MUP Gradjani CA 4"
 	usable.Thumbprint = "9C41B7E0D3A25F881164ACD07E5B3F2A"
-	flow, _ := openSigningFlowForTest(t, locale, func(ctx context.Context) (cli.Report, error) {
+	flow, _ := openSigningFlowOf(t, locale, len(paths), func(ctx context.Context) (cli.Report, error) {
 		return cli.Report{
 			Readers:      []platform.ReaderState{{Name: "Generic Smart Card Reader", CardPresent: true}},
 			Certificates: []cli.CertRow{{OnHardware: true, Info: usable}},

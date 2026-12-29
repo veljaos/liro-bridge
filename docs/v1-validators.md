@@ -65,7 +65,47 @@ which Adobe must reject. It carries only a test certificate.
 
 **3. Optional: PKS.** That does send the document, with the name and the JMBG in it.
 
-The steps, one action each, are in `docs/handover-session-41.md`.
+### The steps, one action each
+
+Needs the release candidate installed, a MUP card, and Adobe Acrobat Reader.
+
+**A and C: with a timestamp and a stamp**
+
+1. Put the MUP card in the reader.
+2. Open Liro Bridge.
+3. At the bottom, click *Podešavanja*.
+4. Under *Servis za vremenske žigove*, choose *Drugi izdavalac (unesite adresu)*.
+5. As the address, type `https://test-tsa.ca.posta.rs/timestamp1`.
+6. As the user name, type `Test.Korisnik`.
+7. As the password, type `123456`.
+8. Click *Sačuvaj*.
+9. Click *Izaberi...* and choose `A.pdf` and `C.pdf` together.
+10. Click *Dalje*.
+11. Click your certificate, then *Odobri*.
+12. Choose *Potpiši sa definisanim pozicijama*, then *Potpiši*.
+13. Type the PIN.
+14. Click *Završi*.
+
+**D: no timestamp, with a stamp**
+
+15. In *Podešavanja*, choose *Bez vremenskog žiga*, then *Sačuvaj*.
+16. Sign `D.pdf` as in steps 9 to 14.
+
+**B: no timestamp, no stamp**
+
+17. Sign `B.pdf` the same way, but in step 12 choose *Potpiši bez vizuelnog prikaza*.
+
+**Adobe**
+
+18. Open `A-signed.pdf` in Adobe.
+19. Open the *Signature Panel*.
+20. Write down what it says about each signature.
+21. Do the same with `B-signed.pdf`, `C-signed.pdf` and `D-signed.pdf`.
+22. Do the same with `dist/validators/test/BROKEN-ON-PURPOSE.pdf`. Adobe must reject it.
+23. In *Podešavanja*, put the timestamp back as it was.
+
+Then say that the four are signed. DSS, pyHanko and pdfsig need nobody:
+`python scripts/validators/check.py --crl <MUP's list of that day> <folder with the four>`.
 
 ## What is expected
 

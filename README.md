@@ -7,8 +7,12 @@ The private key never leaves the card, the document never leaves the
 machine except back to the program or server that asked for it to be signed,
 and no signature is ever created without a human clicking a button.
 
-This project is under construction. See `docs/SPEC.md` for the full
-specification and `docs/phases/` for the phased build plan.
+**To sign documents,** read the guide: [Uputstvo](docs/guide/Uputstvo.html) in
+Serbian, or [Guide](docs/guide/Guide.html) in English. It is also installed with
+the program. **To send documents to be signed from another program,** read
+[`docs/PROTOCOL.md`](docs/PROTOCOL.md) and
+[the TypeScript SDK](sdk/typescript/README.md). The full specification is
+[`docs/SPEC.md`](docs/SPEC.md).
 
 ## Verifying a signature independently (F2)
 
@@ -124,11 +128,9 @@ card has ever been in the reader.
 
 Two further things worth knowing before relying on this backend:
 
-- **A signature made with a Serbian card through PKCS#11 reaches B-T at best,
-  not the B-LT the specification defaults to.** Neither card carries its own
-  issuing certificate, so the chain the token can supply is empty and there is
-  nothing for a `/DSS` to carry. Completing the chain is the caller's work and
-  is not built yet.
+- **Neither Serbian card carries its own issuing certificate**, so the program
+  downloads it from the address in the person's certificate. Offline, a signature
+  made through PKCS#11 reaches B-T at best, not B-LT.
 - **Adobe Reader will say "signature validity unknown" for these documents.**
   That is a statement about the trust anchor — Adobe does not carry the Serbian
   CAs in its own store — and not about the signature. Any program signing with

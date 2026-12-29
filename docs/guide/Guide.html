@@ -75,12 +75,19 @@ certificate on your smart card or USB token.</p>
 <a href="Uputstvo.html">Uputstvo.html</a> is the one that is right.</p>
 </div>
 
+<div class="note">
+<p>The pictures and the button names here are in Serbian, which is how the program
+starts. To see it in English, open it, click <strong>Podešavanja</strong>, choose
+<em>English</em> under <strong>Jezik</strong>, and click
+<strong>Sačuvaj</strong>.</p>
+</div>
+
 <div class="toc">
   <strong>Contents</strong>
   <ul>
     <li><a href="#before">1. What you need first</a></li>
     <li><a href="#install">2. Installing</a></li>
-    <li><a href="#smartscreen">3. The warning you will see the first time</a></li>
+    <li><a href="#smartscreen">3. The warning when you open the downloaded file</a></li>
     <li><a href="#antivirus">4. If your antivirus quarantines it</a></li>
     <li><a href="#first">5. Your first signature, step by step</a></li>
     <li><a href="#where">6. Where the signed documents go</a></li>
@@ -93,30 +100,31 @@ certificate on your smart card or USB token.</p>
   </ul>
 </div>
 
-<p>Liro Bridge is a small program that sits on your own computer. The
-document you sign <strong>goes nowhere</strong> — not to the internet, not
-to us. The private key never leaves the card, and no signature is ever
+<p>Liro Bridge is a small program that sits on your own computer. A document
+you choose yourself <strong>never leaves your computer</strong>. A document a
+website sends you to sign goes back only to that website. We receive neither. The private key never leaves the card, and no signature is ever
 made without you clicking a button.</p>
 
 <h2 id="before">1. What you need first</h2>
 
 <p>Liro Bridge does not talk to your card directly. That is done by
 <em>middleware</em> — the program that came with your certificate. If it is
-not installed, Windows cannot see the card, so neither can Liro Bridge.</p>
+not installed, Windows cannot see the card, so neither can Liro Bridge. If you do
+not have it, download it from your issuer's site.</p>
 
 <table>
   <tr><th>Certificate issuer</th><th>What must already be installed</th></tr>
-  <tr><td>MUP (Serbian ID card with a chip)</td><td>a card reader + <strong>TrustEdgeID</strong> (NetSeT)</td></tr>
-  <tr><td>Pošta Srbije</td><td>a card reader + <strong>TrustEdgeID</strong> (NetSeT)</td></tr>
-  <tr><td>Halcom</td><td>a reader or USB token + <strong>Nexus Personal</strong></td></tr>
+  <tr><td>MUP (Serbian ID card with a chip), <a href="http://ca.mup.gov.rs/">ca.mup.gov.rs</a></td><td>a card reader + <strong>TrustEdgeID</strong> (NetSeT)</td></tr>
+  <tr><td>Pošta Srbije, <a href="https://www.ca.posta.rs/">www.ca.posta.rs</a></td><td>a card reader + <strong>TrustEdgeID</strong> (NetSeT)</td></tr>
+  <tr><td>Halcom, <a href="https://www.halcom.com/rs/">www.halcom.com/rs</a></td><td>a reader or USB token + <strong>Nexus Personal</strong></td></tr>
 </table>
 
 <p>Beyond that you need 64-bit Windows 10 or 11. For Linux and the Mac, see
 <a href="#linux">section 11</a> and <a href="#macos">section 12</a>.</p>
 
 <div class="note">
-<p><strong>How to check that Windows sees your card.</strong> Insert the
-card, open <em>Device Manager</em> and look under <em>Smart card
+<p><strong>How to check that Windows sees your reader.</strong> Click
+<em>Start</em>, open <em>Device Manager</em> and look under <em>Smart card
 readers</em>. If the reader is listed with no yellow mark beside it, the
 hardware is fine. If Liro Bridge still finds no certificate, the
 middleware from the table above is what is most likely missing.</p>
@@ -125,13 +133,27 @@ middleware from the table above is what is most likely missing.</p>
 <h2 id="install">2. Installing</h2>
 
 <ol>
-  <li>Open the releases page and download the file whose name ends in
+  <li>Open the releases page: <a href="https://github.com/veljaos/liro-bridge/releases/latest">github.com/veljaos/liro-bridge/releases/latest</a></li>
+  <li>Near the bottom, under <em>Assets</em>, click the file whose name ends in
     <span class="path">-x64.msi</span>.</li>
   <li>Double-click the downloaded file.</li>
-  <li>It takes a few seconds and <strong>does not ask for administrator
-    rights</strong> — no blue window appears asking whether you want to
-    allow this app to make changes to your device.</li>
+  <li>Windows shows a warning. Do what <a href="#smartscreen">section 3</a>
+    says.</li>
+  <li>Wait a few seconds. The installation <strong>does not ask for an
+    administrator's password</strong>.</li>
 </ol>
+
+<p>It worked if the Start menu has <em>Liro Bridge</em> in it. Now check your
+card:</p>
+
+<ol>
+  <li>Put the card in the reader.</li>
+  <li>Open <em>Liro Bridge</em> from the Start menu.</li>
+  <li>At the bottom of the window, click <em>Sertifikati</em> (Certificates).</li>
+</ol>
+
+<p>If you see your name, everything is ready. If you do not, the middleware from the
+table in <a href="#before">section 1</a> is most likely missing.</p>
 
 <p>The program installs into your own user profile, at
 <span class="path">%LOCALAPPDATA%\Programs\Liro Bridge</span>, and the
@@ -145,15 +167,14 @@ rights, and exists for administrators deploying it through Group Policy.
 If you are installing for yourself, <strong>you do not want it</strong>.</p>
 </div>
 
-<h2 id="smartscreen">3. The warning you will see the first time</h2>
+<h2 id="smartscreen">3. The warning when you open the downloaded file</h2>
 
-<p>The first time you run it, Windows shows a warning. This is expected
+<p>When you open the downloaded file, Windows shows a warning. This is expected
 and is not a sign that anything is wrong.</p>
 
 <p>The reason is simple: for Windows to recognise a program as known, its
 publisher has to buy a code-signing certificate. Liro Bridge does not have
-one yet. Until it does, everybody sees a warning the first time they run
-it.</p>
+one yet. Until it does, everybody who installs it sees a warning.</p>
 
 <div class="note">
 <p><strong>The warning appears in whatever language your Windows is
@@ -210,8 +231,8 @@ either direction. It means only that the question “who made this?” cannot
 be answered from the file itself.</p>
 
 <p>Since that line cannot tell you whether the file is ours, check it
-yourself — it takes half a minute. The releases page lists a SHA-256
-digest for every file, and <a href="#antivirus">section 4</a> shows how
+yourself — it takes a minute. The releases page shows a digest beside every file,
+after the word <em>sha256:</em>, and <a href="#antivirus">section 4</a> shows how
 to compute one and compare it. If they match, the file is byte for byte
 the one we published, which is a stronger check than a publisher's
 name.</p>
@@ -229,7 +250,7 @@ version you downloaded.</p>
 
 <figure>
   <img src="slike/09-upozorenje-izdavac.png" alt="An “Open File - Security Warning” dialog: the publisher could not be verified, Publisher reads Unknown Publisher, with Run and Cancel buttons.">
-  <figcaption>The same question in another window. Yours will name the file you downloaded.</figcaption>
+  <figcaption>The same question in another window. This picture is an older one: yours will name the <span class="path">.msi</span> you downloaded.</figcaption>
 </figure>
 
 <p>The <strong>Publisher</strong> line reads <strong>Unknown
@@ -257,11 +278,13 @@ of traits, so automated scanners sometimes confuse the two.</p>
 
 <p>What to do:</p>
 <ol>
-  <li><strong>First check the file really is ours.</strong> The releases
-    page lists a SHA-256 digest for every file. In PowerShell run:
-    <br><code>Get-FileHash -Algorithm SHA256 path\to\file.msi</code>
-    <br>and compare what it prints with what the page says. If they
-    differ, <strong>do not</strong> add an exception — that file is not
+  <li><strong>First check the file really is ours.</strong> If the antivirus has
+    already removed it, download it again from the releases page (<a href="https://github.com/veljaos/liro-bridge/releases/latest">github.com/veljaos/liro-bridge/releases/latest</a>). Click
+    <em>Start</em>, type <code>PowerShell</code> and press Enter. Type
+    <code>Get-FileHash</code> and a space, drag the downloaded file into that
+    window and press Enter. Compare what it prints with what the releases page
+    shows beside the file's name, after the word <em>sha256:</em>. Capital and
+    small letters do not matter. If they differ, <strong>do not</strong> add an exception — that file is not
     the one we published.</li>
   <li>If they match, add an antivirus exception for the folder
     <span class="path">%LOCALAPPDATA%\Programs\Liro Bridge</span>.</li>
@@ -302,13 +325,22 @@ the PDFs inside it.</p>
   <figcaption>Click the row with your certificate, then <strong>Odobri</strong> (Approve).</figcaption>
 </figure>
 
+<p>If there are several, choose the one with <strong>za potpisivanje</strong> (for
+signing) under the name. The one that says <em>za prijavu</em> (for login) cannot
+sign.</p>
+
 <p><em>Odobri</em> stays disabled until you have chosen a certificate. That
 is deliberate: a signature is only ever made after a choice you made on
 purpose.</p>
 
 <p>If you want to see exactly what is being signed, open
-<strong>Detalji</strong> (Details) — it lists every document name and a
-fingerprint of the whole batch.</p>
+<strong>Detalji</strong> (Details) — it lists every document name and
+the batch fingerprint, a number that tells this group of documents from any
+other.</p>
+
+<p>If the program says some documents are <strong>already signed</strong>, click
+<strong>Preskoči ih i potpiši ostale</strong> (Skip them and sign the rest). It
+happens when you drag in a folder that also holds documents signed earlier.</p>
 
 <h3>Step 3 — choose what the signature looks like</h3>
 
@@ -318,18 +350,36 @@ fingerprint of the whole batch.</p>
 </figure>
 
 <table>
-  <tr><td><strong>Potpiši birajući poziciju potpisa</strong><br>Sign, choosing where it goes</td>
-      <td>A page of the document opens and you drag the stamp where it belongs. The position is remembered for next time.</td></tr>
-  <tr><td><strong>Potpiši sa definisanim pozicijama</strong><br>Sign in a fixed corner</td>
+  <tr><td><strong>Potpiši birajući poziciju potpisa</strong><br>Sign, choosing where the signature goes</td>
+      <td>A page of the document opens. Drag the stamp (the visible mark of the signature) where it belongs, then click <strong>Koristi ovu poziciju</strong> (Use this position). It is remembered for next time.</td></tr>
+  <tr><td><strong>Potpiši sa definisanim pozicijama</strong><br>Sign using a set position</td>
       <td>The stamp goes in the corner you pick, on every document.</td></tr>
-  <tr><td><strong>Potpiši bez vizuelnog prikaza</strong><br>Sign with no visible mark</td>
+  <tr><td><strong>Potpiši bez vizuelnog prikaza</strong><br>Sign with nothing shown on the page</td>
       <td>Nothing is drawn on the page. The signature is still completely valid and every PDF reader can see it — you just cannot.</td></tr>
 </table>
+
+<div class="note">
+<p><strong>If a window says “Bez vremenskog žiga” (No timestamp):</strong> a
+timestamp is proof of when the document was signed, and a separate service issues
+it. The window appears when no such service is chosen, or it did not answer.</p>
+<ul>
+  <li>If you do not need a timestamp, click <strong>Potpiši bez vremenskog
+    žiga</strong> (Sign without a timestamp). The signature is valid.</li>
+  <li>If you do not know whether you need one, ask whoever the document is
+    for.</li>
+  <li>If you do, click <strong>Podesi izdavaoca vremenskog žiga</strong>
+    (Configure a timestamp authority) and see
+    <a href="#settings">section 8</a>.</li>
+</ul>
+</div>
 
 <h3>Step 4 — enter your PIN</h3>
 
 <p>After you click <em>Potpiši</em>, Windows asks for your card's PIN the
 first time. <strong>That window is Windows's own, not ours</strong>.</p>
+
+<p>Some cards ask for the PIN before every signature. The program says so
+beforehand, and it is not a fault.</p>
 
 <div class="stop">
 <p><strong>After the first PIN, the program can sign again without asking
@@ -357,6 +407,14 @@ national ID card, a visit to a MUP counter.</p>
 <p>If one document fails, the program skips it and carries on. You will
 not have to enter your PIN again because of one bad file.</p>
 
+<div class="note">
+<p><strong>If you have more than 300 documents,</strong> split them into several
+batches. One batch can take at most 30 minutes, and in that time an ID card signs
+about 400 documents. If the time runs out, the program stops and its report names
+every document that was not signed. The ones before them are signed and saved:
+sign only the named ones again.</p>
+</div>
+
 <h3>Step 6 — done</h3>
 
 <figure>
@@ -364,19 +422,77 @@ not have to enter your PIN again because of one bad file.</p>
   <figcaption>The report says how many were signed and where they went. <strong>Otvori fasciklu</strong> (Open folder) takes you straight there.</figcaption>
 </figure>
 
+<p>It worked if the number beside <strong>potpisano</strong> (signed) is the number of
+your documents. If it is not, look at the list <strong>Šta nije uspelo</strong>
+(What did not work): it says why beside each document. Then click
+<strong>Završi</strong> (Finish), or <strong>Potpiši još dokumenata</strong> (Sign
+more documents).</p>
+
 <div class="ok">
 <p><strong>The signature level</strong> at the bottom says how well the
 signature will hold up over time:</p>
 <ul>
   <li><strong>B-LT</strong> — signature, timestamp, and proof that the
-    certificate was not revoked at the time. This is what you want.</li>
+    certificate was not revoked at the time. This is the highest level.</li>
   <li><strong>B-T</strong> — signature and timestamp.</li>
   <li><strong>B-B</strong> — signature only, no timestamp. Still valid,
     but it does not prove <em>when</em> it was made. If you see this and
     expected more, <em>Bez vremenskog žiga</em> (no timestamp) is chosen
-    in <em>Settings</em>, or no authority is chosen, or it did not answer.</li>
+    in <em>Settings</em>, or no timestamp authority is chosen, or it did not
+    answer.</li>
 </ul>
 </div>
+
+<h3>Next time</h3>
+
+<p>Put the card in and open <em>Liro Bridge</em> from the Start menu, or right-click
+the program's icon by the clock and choose <em>Otvori Liro Bridge</em> (Open Liro
+Bridge). If you do not see the icon, click the arrow
+<strong>^</strong> by the clock.</p>
+
+<h3 id="request">When a website or another program sends the documents</h3>
+
+<p>If your company uses a website or a program connected to Liro Bridge, the
+approval window opens by itself when you ask for a signature there.</p>
+
+<p><strong>The first time, the program asks whether you allow that website</strong>,
+or shows a number to type into the other program. Allow only what you use
+yourself. Allowing it signs nothing: you still approve every request.</p>
+
+<figure>
+  <img src="slike/12-zahtev-servera.png" alt="The window “Odobrite potpis” (Approve signature): the names of three documents as links, the certificate, the address of the website that sent the request, and the buttons Otkaži and Odobri.">
+  <figcaption>Beside the word <em>Aplikacija</em> (Application) it says who is asking.</figcaption>
+</figure>
+
+<ol>
+  <li>Look at who is asking. If you do not recognise it, or did not ask for a
+    signature, click <strong>Otkaži</strong> (Cancel).</li>
+  <li>Click a document's name to read it, then <strong>Zatvori</strong> (Close).
+    If there are more than five, all the names are under <strong>Detalji</strong>
+    (Details).</li>
+  <li>Click your certificate, then <strong>Odobri</strong> (Approve). The rest is
+    as in steps 3 and 4.</li>
+</ol>
+
+<figure>
+  <img src="slike/13-pregled.png" alt="The window “Pregled dokumenta” (Document preview): a page of the document, buttons for turning pages and enlarging at the top, the document's name and the button Zatvori at the bottom.">
+  <figcaption>The document is only shown: nothing in it can run, and its links do not work.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>You have two minutes to answer.</strong> The time stands still while
+    a document is open and starts again when you close it. In all you have at most
+    15 minutes. If the time runs out, nothing was signed: ask for the signature
+    again.</li>
+  <li><strong>If it says that part of a page may not be shown as it should
+    be,</strong> you can sign the document, but look at it first where it was sent
+    from.</li>
+  <li><strong>If it says that only fingerprints arrived,</strong> the document was
+    not sent to your computer and cannot be opened here. Look at it where the
+    request came from.</li>
+  <li>The signed document goes back to whoever asked for it and is not kept on your
+    computer.</li>
+</ul>
 
 <h2 id="where">6. Where the signed documents go</h2>
 
@@ -430,29 +546,34 @@ its digest, not by its holder's name.</p>
   <figcaption>At the bottom of the main window, or right-click the icon near the clock → <em>Podešavanja</em>.</figcaption>
 </figure>
 
+<p><strong>When you change something, click Sačuvaj (Save).</strong>
+<em>Zatvori</em> (Close) closes the window without saving.</p>
+
 <p>What you are most likely to change:</p>
 
 <table>
   <tr><td><strong>Jezik</strong> — Language</td><td>Serbian (Latin), Serbian (Cyrillic) or English.</td></tr>
-  <tr><td><strong>Pokreće se sa Windows-om</strong> — Start with Windows</td><td>ready as soon as you sign in.</td></tr>
+  <tr><td><strong>Pokreće se sa Windows-om</strong> — Starts with Windows</td><td>ready as soon as you sign in.</td></tr>
   <tr><td><strong>Servis za vremenske žigove</strong> — Timestamp authority</td><td>four choices: a qualified authority (contract needed), the free FreeTSA.org, no timestamp, or another authority by address. Each says what the recipient will see. Until you choose, the program asks every time you sign.</td></tr>
   <tr><td><strong>Nivo potpisa</strong> — Signature level</td><td><em>Najbolji dostupan</em> (the best available) is the default: B-LT where your certificate's issuer allows it, B-T where it does not. Choose a level only if you need exactly that one: a signature that cannot reach it is then not saved at all.</td></tr>
-  <tr><td><strong>Sufiks izlazne datoteke</strong> — Name suffix</td><td><span class="path">-signed</span> unless you change it.</td></tr>
+  <tr><td><strong>Sufiks izlazne datoteke</strong> — Output file suffix</td><td><span class="path">-signed</span> unless you change it.</td></tr>
 </table>
 
 <h2 id="trouble">9. If something does not work</h2>
 
-<h3>I click the program and nothing happens</h3>
-<p>The usual cause is a missing <strong>WebView2</strong> — the component
+<h3>The program does not open</h3>
+<p>If you downloaded a file that ends in <span class="path">.exe</span>, it is not
+the installer. Delete it and download <span class="path">-x64.msi</span>
+(section 2).</p>
+<p>If you see a message about WebView2, the computer is missing <strong>WebView2</strong> — the component
 Liro Bridge uses to draw its windows. Windows 11 has it built in; some
 Windows 10 machines, especially ones kept off the internet by company
 policy, do not.</p>
-<p>The program tells you so in a message. The fix is to install the
-<em>Microsoft Edge WebView2 Runtime</em>, which is free and comes from
-Microsoft. If you are not allowed to install software, this one is for
+<p>The fix is to install the <em>Microsoft Edge WebView2 Runtime</em>. It is free,
+it comes from Microsoft, and the message has its address. If you are not allowed to install software, this one is for
 whoever looks after the computers.</p>
 
-<h3>“Nije pronađen nijedan čitač kartica” — no card reader found</h3>
+<h3>“Čitač kartica nije pronađen” — no card reader found</h3>
 <p>The reader is not plugged in, or Windows cannot see it. Unplug it, try
 another USB port, and check Device Manager (section 1).</p>
 
@@ -461,8 +582,8 @@ another USB port, and check Device Manager (section 1).</p>
 in. On a USB token, check that its light is on.</p>
 
 <h3>“Windows servis za pametne kartice nije pokrenut” — the Smart Card service is not running</h3>
-<p>Windows's own <em>Smart Card</em> service has stopped. Restarting the
-computer is the quickest fix. If it keeps happening, tell whoever looks
+<p>Windows's own <em>Smart Card</em> service has stopped. Connect the reader. If that does not help, restart the
+computer. If it keeps happening, tell whoever looks
 after the computers — the service has been set not to start on its own.</p>
 
 <h3>“Na ovoj kartici nije pronađen sertifikat za potpisivanje”</h3>
@@ -471,7 +592,7 @@ signing. Most often the middleware from section 1 is missing. It is also
 worth checking that the certificate has not expired.</p>
 
 <h3>I signed, but I cannot see anything on the document</h3>
-<p><em>Sign with no visible mark</em> was probably chosen at step 3. The
+<p><em>Potpiši bez vizuelnog prikaza</em> (Sign with nothing shown on the page) was probably chosen at step 3. The
 document <strong>is</strong> signed — open it in Adobe Reader and you will
 see the signature bar across the top. If you want a visible stamp, sign
 the original again and pick one of the first two options.</p>
@@ -494,7 +615,8 @@ access and whether there is a newer version of the program.</p>
 <h2 id="uninstall">10. Uninstalling</h2>
 
 <p>If you connected Liro Bridge to a program or a site, disconnect it first:
-<em>Settings</em> → <em>Connected applications</em> → <em>Disconnect</em>.
+<em>Settings</em> → <em>Connected applications</em> → <em>Disconnect</em>, and
+<em>Servers that may send requests</em> → <em>Remove</em>.
 Uninstalling does not remove those connections.</p>
 
 <ol>
@@ -532,7 +654,7 @@ different is here.</p>
 
 <h3>Installing</h3>
 <ol>
-  <li>From the release page, download the <span class="path">.deb</span> for
+  <li>From the releases page (<a href="https://github.com/veljaos/liro-bridge/releases/latest">github.com/veljaos/liro-bridge/releases/latest</a>), download the <span class="path">.deb</span> for
     Ubuntu 24.04 and Debian, or the <span class="path">.rpm</span> for
     Fedora.</li>
   <li>In a terminal, in the folder you downloaded it to, run
@@ -596,7 +718,7 @@ ones that is, as far as we know, only <strong>Pošta Srbije</strong>
 <h3>Installing</h3>
 <p>You need macOS 11 or later.</p>
 <ol>
-  <li>Download the <span class="path">.zip</span> with
+  <li>From the releases page (<a href="https://github.com/veljaos/liro-bridge/releases/latest">github.com/veljaos/liro-bridge/releases/latest</a>), download the <span class="path">.zip</span> with
     <span class="path">macos-probna-verzija</span> in its name, and open
     it.</li>
   <li>Drag <strong>Liro Bridge</strong> to <em>Applications</em> and open it.
