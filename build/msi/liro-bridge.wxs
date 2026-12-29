@@ -196,6 +196,16 @@
       <![CDATA[NOT LIROSIGNING]]>
     </Condition>
 
+    <!-- ================================================================
+         D-558: a package opened by hand while an older version runs.
+
+         Windows asks whether to close it. Up to 0.9.3 the agent has no
+         window that Windows can close, so "OK" brought the same question
+         back without end. With this, OK ends it. Nothing is lost: the
+         condition above has already refused if a batch is being signed.
+    ================================================================ -->
+    <Property Id="MSIRMSHUTDOWN" Value="1" />
+
     <?if $(var.Scope) = perUser ?>
     <!-- ================================================================
          D63: this package is not for a computer where Liro Bridge is
