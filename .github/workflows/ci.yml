@@ -1247,7 +1247,15 @@ jobs:
   # the application bundle. What it cannot measure is in F13 §4: a person
   # clicking Approve, a card, and Gatekeeper meeting an unsigned program.
   # Pinned for D-442's reason: the label is what the job checks against.
+  #
+  # Once per commit, not twice: a push to a branch with an open pull
+  # request is two events for the same code, and the second Mac was what
+  # GitHub did not have in nine of the eleven red runs to 2026-12-29. A
+  # pull request from somebody else's fork has no push event here, so it
+  # still gets its Mac. **A run can still be red because no Mac came**;
+  # it then says "cancelled" for this job, with no step run ([[D-556]]).
   macos:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4

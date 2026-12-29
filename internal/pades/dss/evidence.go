@@ -209,6 +209,14 @@ func fetchCRL(ctx context.Context, cert, issuer *x509.Certificate, notBefore tim
 			mem.remember(raw)
 			continue
 		}
+		if n := int64(len(body)); n > maxArtefactSize {
+			// It did not declare its size, so it had to be read to be
+			// measured. Once in a batch, as for one that did (D52).
+			mem.rememberOversize(raw, n)
+			slog.Warn("pades/dss: the CRL at this address is larger than the cap, so it is not embedded and not asked for again",
+				"url", raw, "bytes", n, "capBytes", maxArtefactSize)
+			return evidence{TooLarge: true, SkippedBytes: n}
+		}
 		rl, err := x509.ParseRevocationList(body)
 		if err != nil {
 			continue // not a parseable CRL: do not embed it
@@ -217,9 +225,6 @@ func fetchCRL(ctx context.Context, cert, issuer *x509.Certificate, notBefore tim
 			if !bytes.Equal(rl.RawIssuer, cert.RawIssuer) || rl.CheckSignatureFrom(issuer) != nil {
 				continue
 			}
-		}
-		if int64(len(body)) > maxArtefactSize {
-			return evidence{TooLarge: true, SkippedBytes: int64(len(body))}
 		}
 		e := evidence{CRL: body}
 		for _, rc := range rl.RevokedCertificateEntries {

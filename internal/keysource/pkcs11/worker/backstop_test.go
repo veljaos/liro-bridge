@@ -3,6 +3,7 @@ package worker
 import (
 	"context"
 	"errors"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -114,5 +115,41 @@ func TestTheBackstopIsTheNumberThatWasRuledOn(t *testing.T) {
 		t.Errorf("reapBackstop (%v) is within four times the worst legitimate call "+
 			"this project has measured (%v). A bound that close kills working "+
 			"modules on ordinary work.", reapBackstop, worstMeasuredLegitimateCall)
+	}
+}
+
+// TestAChildThatWillNotGoIsGivenUpOnAloud fires the backstop, which no real
+// child has been made to do (D-306, C10): the caller is answered, the log says
+// what was abandoned, and the next request gets a child of its own.
+func TestAChildThatWillNotGoIsGivenUpOnAloud(t *testing.T) {
+	var said childStderr
+	w := New(cannedPath(askingCard(cannedAnswers{})), &said)
+	if _, _, err := w.List(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	release, gone := make(chan struct{}), make(chan struct{})
+	w.backstop = 50 * time.Millisecond
+	w.wait = func(cmd *exec.Cmd) error {
+		<-release
+		defer close(gone)
+		return cmd.Wait()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := w.Close(ctx); !errors.Is(err, ErrWorkerAbandoned) {
+		t.Errorf("Close with a child that will not go: %v, want ErrWorkerAbandoned", err)
+	}
+	if got := said.String(); !strings.Contains(got, "it was killed and did not go") {
+		t.Errorf("nothing was said about the abandoned child: %q", got)
+	}
+	close(release)
+	<-gone
+
+	w.backstop, w.wait = reapBackstop, (*exec.Cmd).Wait
+	if _, _, err := w.List(ctx); err != nil {
+		t.Errorf("the next request: %v", err)
+	}
+	if err := w.Close(ctx); err != nil {
+		t.Errorf("closing the second child: %v", err)
 	}
 }

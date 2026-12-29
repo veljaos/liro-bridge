@@ -199,7 +199,10 @@ func run(args []string, out io.Writer) int {
 	// person's own configuration and from nowhere else.
 	configurePKCS11Modules(cfg.PKCS11ModulePath)
 
-	logger.Info("liro-bridge starting", slog.String("version", version), slog.String("commit", commit))
+	if startsTheProgram(args) {
+		logger.Info("liro-bridge starting", slog.String("version", version), slog.String("commit", commit),
+			slog.String("command", args[0]), slog.Int("pid", os.Getpid()))
+	}
 
 	// A mark left behind by a process that died mid-batch would refuse
 	// this user's next upgrade for ever (F10 §3.2). Clearing it is a
@@ -322,6 +325,14 @@ func runCerts(args []string, out io.Writer, locale string) int {
 		CardService:        platform.CardServiceCheck(),
 	}
 	return cli.RunCerts(context.Background(), args, out, locale, deps)
+}
+
+// startsTheProgram reports whether these arguments start something a person
+// can see. The log's start line is written for those alone: a reader counts it
+// as a start, and --version, or a double-clicked .exe that prints its usage,
+// is not one (D38).
+func startsTheProgram(args []string) bool {
+	return len(args) > 0 && slices.Contains([]string{"tray", "open", "sign", platform.ShellMenuVerbFlag, platform.LinkSubcommand}, args[0])
 }
 
 // command is one subcommand and its one-line description.

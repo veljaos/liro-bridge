@@ -96,7 +96,7 @@ try {
     $msiVersion = if ($Version) { ($Version -split '-')[0] } else { "0.0.0" }
 
     $commit = "none"
-    try { $commit = (git rev-parse --short HEAD).Trim() } catch { }
+    try { $commit = (git describe --always --dirty --match=).Trim() } catch { }
     $buildDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 
     $outDir = if ([IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path $repo $Out }

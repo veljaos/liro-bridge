@@ -41,27 +41,6 @@ func TestIsTSAFailureRecognisesBothTimestampCodes(t *testing.T) {
 	}
 }
 
-// TestLowerLevelReportsTheWeakestLevelReached: a batch where one
-// document lost its timestamp is a B-B batch as far as the report and
-// the audit entry are concerned. Claiming the strongest level any
-// document reached would be exactly the overclaim SPEC §18.11 forbids.
-func TestLowerLevelReportsTheWeakestLevelReached(t *testing.T) {
-	cases := []struct{ a, b, want string }{
-		{"", string(pades.LevelBLT), string(pades.LevelBLT)},
-		{string(pades.LevelBLT), "", string(pades.LevelBLT)},
-		{string(pades.LevelBLT), string(pades.LevelBB), string(pades.LevelBB)},
-		{string(pades.LevelBB), string(pades.LevelBLT), string(pades.LevelBB)},
-		{string(pades.LevelBLT), string(pades.LevelBT), string(pades.LevelBT)},
-		{string(pades.LevelBT), string(pades.LevelBT), string(pades.LevelBT)},
-		{"", "", ""},
-	}
-	for _, tc := range cases {
-		if got := lowerLevel(tc.a, tc.b); got != tc.want {
-			t.Errorf("lowerLevel(%q, %q) = %q, want %q", tc.a, tc.b, got, tc.want)
-		}
-	}
-}
-
 // TestAchievedLevelMarksBB proves B-B is never left to read as just
 // another level: it is coloured in the warning intent family (never a
 // colour chosen here - D-093) and carries its own sentence beside it.

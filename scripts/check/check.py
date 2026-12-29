@@ -164,6 +164,10 @@ def plan(workflow, only):
             if not hits:
                 raise Refusal(f"--only {sel!r} matches no step")
             keep += [h for h in hits if h not in keep]
+        # The package list ci:2 writes is what the job's later steps read.
+        for p in out:
+            if p["job"] == "ci" and p["i"] == 2 and max((k["i"] for k in keep if k["job"] == "ci"), default=0) > 2:
+                keep.append(p)
         for p in out:
             p["selected"] = p in keep
     else:

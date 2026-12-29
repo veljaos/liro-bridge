@@ -115,6 +115,8 @@ func runUninstallNotice(args []string, out io.Writer, cfg config.Config) int {
 
 	dir := platform.ConfigDir(runtime.GOOS, platform.OSEnv)
 
+	endTheAgentBeforeUninstall()
+
 	removed, failed := removeDerivedState(dir)
 	slog.Info("uninstall: derived state removed", "removed", removed, "failed", failed, "dir", dir)
 	fprintf(out, "removed %d of %d derived items from %s\n", removed, removed+failed, dir)
@@ -144,6 +146,23 @@ func runUninstallNotice(args []string, out io.Writer, cfg config.Config) int {
 	c := i18n.Load(cfg.Locale)
 	ui.ShowNotice(c.T("uninstall.notice_title"), fmt.Sprintf(c.T("uninstall.notice_body"), dir))
 	return 0
+}
+
+// endTheAgentBeforeUninstall ends the running program first, or it runs on
+// until the person signs out, with its file gone (D64), holding open what the
+// uninstall deletes. Never one that is signing: the installer has already
+// refused to begin during a batch, so this is one begun in the seconds since.
+func endTheAgentBeforeUninstall() {
+	held, pid, err := takeOverFrom.flag.Held()
+	if err == nil && held {
+		slog.Warn("uninstall: Liro Bridge is signing, so it is left to finish", "pid", pid)
+		return
+	}
+	if n, err := takeOverFrom.end(olderAgentGrace); err != nil {
+		slog.Warn("uninstall: Liro Bridge could not be ended", "found", n, "error", err)
+	} else if n > 0 {
+		slog.Info("uninstall: Liro Bridge was running and was ended", "ended", n)
+	}
 }
 
 // removeDerivedState deletes each entry in derivedState, and nothing

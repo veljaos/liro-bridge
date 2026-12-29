@@ -967,7 +967,14 @@ func (m *mainWindow) clearOutputFolder() {
 	m.postFiles()
 }
 
+// saveConfig writes the person's own answers to disk. A request that came from
+// a program or a server has its own copy of them, without the remembered
+// placement and with the caller's level in it, and saving that copy erased the
+// one and replaced the other (A12): what is chosen for it is for it alone.
 func (m *mainWindow) saveConfig() {
+	if m.remote != nil {
+		return
+	}
 	if err := config.Save(config.DefaultPath(), m.cfg); err != nil {
 		slog.Warn("signing window: saving the configuration failed", "error", err)
 	}
@@ -1228,6 +1235,8 @@ func (m *mainWindow) startSigning(ctx context.Context) bool {
 
 	session, origin, err := openInteractiveSession(ctx, keysource.Thumbprint(m.selected), m.win.Handle(), m.cfg)
 	if err != nil {
+		slog.Warn("signing flow: the card could not be opened, so nothing was signed",
+			"code", string(codeOfInteractive(err)), "documents", m.documentCount(), "error", err)
 		m.failRemote(err)
 		m.fail(err)
 		return false

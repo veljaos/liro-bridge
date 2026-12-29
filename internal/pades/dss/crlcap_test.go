@@ -173,3 +173,26 @@ func TestACRLUnderTheCapIsStillFetched(t *testing.T) {
 		t.Errorf("the server wrote %d bytes, want %d: a CRL inside the cap must still be downloaded whole", got, len(body))
 	}
 }
+
+// A server that does not say how large its CRL is has it read once in a
+// batch, and not once per document (D52).
+func TestACRLOfUndeclaredSizeIsReadOnceInABatch(t *testing.T) {
+	requests := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests++
+		w.(http.Flusher).Flush() // sent in chunks, with no Content-Length
+		_, _ = w.Write(make([]byte, 3000))
+	}))
+	defer srv.Close()
+
+	mem := NewEndpointMemory()
+	for i := int64(1); i <= 3; i++ {
+		e := fetchCRL(context.Background(), certWithCRLAt(t, i, srv.URL), nil, time.Now(), 2000, mem)
+		if !e.TooLarge || e.SkippedBytes != 3000 {
+			t.Errorf("document %d: TooLarge %v, %d bytes; want true and 3000", i, e.TooLarge, e.SkippedBytes)
+		}
+	}
+	if requests != 1 {
+		t.Errorf("%d requests for three documents, want 1", requests)
+	}
+}

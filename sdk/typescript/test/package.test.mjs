@@ -41,6 +41,8 @@ const npmCliCandidates = () => {
     ...(fromEnv && fromEnv.endsWith('.js') ? [fromEnv] : []),
     join(prefix, 'node_modules', 'npm', 'bin', 'npm-cli.js'),
     join(dirname(prefix), 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+    // Debian and Ubuntu's own package.
+    join(dirname(prefix), 'share', 'nodejs', 'npm', 'bin', 'npm-cli.js'),
   ];
 };
 

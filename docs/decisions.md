@@ -52121,3 +52121,50 @@ for a whole batch and now waits fifty.
 **Not done:** a person's own documents are not opened from here; they chose the
 files. The pictures cannot be searched, copied from or read aloud by a screen
 reader.
+
+## D-555 — At the session's limit the batch stops, says so, and names what was not signed
+
+**Date:** 2026-12-29
+**Phase:** session 42; P42
+
+A batch may take 30 minutes from the approval, and 90 seconds with nothing
+happening (F2 §4.1). Past that, each remaining document used to be prepared,
+refused, and reported as "the card failed to make a signature". Nothing was wrong
+with the card.
+
+- **A reason of its own,** `SESSION_EXPIRED`. The batch stops at the first document
+  that carries it.
+- **The report says** how long a batch may take, and names every document that was
+  not signed. So does the saved report. The same list now appears when the card is
+  taken out or the person stops the batch, where only a number was given.
+- **A program or a server** gets the code for each document that was not signed, with
+  the signatures of the others.
+- **The 90 seconds are counted from the end of a document,** not from its signature:
+  a slow timestamp authority is not a person who walked away. An unanswered question
+  to the person still is.
+
+**Not changed:** the 30 minutes themselves. That is the owner's.
+
+## D-556 — Faults fixed without a decision, and the Mac job once per commit
+
+**Date:** 2026-12-29
+**Phase:** session 42; the open list
+
+- **A12, worse than it was written.** A request from a program or a server saved its
+  own copy of the settings over the person's: the corner, the level the caller asked
+  for, and an erased placement. Nothing chosen for a request is saved now, which is
+  what the code already said of itself.
+- **D64:** an uninstall ends the running program first, unless it is signing.
+- **D52, the rest:** a revocation list too large to embed whose server does not say
+  its size is read once in a batch, not once per document.
+- **D56, the rest:** the saved report names no folder when nothing was signed.
+- **D58, the rest:** `bridge.log` says when a card could not be opened, with the code,
+  and which PKCS#11 module it was.
+- **D38:** only a start is logged as a start, with its command and process number.
+- **D65:** the developer's verifier knows SHA-384 and SHA-512 timestamps.
+- **D9:** a build from changed files says `-dirty` in `--version`.
+- **D42, D10:** the tests of `cmd/liro-bridge` run in a home of their own, end
+  nobody's program, and leave no registry value behind.
+- **D3, D12, D13, D16, D17, D30, D37, D47, C10:** dead code, comments and tests.
+- **CI:** the Mac job runs once per commit. In nine of the eleven red runs read, no
+  Mac was free and nothing had failed.

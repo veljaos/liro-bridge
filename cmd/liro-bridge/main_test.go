@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -60,19 +61,26 @@ func TestNoArgsPrintsUsageAndExitsZero(t *testing.T) {
 	}
 }
 
-func TestStartupWritesOneLogLine(t *testing.T) {
+func TestOnlyAStartIsLoggedAsAStart(t *testing.T) {
 	withIsolatedHome(t)
-	var out bytes.Buffer
-
-	if code := run([]string{"--version"}, &out); code != 0 {
-		t.Fatalf("exit code = %d, want 0", code)
+	for _, args := range [][]string{nil, {"--version"}, {"--help"}} {
+		if code := run(args, io.Discard); code != 0 {
+			t.Fatalf("%v: exit code = %d, want 0", args, code)
+		}
+		if startsTheProgram(args) {
+			t.Errorf("%v counts as a start", args)
+		}
 	}
-
 	b, err := os.ReadFile(filepath.Join(platform.DefaultLogDir(), "bridge.log"))
 	if err != nil {
 		t.Fatalf("ReadFile: %v", err)
 	}
-	if !strings.Contains(string(b), "liro-bridge starting") {
-		t.Fatalf("log file missing startup line: %q", string(b))
+	if strings.Contains(string(b), "liro-bridge starting") {
+		t.Errorf("--version and --help were logged as starts: %q", string(b))
+	}
+	for _, args := range [][]string{{"tray"}, {"open"}, {"sign", "a.pdf"}, {platform.LinkSubcommand, "x"}} {
+		if !startsTheProgram(args) {
+			t.Errorf("%v does not count as a start", args)
+		}
 	}
 }

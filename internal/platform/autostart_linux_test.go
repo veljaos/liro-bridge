@@ -276,6 +276,8 @@ func execArgv(t *testing.T, exec string) []string {
 		case quoted && c == '\\' && i+1 < len(exec):
 			i++
 			cur.WriteByte(exec[i])
+		case quoted && (c == '$' || c == '`'):
+			t.Fatalf("%q is not escaped inside quotes: %q", c, exec)
 		case quoted && c == '"':
 			quoted = false
 		case !quoted && c == '"':

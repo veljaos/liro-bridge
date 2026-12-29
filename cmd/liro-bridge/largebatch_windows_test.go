@@ -157,3 +157,16 @@ func TestACallerIsToldWhichOfItsDocumentsRanOutOfTime(t *testing.T) {
 		t.Errorf("%d signed and %d out of time, of %d", signed, late, n)
 	}
 }
+
+// The saved report, as the screen, names no folder when nothing went into one
+// (D56).
+func TestTheSavedReportNamesNoFolderWhenNothingWasSigned(t *testing.T) {
+	c := i18n.Load("en")
+	m := &mainWindow{c: c}
+	for signed, want := range map[int]bool{0: false, 1: true} {
+		text := m.reportText(jobs.Report{Succeeded: signed, Failed: 1, OutputDir: `C:\out`})
+		if got := strings.Contains(text, `C:\out`); got != want {
+			t.Errorf("with %d signed, the folder is named: %v\n%s", signed, got, text)
+		}
+	}
+}

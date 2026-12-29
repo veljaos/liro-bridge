@@ -56,3 +56,22 @@ func TestTheInstallerStartsTheAgentThatTakesOver(t *testing.T) {
 		t.Error("RemoveRegistryValue acts on installation: it takes away what the person set, and a silent installation has nothing to put it back")
 	}
 }
+
+// An uninstall ends the program it removes, and not under a signature (D64).
+func TestTheUninstallEndsTheAgent(t *testing.T) {
+	old := takeOverFrom
+	t.Cleanup(func() { takeOverFrom = old })
+	ended := 0
+	takeOverFrom.end = func(time.Duration) (int, error) { ended++; return 1, nil }
+
+	takeOverFrom.flag = &scriptedFlag{heldFor: 1}
+	endTheAgentBeforeUninstall()
+	if ended != 0 {
+		t.Error("the agent was ended while it was signing")
+	}
+	takeOverFrom.flag = &scriptedFlag{}
+	endTheAgentBeforeUninstall()
+	if ended != 1 {
+		t.Errorf("the agent was ended %d times, want 1", ended)
+	}
+}

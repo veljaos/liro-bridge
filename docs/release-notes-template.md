@@ -10,7 +10,7 @@ verzije ovog izdanja.
 |---|---|
 | `.msi` — onaj **bez** `-per-machine` u imenu | **Većina korisnika.** Instalira se bez administratorskih prava. |
 | `.msi` — onaj **sa** `-per-machine` u imenu | Za administratore koji instaliraju preko Group Policy. Traži administratorska prava. |
-| `.exe` | Sam program, bez instalacije. |
+| `.exe` | **Ne preuzimajte.** To je program bez instalacije, za one koji znaju zašto im treba. Kada se otvori dvoklikom, ne prikaže ništa. |
 | `.deb` | Linux: Ubuntu 24.04 i Debian. |
 | `.rpm` | Linux: Fedora. |
 | `.zip` sa `macos-probna-verzija` u imenu | macOS 11 ili noviji. **Probna verzija**: niko je još nije koristio na svom Mac računaru sa pravom karticom. Dodaje se nekad i kasnije od ostalih fajlova. |

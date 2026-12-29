@@ -7,6 +7,7 @@ package main
 // them, once, for the whole batch.
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -121,11 +122,11 @@ func TestOneAlreadySignedDocumentReadsAsOne(t *testing.T) {
 	waitForAlreadySignedScreen(t, m.win)
 
 	explain := evalString(t, m.win, "document.getElementById('already-signed-explain').textContent")
-	if !strings.Contains(explain, "1 of these documents is") {
+	if explain != fmt.Sprintf(c.T("consent.already_signed_explain_one"), "-signed") {
 		t.Errorf("the singular sentence did not render: %q", explain)
 	}
 	skip := evalString(t, m.win, "document.getElementById('already-skip-btn').textContent")
-	if !strings.Contains(skip, "Skip it") {
+	if skip != c.T("consent.already_signed_skip_one") {
 		t.Errorf("the skip button is not singular: %q", skip)
 	}
 }
