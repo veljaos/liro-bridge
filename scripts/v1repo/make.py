@@ -77,8 +77,11 @@ def main():
         if name.startswith(OUT) or (name.startswith("docs/") and not name.startswith(DOCS)):
             continue
         data = git("cat-file", "blob", blob, cwd=here)
-        if b"\0" not in data:
-            text = data.decode("utf-8")
+        try:
+            text = None if b"\0" in data else data.decode("utf-8")
+        except UnicodeDecodeError:  # a PDF or a certificate with no zero byte in it
+            text = None
+        if text is not None:
             if name == "docs/SPEC.md":
                 text = spec(text)
             elif name == "README.md":
