@@ -32,42 +32,48 @@ history, out of public view. Copies that others made remain.
 2. Merge or close pull request #1.
 3. Say that v1 may be made. Session 43 makes the clean copy again from the last commit.
 
+**Look before anybody else can**
+
+4. Open `C:\Users\Veljko\Desktop\liro-bridge-v1` and look through the files as a stranger would. This is the last moment before they are public.
+
 **The old repository**
 
-4. On GitHub, open the repository, then *Settings*.
-5. Under *Repository name*, type `liro-bridge-old`, then *Rename*. (Undone by renaming it back, while the new one does not exist.)
-6. At the bottom of *Settings*, *Change visibility*, *Make private*. (Can be undone. Stars and watchers are lost: there are none that matter.)
+5. On GitHub, open the repository, then *Settings*.
+6. Under *Repository name*, type `liro-bridge-old`, then *Rename*. (Undone by renaming it back, while the new one does not exist.)
 
 **The new one**
 
-7. Make a new **private** repository named `liro-bridge`. No README, no licence. **(!)** From now on the old address no longer leads to the old repository. If GitHub refuses the name, rename the old one back and stop: nothing is lost.
+7. Make a new **public** repository named `liro-bridge`. No README, no licence. It must be public: on a free account a private one has no environments, and the secrets live in those. **(!)** From now on the old address no longer leads to the old repository. If GitHub refuses the name, rename the old one back and stop: nothing is lost.
 8. *Settings*, *Environments*, *New environment*: `release`.
 9. In it, *Deployment branches and tags*, *Selected*, add a rule of the kind **Tag**: `v*`.
 10. In it, add the secret `LIRO_RELEASE_SIGNING_KEY`.
 11. Make a second environment, `package-signing`, with the same **Tag** rule.
 12. In it, add `LIRO_PACKAGE_SIGNING_KEY` and `LIRO_PACKAGE_SIGNING_PASSPHRASE`.
-13. Push the one commit: `git -C C:\Users\Veljko\Desktop\liro-bridge-v1 remote add origin https://github.com/veljaos/liro-bridge.git`
-14. `git -C C:\Users\Veljko\Desktop\liro-bridge-v1 push -u origin master`
-15. Look through the files on GitHub as a stranger would.
-16. *Change visibility*, *Make public*. **(!)** What has been public may have been copied.
-17. Wait until *Actions* is green.
+13. `git -C C:\Users\Veljko\Desktop\liro-bridge-v1 remote add origin https://github.com/veljaos/liro-bridge.git`
+14. `git -C C:\Users\Veljko\Desktop\liro-bridge-v1 push -u origin master` **(!)** What has been public may have been copied.
+15. Wait until *Actions* is green.
+16. In *Actions*, *Trusted List*, click *Run workflow* once, and wait until it is green.
 
 **A rehearsal, which no installed program is offered**
 
-18. `git -C C:\Users\Veljko\Desktop\liro-bridge-v1 tag -a v1.0.0-rc4 -m "Liro Bridge 1.0.0-rc4"`
-19. `git -C C:\Users\Veljko\Desktop\liro-bridge-v1 push origin v1.0.0-rc4`
-20. Wait for the release workflow. It proves the three secrets. The release must say *Pre-release*.
+17. `git -C C:\Users\Veljko\Desktop\liro-bridge-v1 tag -a v1.0.0-rc4 -m "Liro Bridge 1.0.0-rc4"`
+18. `git -C C:\Users\Veljko\Desktop\liro-bridge-v1 push origin v1.0.0-rc4`
+19. Wait for the release workflow. It proves the three secrets. The release must say *Pre-release*.
 
 **v1**
 
-21. `git -C C:\Users\Veljko\Desktop\liro-bridge-v1 tag -a v1.0.0 -m "Liro Bridge 1.0.0"`
-22. `git -C C:\Users\Veljko\Desktop\liro-bridge-v1 push origin v1.0.0` **(!)** Within a day every installed 0.9.x offers v1. A mistake can only be repaired by a newer version.
+20. `git -C C:\Users\Veljko\Desktop\liro-bridge-v1 tag -a v1.0.0 -m "Liro Bridge 1.0.0"`
+21. `git -C C:\Users\Veljko\Desktop\liro-bridge-v1 push origin v1.0.0` **(!)** Within a day every installed 0.9.x offers v1. A mistake can only be repaired by a newer version.
+
+**Last**
+
+22. Open `liro-bridge-old`, *Settings*, *Change visibility*, *Make private*. The old history, and A36 with it, is then out of public view. (Can be undone.)
 
 ## If something goes wrong
 
 - Before step 7: rename the old one back.
-- After step 7, before step 22: rename the new one to something else, then the old one back. Installed programs are as before.
-- After step 22: publish v1.0.1.
+- After step 7, before step 21: rename the new one to something else, then the old one back. Installed programs are as before.
+- After step 21: publish v1.0.1.
 
 ## The other way, not advised
 

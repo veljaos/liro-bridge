@@ -52168,3 +52168,50 @@ with the card.
 - **D3, D12, D13, D16, D17, D30, D37, D47, C10:** dead code, comments and tests.
 - **CI:** the Mac job runs once per commit. In nine of the eleven red runs read, no
   Mac was free and nothing had failed.
+
+## D-557 — What is left before v1, sorted: four things must be done, eleven wait for the owner's word, the rest can wait
+
+**Date:** 2026-12-30. **Phase:** the road to v1.
+
+Every item in `docs/open-items.md` was read. D4, D6, D39, D60 and F9 were
+already built or answered and are taken out. The faults that needed no decision
+were fixed in D-555 and D-556.
+
+### Must be done before v1
+
+| | What | Who |
+|---|---|---|
+| 1 | The four validators (`docs/v1-validators.md`): v1 changes signing | the owner's card and Adobe; the rest runs by itself |
+| 2 | A real signature with the card on Linux with this build (C22), once on Ubuntu and once on Fedora: the kit in `dist/linux-sitting` | the owner |
+| 3 | The new repository (A36, `docs/v1-repository-plan.md`) | the owner, with this session's copy |
+| 4 | The owner's own copies of the three signing secrets | the owner |
+
+### Needs the owner's decision, with the advice
+
+| | Question | Advice |
+|---|---|---|
+| The 30 minutes | Should one approval sign for longer than 30 minutes? An identity card signs about 430 documents in that time. | Keep it. Nothing is lost, and the report names what was not signed. The guide says to choose at most 300. |
+| A36 | Is the card's holder told that their data was public? | Yes, in one sentence, after the old repository is private. |
+| A15 | Is the package key's fingerprint published on a second site? | After v1. |
+| D40 | The program that started last owns "start with Windows". | Leave it. Only a computer with two builds sees it. |
+| D62 | Should the program keep the names of signed documents? | No. The saved report has them, and the person chooses to save it. |
+| A14 | Should backups take the audit log on Windows? | Leave it. The export in Settings is for that. |
+| A18 | Is "nothing could be signed" recorded in the audit log? | No. The audit log is about signatures. |
+| A5, A13 | A time limit for a card module, or a window, that never answers? | After v1. A limit that is too short breaks a slow person's PIN. |
+| A8, A21, D24, D49 | Small tidying: a guard over error codes, a sentence in a command nobody uses, a sentence in SPEC, a dead branch | Yes to all, after v1. |
+| A38 | Does CNG signing move to a child process? | After v1. |
+| E3 | Is the third-party module for the MUP card on Linux tried? | Not with the owner's own card. v1 says that MUP cards do not sign on Linux. |
+
+A6 needs no decision any more: the order is built, and SPEC can say it in one line after v1.
+
+### Can wait
+
+- **Needs other hardware or people:** B5, B6/F5, B9, B11, B12, B13, B16, B19,
+  C6, C7, C9/F4, C15 (Halcom), C24 (a Mac with a person and a card), D15, D45, F1.
+- **Only affects developers:** A29, A33, A34, A37, C5, C11, C13, D11, D50, D69.
+- **Measurements that change nothing for a person today:** B14, B29, B31, C1,
+  C21, C23, D23, D31's Tab order, D33 on Ubuntu, D36, D43's watch, D44, D46, D48.
+- **B25**, whether another program of the same person can press *Odobri* on
+  Linux through the accessibility bus. SPEC §6.5.2 says openly that this is not
+  protected. After v1.
+- **D53**, a console window for a moment at the program's start.
