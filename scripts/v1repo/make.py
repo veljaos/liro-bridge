@@ -12,9 +12,9 @@ import re
 import subprocess
 import sys
 
-DOCS = ("docs/SPEC.md", "docs/PROTOCOL.md", "docs/v1-validators.md",
+DOCS = ("docs/SPEC.md", "docs/PROTOCOL.md",
         "docs/release-notes-template.md", "docs/guide/")
-OUT = (".claude/", "scripts/v1repo/", "scripts/b22probe/", "scripts/dragreport.")
+OUT = (".claude/", "scripts/v1repo/", "scripts/b22probe/", "scripts/localgate/", "scripts/dragreport.")
 AUTHOR = ("Liro Bridge", "17175759+veljaos@users.noreply.github.com")
 NOTE = """
 ## The numbers in comments
@@ -49,6 +49,15 @@ def spec(s):
     s = between(s, "## 17. `docs/decisions.md`", "## 18. Hard prohibitions",
                 "## 17. The decision record\n\nNot published. The number is kept.\n\n---\n\n")
     s = s[:s.index("\n---\n\n## 19. Phase map")] + "\n"
+    for old, new in (
+        ("**Corrected in session 33 to describe what the program does (D-433's instruction, [[D-462]]); a draft for the owner, who has not yet read it.**",
+         "**Corrected on 2026-10-11 to describe what the program does (D-462).**"),
+        ("until session 33 (2026-10-11)", "until 2026-10-11"),
+        ("The session 33 draft kept", "The first text of that correction kept"),
+    ):
+        assert s.count(old) == 1, old
+        s = s.replace(old, new)
+    s = s.replace("the owner's", "the maintainer's").replace("the owner", "the maintainer")
     return s
 
 
@@ -56,7 +65,7 @@ def words(s):
     s = re.sub(r"`?docs/decisions\.md`?,? ?(?=D-\d)", "", s)
     s = re.sub(r"`?docs/decisions(-corrections)?\.md`?", "the decision record", s)
     s = re.sub(r"`?docs/phases/(F\w+)\.md`?", r"\1", s)
-    s = re.sub(r"`?docs/(f1\d-[\w-]+|s\d\d-predictions|handover[\w-]*|open-items|measure-before-release)\.md`?",
+    s = re.sub(r"`?docs/(v1-validators|f1\d-[\w-]+|s\d\d-predictions|handover[\w-]*|open-items|measure-before-release)\.md`?",
                "the development record", s)
     return s
 
