@@ -451,7 +451,7 @@ answers it for Linux only). **B8 closed by D-434**, by the owner's choice.
 69. **CI skips every Linux window test**, so a broken one is found only by hand (D-540). An Xvfb, a headless Weston and `dbus-run-session` ran 80 of them here in under 90 seconds. `askfit_test.go`, the proof of D-543, is among those skipped. *Needs:* a step in `linux-gui`.
 70. *CLOSED 2026-12-28 (D-550, P39a): the box is in `1.0.0-rc2` and was seen.* **A request from a server shows nothing when there is no card, no certificate or no card service.** The person clicks the link and allows the server, and then no window and no box appears; only the server is told (`runProtocolFlow`). Seen in the sandbox, session 41. *Close:* a box that says it, as for a server that cannot be reached. *Needs:* the owner's decision, then code.
 71. *CLOSED 2026-12-29 (D-553): the box says "nije potpisan", in the owner's words, and the log says the same.*
-72. **A person cannot open a document before approving a server's request.** Asked about by the owner, not to be built yet. The program already draws a PDF's pages itself, for placing the stamp; the same window without the stamp, opened from a name in the approval window, would do it (about a session, `docs/handover-session-41.md` §3). *Needs:* the owner's decision.
+72. *CLOSED 2026-12-29 (D-554), the owner's decision for v1: a name in the approval window opens its document.*
 
 ## E. Promises in documents that nothing does yet
 

@@ -148,6 +148,11 @@ func TestNoWindowLetsTheBrowserHandleADroppedFile(t *testing.T) {
 				Title: c.T("place.title"), Width: 900, Height: 700,
 				StartPage: "/pages/place.html",
 			}},
+		{name: "the document window",
+			opts: ui.Options{
+				Title: c.T("view.title"), Width: viewWindowWidth, Height: viewWindowHeight,
+				StartPage: "/pages/view.html",
+			}},
 		{name: "the update prompt",
 			opts: ui.Options{
 				Title: c.T("update.window_title"), Width: 420, Height: 300,

@@ -336,9 +336,10 @@ export interface ConnectOptions {
 
   /**
    * How long to wait for a whole batch, from submission to result.
-   * Default 600 000 ms — ten minutes, which covers 120 s of consent,
-   * a slow card's first signature, and several hundred documents after
-   * it.
+   * Default 3 000 000 ms — fifty minutes, which covers the 15 minutes a
+   * person may take to read the documents and answer, and half an hour of
+   * signing. Give up sooner and a batch that is still being signed is
+   * lost to you.
    */
   readonly signTimeoutMs?: number;
 }

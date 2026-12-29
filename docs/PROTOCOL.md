@@ -742,6 +742,13 @@ The person has **120 seconds** to answer. The window shows a countdown in
 the last thirty, and every `awaiting_consent` event carries
 `consentRemainingMs` so you can show your own.
 
+A document you sent with `/v2/sign/pdf` can be opened and read in the
+agent's window before it is approved. While one is open the 120 seconds
+do not run, and when it is closed they start again, so
+`consentRemainingMs` can go up. All together the person has at most
+**15 minutes**. Whatever waits for the answer has to be prepared to wait
+that long, and then for the signing itself.
+
 The request is not refused because nobody is at the machine: the window
 opens and waits. On expiry the job fails `CONSENT_TIMEOUT` (403) and you
 may submit again.
@@ -814,7 +821,7 @@ it was.
 | Code | HTTP | What it means | What to do |
 |---|---|---|---|
 | `CONSENT_DENIED` | 403 | The person pressed Cancel, closed the window, or stopped the batch. | Stop. This is an answer. |
-| `CONSENT_TIMEOUT` | 403 | Nobody answered within 120 seconds. | Submit again when somebody is there. |
+| `CONSENT_TIMEOUT` | 403 | Nobody answered in time (§6.4). | Submit again when somebody is there. |
 | `NO_READER` | 422 | No card reader is attached. | Ask the person to connect one. |
 | `SMART_CARD_SERVICE_DOWN` | 422 | The operating system's smart card service is not running. | A service to start, not hardware to plug in. |
 | `CARD_NOT_PRESENT` | 422 | The certificate's card is not in a reader. | Ask the person to insert it. |
@@ -834,6 +841,7 @@ it was.
 | `TSA_CLIENT_CERT_INVALID` | 422 | It was read and would not open — almost always a wrong password. | The person's Settings. |
 | `STAMP_GLYPH_MISSING` | 422 | The visible stamp needs a character the embedded font does not have. `details.character`, `details.codePoint`. | Change the text. |
 | `SIGN_FAILED` | 422 | The card refused or failed to sign. | Retry once; then stop. |
+| `SESSION_EXPIRED` | 422 | The batch was still being signed 30 minutes after it was approved, or nothing happened in it for 90 seconds. The documents that carry this code were not signed. | Submit those again. |
 | `INPUT_UNREADABLE` | 422 | A document could not be read. Local batches only; you cannot cause this. | — |
 | `OUTPUT_EXISTS`, `OUTPUT_WRITE_FAILED`, `OUTPUT_IN_USE` | 422 | About writing a file. Local batches only — a protocol batch writes nothing. | — |
 | `VERSION_TOO_OLD` | 426 | This client is older than `minimumClientVersion`. | Update. |
@@ -863,7 +871,8 @@ the person what happened and let them decide.
 | A nonce is remembered for | 5 minutes |
 | Nonce length | 128 characters |
 | One `/v2/echo` body | 64 KB |
-| Consent | 120 seconds |
+| Consent | 120 seconds, started again when a document is closed |
+| Consent, all together | 15 minutes |
 | An uncollected result is kept for | 10 minutes |
 
 A refused pairing request is counted too: a limiter that only counts the

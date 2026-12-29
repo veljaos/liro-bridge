@@ -4,6 +4,40 @@
   var model = null;
   var selectedThumbprint = null;
   var namesInTheOpen = false;
+  // Whether a name opens its document (D-554), and until when a click on
+  // Approve or on a name is not taken for one: the second click of a
+  // double click lands on whatever is there by then.
+  var openable = false;
+  var holdUntil = 0;
+  var HOLD_MS = 700;
+
+  // nameNode is a document's name: text always, and a button where there
+  // is a document behind it. Go is told which by its place in the request.
+  function nameNode(name, index) {
+    var li = document.createElement("li");
+    if (!openable) {
+      window.liroSetText(li, name);
+      return li;
+    }
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "document-name";
+    window.liroSetText(b, name);
+    b.addEventListener("click", function () {
+      if (Date.now() < holdUntil) return;
+      holdUntil = Date.now() + HOLD_MS;
+      showProblem("");
+      window.liroAct("openDocument", { index: index });
+    });
+    li.appendChild(b);
+    return li;
+  }
+
+  function showProblem(text) {
+    var el = document.getElementById("documents-problem");
+    window.liroSetText(el, text || "");
+    el.hidden = !text;
+  }
 
   function renderCertList() {
     var list = document.getElementById("cert-list");
@@ -120,10 +154,8 @@
     box.hidden = !namesInTheOpen || model.files.length === 0;
     count();
     if (box.hidden) return;
-    model.files.slice(0, OPEN_NAMES).forEach(function (name) {
-      var li = document.createElement("li");
-      window.liroSetText(li, name);
-      list.appendChild(li);
+    model.files.slice(0, OPEN_NAMES).forEach(function (name, i) {
+      list.appendChild(nameNode(name, i));
     });
     count();
     while (list.children.length > 1 &&
@@ -164,10 +196,8 @@
 
     var fileList = document.getElementById("file-list");
     fileList.innerHTML = "";
-    model.files.forEach(function (f) {
-      var li = document.createElement("li");
-      window.liroSetText(li, f);
-      fileList.appendChild(li);
+    model.files.forEach(function (f, i) {
+      fileList.appendChild(nameNode(f, i));
     });
     window.liroSetText(document.getElementById("file-overflow"), model.filesOverflowText);
 
@@ -197,9 +227,19 @@
       renderCountdown(payload);
       return;
     }
+    if (payload.type === "documentClosed") {
+      holdUntil = Date.now() + HOLD_MS;
+      showProblem(payload.text);
+      return;
+    }
     if (payload.type !== "init") return;
     model = payload.model;
     namesInTheOpen = payload.namesInTheOpen === true;
+    openable = payload.openable === true;
+    var note = document.getElementById("documents-note");
+    window.liroSetText(note, payload.documentsNote || "");
+    note.hidden = !payload.documentsNote;
+    showProblem("");
     window.liroApplyStaticStrings();
     window.liroRenderStep(payload.step);
     var othersEl = document.getElementById("other-programs");
@@ -209,7 +249,7 @@
   };
 
   document.getElementById("approve-btn").addEventListener("click", function () {
-    if (!selectedThumbprint) return;
+    if (!selectedThumbprint || Date.now() < holdUntil) return;
     window.liroAct("approve");
   });
   document.getElementById("cancel-btn").addEventListener("click", function () {

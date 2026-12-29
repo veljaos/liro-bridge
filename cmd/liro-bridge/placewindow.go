@@ -26,8 +26,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"runtime"
-	"strconv"
 	"time"
 
 	"github.com/veljaos/liro-bridge/internal/config"
@@ -36,7 +34,6 @@ import (
 	"github.com/veljaos/liro-bridge/internal/pades/appearance"
 	"github.com/veljaos/liro-bridge/internal/pades/render"
 	"github.com/veljaos/liro-bridge/internal/placement"
-	"github.com/veljaos/liro-bridge/internal/platform"
 	"github.com/veljaos/liro-bridge/internal/ui"
 )
 
@@ -138,16 +135,9 @@ func openPlacement(cfg config.Config, locale, docPath string, cert *x509.Certifi
 		return nil, fmt.Errorf("the document has no pages")
 	}
 
-	// The page images of the document about to be signed. CacheDir
-	// rather than ConfigDir: on Linux those are two different
-	// directories, and the one a backup or a sync tool is pointed at
-	// is not where a person's contract should be rendered (D-348).
-	if err := os.MkdirAll(platform.CacheDir(runtime.GOOS, platform.OSEnv), 0o700); err != nil {
-		return nil, fmt.Errorf("making the cache directory for the page images: %w", err)
-	}
-	scratch, err := os.MkdirTemp(platform.CacheDir(runtime.GOOS, platform.OSEnv), "preview-")
+	scratch, err := newPreviewDir()
 	if err != nil {
-		return nil, fmt.Errorf("making a directory for the page images: %w", err)
+		return nil, err
 	}
 
 	stampOpts := stampOptionsFor(c, cfg)
@@ -186,13 +176,10 @@ func openPlacement(cfg config.Config, locale, docPath string, cert *x509.Certifi
 		cfg:      cfg,
 		scratch:  scratch,
 		session: &placeSession{
-			doc:      doc,
-			scratch:  scratch,
-			stampW:   stampW,
-			stampH:   stampH,
-			notes:    map[string]int{},
-			rendered: map[string]string{},
-			initURL:  stampURL,
+			pageImages: newPageImages(doc, scratch),
+			stampW:     stampW,
+			stampH:     stampH,
+			initURL:    stampURL,
 		},
 		pageCount: pageCount,
 	}, nil
@@ -275,19 +262,9 @@ func (p *placeUI) answer(req placementRequest) (placement.Saved, bool) {
 // placeSession holds what one open window needs: the document, the
 // scratch directory the images go to, and which images already exist.
 type placeSession struct {
-	doc     *render.Document
-	scratch string
-	stampW  float64
-	stampH  float64
-
-	notes map[string]int
-
-	// rendered maps "page@scale" to the file name already written.
-	// Everything at a different scale is thrown away when the scale
-	// changes, which is what F6b §6 asks for: an image at the wrong
-	// zoom is not worth the disk it sits on.
-	rendered  map[string]string
-	lastScale float64
+	pageImages
+	stampW float64
+	stampH float64
 
 	// initURL is where the stamp's own image was written, held here so
 	// starting the window does not have to be told twice.
@@ -360,69 +337,6 @@ func (s *placeSession) post(win ui.Window, page int, scale float64, want placeme
 		return placeState{}, err
 	}
 	return placeState{page: page, scale: scale}, nil
-}
-
-// render draws one page to a PNG in the scratch directory, unless it is
-// already there.
-func (s *placeSession) render(page int, scale float64) (string, error) {
-	if scale != s.lastScale {
-		// A different zoom means every cached image is the wrong size.
-		for _, name := range s.rendered {
-			_ = os.Remove(filepath.Join(s.scratch, name))
-		}
-		s.rendered = map[string]string{}
-		s.lastScale = scale
-	}
-	key := fmt.Sprintf("%d@%s", page, strconv.FormatFloat(scale, 'f', 4, 64))
-	if name, ok := s.rendered[key]; ok {
-		return name, nil
-	}
-
-	started := time.Now()
-	res, err := s.doc.RenderPage(page, scale)
-	if err != nil {
-		return "", err
-	}
-	for k, v := range res.Notes {
-		s.notes[k] += v
-	}
-	name := fmt.Sprintf("p%d-%s.png", page, strconv.FormatFloat(scale, 'f', 4, 64))
-	f, err := os.Create(filepath.Join(s.scratch, name))
-	if err != nil {
-		return "", err
-	}
-	// The window is waiting for this image, so speed is what matters
-	// rather than the last few percent of compression: a page is mostly
-	// white, which the fast setting still packs down well.
-	enc := png.Encoder{CompressionLevel: png.BestSpeed}
-	if err := enc.Encode(f, res.Image); err != nil {
-		_ = f.Close()
-		return "", err
-	}
-	if err := f.Close(); err != nil {
-		return "", err
-	}
-	s.rendered[key] = name
-	slog.Debug("placement: page rendered",
-		"page", page, "scale", scale,
-		"pixels", res.Image.Bounds().Dx()*res.Image.Bounds().Dy(),
-		"ms", time.Since(started).Milliseconds())
-	return name, nil
-}
-
-// prefetch draws the page either side of the one on screen, so turning
-// a page is immediate. F6b §2.1: the current page and at most one
-// either side — a two-hundred-page document costs three renders, not
-// two hundred.
-func (s *placeSession) prefetch(page int, scale float64) {
-	for _, p := range []int{page - 1, page + 1} {
-		if p < 1 || p > s.doc.PageCount() {
-			continue
-		}
-		if _, err := s.render(p, scale); err != nil {
-			slog.Debug("placement: could not pre-render a neighbouring page", "page", p, "error", err)
-		}
-	}
 }
 
 // notePreviewLimits tells the person, once, when the renderer could not

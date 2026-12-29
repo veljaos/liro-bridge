@@ -153,8 +153,11 @@ func TestTheNamesSomebodyElseSentAreInTheOpen(t *testing.T) {
 		} {
 			where := "names in the open, " + tc.what + ", " + locale
 			vm := consent.BuildViewModel("https://erp.example.com", make([][]byte, len(tc.names)), tc.names, sixCertificates())
+			vm.Files, vm.FilesOverflow = consent.AllFileNames(tc.names), 0
 			payload := withStepHeaderIn(locale, buildConsentInit(c, vm, "", ""))
 			payload["namesInTheOpen"] = true
+			payload["openable"] = true
+			payload["documentsNote"] = c.T("consent.open_hint")
 			evalNumber(t, win, "(document.getElementById('details').open = false, 1)")
 			if err := win.PostJSON(payload); err != nil {
 				t.Fatal(err)
@@ -179,11 +182,23 @@ func TestTheNamesSomebodyElseSentAreInTheOpen(t *testing.T) {
 				t.Errorf("%s: %v names are cut", where, cut)
 			}
 			assertPageDoesNotScroll(t, win, where, "#cert-list", "#file-list")
-			assertButtonsVisible(t, win, where, "#cert-list")
+			assertButtonsVisible(t, win, where, "#cert-list, #file-list")
 			assertNoHorizontalOverflow(t, win, where)
 			openConsentDetails(t, win)
 			assertPageDoesNotScroll(t, win, where+", details", "#cert-list", "#file-list")
-			assertButtonsVisible(t, win, where+", details", "#cert-list")
+			assertButtonsVisible(t, win, where+", details", "#cert-list, #file-list")
+			// Every name can be pressed: in the open, or by scrolling the
+			// list in Details to its end.
+			if len(tc.names) > shown {
+				if got := evalString(t, win, `(function () {
+					var names = document.querySelectorAll('#file-list button'), last = names[names.length - 1];
+					last.scrollIntoView({block: 'nearest'});
+					var r = last.getBoundingClientRect();
+					return names.length + ' ' + (document.elementFromPoint(r.left + 4, r.bottom - 6) === last);
+				})()`); got != fmt.Sprintf("%d true", len(vm.Files)) {
+					t.Errorf("%s: names in Details, and whether the last can be pressed: %s, want all %d", where, got, len(vm.Files))
+				}
+			}
 		}
 		// A person's own documents stay where they were.
 		vm := consent.BuildViewModel(consent.ApplicationLocal, [][]byte{{1}}, []string{"ugovor.pdf"}, sixCertificates())

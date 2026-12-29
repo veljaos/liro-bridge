@@ -153,6 +153,12 @@ type Report struct {
 	// the position as it stood, which is the ordinary case.
 	StampAdjusted int
 
+	// NotReached names the documents the run ended before: stopped by the
+	// person, or by a card that went away or a session that reached its
+	// limit. They are counted in Skipped, and named because the person has
+	// to sign them another time. A document left out on purpose is not here.
+	NotReached []string
+
 	// Timing is the measured shape of this batch, for the log and for
 	// anyone asking why it took what it took.
 	Timing signing.TimingReport
@@ -208,8 +214,8 @@ func (r *Runner) Stopped() bool { return r.stopped.Load() }
 //     §12.10) — the alternative is asking for the PIN again for
 //     everything after it.
 //   - Except when continuing is pointless: CARD_NOT_PRESENT and
-//     PIN_LOCKED end the run (F6 §3, F2 §5.3), and every document not
-//     reached is marked skipped rather than left looking as though it
+//     PIN_LOCKED end the run (F6 §3, F2 §5.3), as does SESSION_EXPIRED
+//     (D-555), and every document not reached is marked skipped rather than left looking as though it
 //     is still waiting.
 //   - Stop ends the run after the document in flight, never during it.
 //   - ctx cancellation is checked in the same place, and means the same
@@ -334,6 +340,7 @@ func (r *Runner) RunItems(ctx context.Context, items []Item, sign SignFunc, hook
 		if items[i].State == StateWaiting {
 			items[i].State = StateSkipped
 			report.Skipped++
+			report.NotReached = append(report.NotReached, items[i].DisplayName)
 			if hooks.OnItem != nil {
 				hooks.OnItem(i, items[i])
 			}

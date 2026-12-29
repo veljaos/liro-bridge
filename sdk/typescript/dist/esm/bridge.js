@@ -22,7 +22,7 @@ import { Transport, encodeJSON, parseJSON } from './transport.js';
 /** The default origin, for an application that has no web origin of its own. */
 export const DEFAULT_ORIGIN = 'local';
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
-const DEFAULT_SIGN_TIMEOUT_MS = 600_000;
+const DEFAULT_SIGN_TIMEOUT_MS = 3_000_000;
 /** How often the result endpoint is asked while a job is still running. */
 const RESULT_POLL_INTERVAL_MS = 500;
 /**

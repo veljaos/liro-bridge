@@ -143,6 +143,7 @@ func TestEveryPageThatPromisesEscapeIsNamed(t *testing.T) {
 	pages := []string{
 		"origin.js", "pairing.js", "consent.js", "main.js",
 		"certificates.js", "auditlog.js", "place.js", "stamp.js",
+		"view.js",
 	}
 	var without []string
 	for _, p := range pages {

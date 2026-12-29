@@ -447,8 +447,9 @@ Because file names arrive from a potentially hostile caller, they must be treate
 - **Render as text, never as markup.** The UI is HTML; a file name is inserted with `textContent`, never `innerHTML`.
 - **Truncate.** Maximum 120 characters displayed, with the middle elided (`long-start…long-end.pdf`), so a long name cannot push the Approve/Cancel buttons off screen.
 - **Strip control characters** and Unicode direction-override characters (`U+202A`–`U+202E`, `U+2066`–`U+2069`). These are used to make `invoice\u202Efdp.exe` display as `invoice exe.pdf`.
-- **Cap the visible list.** Show at most 10 names, then "…and N more". The full list is available on a second screen.
+- **Cap the visible list.** Show at most 10 names, then "…and N more". Where a name opens its document (below), Details lists every name.
 - **In the open where somebody else sent them.** For a request from a server or another program, names are in sight before Approve without opening anything: at most five, fewer where the certificates or the buttons need the room, never none, and then how many more there are (D-551).
+- **A document that arrived can be read before it is approved (D-554).** Each name of a request that brought documents opens that document in the agent's own window: pictures of its pages, drawn by the agent's own renderer. Nothing in the document can act: no script runs, no link opens, no attachment is saved. What is opened is the bytes that arrived, by their place in the request — the same bytes the fingerprint covers and the signature is made over. A page that cannot be drawn whole says so, and the document can still be signed. Where only fingerprints arrived, the window says there is nothing to open.
 - **Never treat the name as a path.** Display only; the agent must not open, resolve, or act on a name supplied over the API.
 - The batch fingerprint (SHA-256 over the concatenated digests) is shown so a technical user can verify what was approved against what the calling application says it sent.
 
@@ -563,6 +564,7 @@ Initial code set — extend as phases require, and document every addition:
 | `PIN_REQUIRED` | The card needs a PIN and none was supplied |
 | `PIN_INCORRECT` | Wrong PIN |
 | `PIN_LOCKED` | Card blocked, PUK required |
+| `SESSION_EXPIRED` | The batch reached the session's limit (F2 §4.1); the documents that carry it were not signed |
 | `CERT_NOT_FOUND` | No certificate with that thumbprint |
 | `CERT_EXPIRED` | Certificate outside its validity period |
 | `CERT_NOT_USABLE` | Certificate exists but cannot sign (wrong key usage) |

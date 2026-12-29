@@ -42,6 +42,13 @@ const (
 	CodePDFEncrypted    Code = "PDF_ENCRYPTED"
 	CodeSignFailed      Code = "SIGN_FAILED"
 
+	// CodeSessionExpired means the card session reached one of its limits
+	// (F2 §4.1: 30 minutes in all, 90 seconds with nothing happening) with
+	// documents still to sign. Nothing was wrong with the card, which is
+	// what SIGN_FAILED says; the documents that carry this code were not
+	// tried and need a new approval (D-555).
+	CodeSessionExpired Code = "SESSION_EXPIRED"
+
 	// CodeStampGlyphMissing means the visual signature stamp needs a
 	// character the embedded font subset does not contain. This is
 	// unrelated to the card, the reader or the signing operation itself
@@ -250,6 +257,7 @@ func AllCodes() []Code {
 		CodePDFInvalid,
 		CodePDFEncrypted,
 		CodeSignFailed,
+		CodeSessionExpired,
 		CodeStampGlyphMissing,
 		CodeVersionTooOld,
 		CodeOutputExists,

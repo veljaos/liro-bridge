@@ -48,6 +48,7 @@ const KNOWN_CODES = new Set([
     'TSA_CLIENT_CERT_INVALID',
     'STAMP_GLYPH_MISSING',
     'SIGN_FAILED',
+    'SESSION_EXPIRED',
     'INPUT_UNREADABLE',
     'OUTPUT_EXISTS',
     'OUTPUT_WRITE_FAILED',
@@ -108,7 +109,7 @@ const MESSAGES = {
         'compare its version from GET /v2/health against what this SDK expects, and update the agent. `details.path` says which call.',
     // ---- signing ----
     CONSENT_DENIED: 'The person pressed Cancel, closed the window, or stopped the batch. This is an answer, not a failure.',
-    CONSENT_TIMEOUT: 'Nobody answered the agent’s window within 120 seconds. Submit again when somebody is at the machine.',
+    CONSENT_TIMEOUT: 'Nobody answered the agent’s window in time. Submit again when somebody is at the machine.',
     NO_READER: 'No smart card reader is attached to the machine.',
     SMART_CARD_SERVICE_DOWN: 'The operating system’s smart card service is not running. That is a service to start, not hardware to plug in.',
     CARD_NOT_PRESENT: 'The certificate’s card is not in a reader. Ask the person to insert it.',
@@ -128,6 +129,8 @@ const MESSAGES = {
     TSA_CLIENT_CERT_INVALID: 'The TSA client certificate would not open — almost always a wrong password. That is the person’s Settings, not your request.',
     STAMP_GLYPH_MISSING: 'The visible stamp needs a character the embedded font does not have. `details.character` and `details.codePoint` name it.',
     SIGN_FAILED: 'The card refused or failed to sign. Retry once; then stop.',
+    SESSION_EXPIRED: 'The batch was still being signed 30 minutes after it was approved, or nothing happened in it for 90 seconds. ' +
+        'The documents that carry this code were not signed. Submit those again.',
     INPUT_UNREADABLE: 'A document could not be read. This happens to batches the person started locally; you cannot cause it.',
     OUTPUT_EXISTS: 'About writing a file. This happens to batches the person started locally; a request over the protocol writes nothing.',
     OUTPUT_WRITE_FAILED: 'About writing a file. This happens to batches the person started locally; a request over the protocol writes nothing.',

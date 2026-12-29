@@ -30,6 +30,7 @@ package main
 // reached by posting the payload the program itself posts.
 
 import (
+	"cmp"
 	"context"
 	"image"
 	"image/png"
@@ -44,15 +45,20 @@ import (
 	"github.com/veljaos/liro-bridge/internal/audit"
 	"github.com/veljaos/liro-bridge/internal/cli"
 	"github.com/veljaos/liro-bridge/internal/config"
+	"github.com/veljaos/liro-bridge/internal/consent"
 	"github.com/veljaos/liro-bridge/internal/i18n"
 	"github.com/veljaos/liro-bridge/internal/jobs"
 	"github.com/veljaos/liro-bridge/internal/platform"
+	"github.com/veljaos/liro-bridge/internal/trust/classify"
 	"github.com/veljaos/liro-bridge/internal/ui"
 )
 
 // Relative to this package's own directory, which is where `go test`
 // runs it. An absolute path would work on exactly one machine.
-const shotDir = "../../docs/guide/slike"
+//
+// LIRO_GUIDE_SHOTS_DIR puts them elsewhere: the Sandbox has the project
+// read-only.
+var shotDir = cmp.Or(os.Getenv("LIRO_GUIDE_SHOTS_DIR"), "../../docs/guide/slike")
 
 var (
 	modUser32 = windows.NewLazySystemDLL("user32.dll")
@@ -406,4 +412,25 @@ func TestCaptureGuideScreens(t *testing.T) {
 	// ---- settings ---------------------------------------------------
 	setWin, _ := sharedSettingsWindow(t, c, config.Default())
 	shoot(t, setWin, "08-podesavanja")
+
+	// ---- a request from a server, and one of its documents -----------
+	approval, _ := sharedConsentWindow(t)
+	names := []string{"Ugovor o delu 114.pdf", "Aneks ugovora 114.pdf", "Izjava o saglasnosti.pdf"}
+	vm := consent.BuildViewModel("https://primer.rs", make([][]byte, len(names)), names, []classify.Info{usable})
+	request := buildConsentInit(c, vm, "", c.T("consent.pin_stays"))
+	request["namesInTheOpen"], request["openable"] = true, true
+	request["documentsNote"] = c.T("consent.open_hint")
+	if err := approval.PostJSON(request); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, approval, "12-zahtev-servera", "document.querySelectorAll('#open-name-list button').length", 3)
+	shoot(t, approval, "12-zahtev-servera")
+
+	contract, err := os.ReadFile(filepath.Join("..", "..", "testdata", "pdfs", "made-up", "hibrid.pdf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	viewer, _ := openRealViewer(t, contract, names[0])
+	waitFor(t, viewer.win, "13-pregled", "("+pictureThere+") ? 1 : 0", 1)
+	shoot(t, viewer.win, "13-pregled")
 }

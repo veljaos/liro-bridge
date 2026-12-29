@@ -1,0 +1,37 @@
+/* The document window, on top of place.css: the same page on the same
+   bench, with nothing over it to drag. */
+
+.view-zoom {
+  min-width: 48px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.view-note {
+  margin: 0;
+  padding: var(--liro-space-2) var(--liro-space-3);
+  background: var(--liro-color-warning-bg);
+  color: var(--liro-color-warning);
+}
+
+.view-message {
+  margin: var(--liro-space-6) auto;
+  max-width: 480px;
+  text-align: center;
+}
+
+/* The name takes what the button and the clock leave, on as many lines as
+   it needs. */
+.view-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.view-countdown {
+  flex: 0 0 auto;
+}
+
+.place-footer .liro-btn {
+  flex: 0 0 auto;
+}

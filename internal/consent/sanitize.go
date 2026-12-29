@@ -86,13 +86,20 @@ func SanitizeFileName(name string) string {
 // CapFileNames implements F5 §5.3/§6.6: sanitise every name in names,
 // then show at most MaxVisibleFiles, reporting how many were left out.
 func CapFileNames(names []string) (shown []string, overflow int) {
-	shown = make([]string, 0, len(names))
-	for _, n := range names {
-		shown = append(shown, SanitizeFileName(n))
-	}
+	shown = AllFileNames(names)
 	if len(shown) > MaxVisibleFiles {
 		overflow = len(shown) - MaxVisibleFiles
 		shown = shown[:MaxVisibleFiles]
 	}
 	return shown, overflow
+}
+
+// AllFileNames is every name, sanitised, for a window in which a name is
+// how its document is opened (D-554): one left out could not be read.
+func AllFileNames(names []string) []string {
+	out := make([]string, 0, len(names))
+	for _, n := range names {
+		out = append(out, SanitizeFileName(n))
+	}
+	return out
 }

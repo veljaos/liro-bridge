@@ -226,6 +226,9 @@ type mainWindow struct {
 	// real signing sessions.
 	auditStore func() (*audit.Store, error)
 
+	// now is the clock the card session's limits are counted by.
+	now func() time.Time
+
 	// gather is the certificate enumeration, a field for the same
 	// reason auditStore is one: the states this window now has to be
 	// right about — no reader, no card, no smart card service — are
@@ -326,6 +329,7 @@ func newMainWindow(cfg config.Config, locale string) *mainWindow {
 		cfg:        cfg,
 		method:     stampMethodOf(cfg),
 		auditStore: newAuditStore,
+		now:        time.Now,
 		gather:     interactiveGather,
 		doors:      ownDoors(cfg),
 
@@ -673,31 +677,8 @@ func (m *mainWindow) loop(ctx context.Context) {
 			// ever, so clearing the field is what takes this case out
 			// of the select once the one answer has arrived.
 			m.listing = nil
-			select {
-			case <-m.closed:
-				// The window went away while the machine was still
-				// being asked. Nobody was told anything and nobody
-				// refused anything, so the answer is dropped rather
-				// than applied — and, in particular, not posted into a
-				// closed window, which would log an ERROR about a race
-				// that is ordinary. Measured on the runner, where
-				// closing the window the instant it appears is exactly
-				// what the regression test does.
+			if done := m.listingArrived(l); done {
 				return
-			default:
-			}
-			m.applyListing(l)
-			if m.remote != nil {
-				if code, why := m.narrowToRequest(l.err); code != "" {
-					// Nothing to ask about, so the window goes, and the
-					// person is told why by whoever brought them here.
-					m.remote.code, m.remote.notShown = code, why
-					return
-				}
-				m.startConsentClock()
-			}
-			if m.step == stepCertificate && !m.showingReport && !m.failed {
-				m.postCertificateStep()
 			}
 		case paths := <-m.dropped:
 			// Documents are added at the step that is about them.
@@ -755,6 +736,38 @@ func (m *mainWindow) loop(ctx context.Context) {
 	}
 }
 
+// listingArrived puts the certificates into a window that was opened
+// before they were known. It returns true when there is nothing more for
+// the window to do.
+func (m *mainWindow) listingArrived(l certificateListing) (done bool) {
+	select {
+	case <-m.closed:
+		// The window went away while the machine was still being asked.
+		// Nobody was told anything and nobody refused anything, so the
+		// answer is dropped rather than applied — and, in particular, not
+		// posted into a closed window, which would log an ERROR about a
+		// race that is ordinary. Measured on the runner, where closing the
+		// window the instant it appears is exactly what the regression
+		// test does.
+		return true
+	default:
+	}
+	m.applyListing(l)
+	if m.remote != nil {
+		if code, why := m.narrowToRequest(l.err); code != "" {
+			// Nothing to ask about, so the window goes, and the person is
+			// told why by whoever brought them here.
+			m.remote.code, m.remote.notShown = code, why
+			return true
+		}
+		m.startConsentClock()
+	}
+	if m.step == stepCertificate && !m.showingReport && !m.failed {
+		m.postCertificateStep()
+	}
+	return false
+}
+
 // mainAction is what the page recorded before sending its one approve
 // message (D-083: the page->Go surface stays at exactly three types).
 type mainAction struct {
@@ -810,6 +823,8 @@ func (m *mainWindow) handleAction(ctx context.Context) bool {
 		m.back()
 	case "approve":
 		return m.approveCertificate(ctx)
+	case "openDocument":
+		return m.openDocument(ctx, a.Index)
 	case "stop":
 		if m.runner != nil {
 			m.runner.Stop()
@@ -1328,7 +1343,7 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 		"module", d.origin.auditModule(),
 	)
 
-	wrapped := signing.WrapSession(d.session)
+	wrapped := signing.WrapSessionAt(d.session, m.now)
 	trustStore, trustedList := interactiveTrustStore(ctx)
 	stampOpts := stampOptionsFor(m.c, m.cfg)
 	// One memory for this batch and no longer (J-10): a revocation
@@ -1354,6 +1369,12 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 	reportCh := make(chan jobs.Report, 1)
 	go func() {
 		sign := func(rctx context.Context, i int, item jobs.Item) (jobs.Outcome, error) {
+			asked := false
+			defer func() {
+				if !asked {
+					wrapped.Touch()
+				}
+			}()
 			if skipAlreadySigned[item.Path] {
 				// The person was asked once, before the card was
 				// touched, and said to leave these alone (J-3). Not a
@@ -1404,6 +1425,7 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 				if err == nil || !isTSAFailure(err) {
 					break
 				}
+				asked = true
 				reply := make(chan tsaAnswer, 1)
 				select {
 				case tsaAsk <- reply:
@@ -1771,6 +1793,9 @@ func (m *mainWindow) postReport(r jobs.Report) {
 			Reason: cli.ErrorMessage(errs.New(f.Code, nil), m.c),
 		})
 	}
+	for _, name := range r.NotReached {
+		failures = append(failures, jsFailure{Name: name, Reason: m.c.T("main.report_not_reached")})
+	}
 
 	title := m.c.T("main.report_title")
 	if r.Stopped {
@@ -1783,6 +1808,8 @@ func (m *mainWindow) postReport(r jobs.Report) {
 		abortMessage = m.c.T("main.aborted_card")
 	case r.Aborted && r.AbortCode == errs.CodePINLocked:
 		abortMessage = m.c.T("main.aborted_pin")
+	case r.Aborted && r.AbortCode == errs.CodeSessionExpired:
+		abortMessage = m.c.T("main.aborted_session")
 	}
 
 	returned := false
@@ -1997,13 +2024,17 @@ func (m *mainWindow) reportText(r jobs.Report) string {
 	if text := timestampTrustText(m.c, r.TimestampTrust); text != "" {
 		fmt.Fprintf(&b, "%s: %s\r\n", m.c.T("main.report_timestamp_label"), text)
 	}
-	if r.OutputDir != "" {
+	if r.OutputDir != "" && r.Succeeded > 0 {
+		// As on the screen (D56): nothing signed, nothing saved.
 		fmt.Fprintf(&b, "%s: %s\r\n", m.c.T("main.report_output_label"), r.OutputDir)
 	}
-	if len(r.Failures) > 0 {
+	if len(r.Failures)+len(r.NotReached) > 0 {
 		fmt.Fprintf(&b, "\r\n%s\r\n", m.c.T("main.report_failures_title"))
 		for _, f := range r.Failures {
 			fmt.Fprintf(&b, "  %s — %s\r\n", f.Name, cli.ErrorMessage(errs.New(f.Code, nil), m.c))
+		}
+		for _, name := range r.NotReached {
+			fmt.Fprintf(&b, "  %s — %s\r\n", name, m.c.T("main.report_not_reached"))
 		}
 	}
 	return b.String()

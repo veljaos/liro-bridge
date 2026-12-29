@@ -428,6 +428,11 @@ func (m *mainWindow) advance(ctx context.Context) bool {
 // be done twice for one batch.
 func (m *mainWindow) postCertificateStep() {
 	vm := consent.BuildViewModel(m.applicationName(), m.digests(), m.fileNames(), m.certInfos)
+	if m.documentsCanBeOpened() {
+		// Every name, not the first ten: the name is how a document is
+		// opened, and the eleventh is as much a part of what is approved.
+		vm.Files, vm.FilesOverflow = consent.AllFileNames(m.fileNames()), 0
+	}
 	payload := buildConsentInit(m.c, vm, m.certificateNotice(),
 		pinStaysSentence(m.c, runtime.GOOS, m.cfg.PreferPKCS11, m.certInfos))
 	payload["otherProgramsText"] = otherProgramsSentence(m.c, ui.DisplayServer())
@@ -435,6 +440,8 @@ func (m *mainWindow) postCertificateStep() {
 	// A person who chose the documents knows what they are. One asked to
 	// sign somebody else's sees their names without opening anything.
 	payload["namesInTheOpen"] = m.remote != nil
+	payload["openable"] = m.documentsCanBeOpened()
+	payload["documentsNote"] = m.documentsNote()
 	if err := m.win.PostJSON(payload); err != nil {
 		slog.Error("signing flow: could not post the certificate step", "error", err)
 	}

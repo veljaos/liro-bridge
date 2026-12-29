@@ -110,6 +110,7 @@ func lifetimeWindows() []windowUnderTest {
 		{"consent (certificate step)", base(c.T("consent.window_title"), "/pages/consent.html", stepCertificateWidth, stepCertificateHeight)},
 		{"method (stamp step)", base(c.T("stampwindow.title"), "/pages/stamp.html", stampWindowWidth, stepMethodHeight)},
 		{"stamp picker (placement)", base(c.T("place.title"), "/pages/place.html", placeWindowWidth, placeWindowHeight)},
+		{"document", base(c.T("view.title"), "/pages/view.html", viewWindowWidth, viewWindowHeight)},
 		{"settings", base(c.T("settings.window_title"), "/pages/settings.html", 520, 880)},
 		{"certificates", base(c.T("certswindow.title"), "/pages/certificates.html", 460, 640)},
 		{"audit log", base(c.T("auditwindow.title"), "/pages/auditlog.html", 460, 520)},

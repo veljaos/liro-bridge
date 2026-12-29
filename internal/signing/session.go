@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/veljaos/liro-bridge/internal/errs"
 	"github.com/veljaos/liro-bridge/internal/keysource"
 )
 
@@ -62,26 +63,45 @@ func newSession(inner keysource.Session, now func() time.Time) *Session {
 // sign-digest command opens exactly one directly, without going
 // through a Manager — use this instead of Manager.Open.
 func WrapSession(inner keysource.Session) *Session {
-	return newSession(inner, time.Now)
+	return WrapSessionAt(inner, time.Now)
 }
+
+// WrapSessionAt is WrapSession by another clock, for a test in which half
+// an hour passes at once.
+func WrapSessionAt(inner keysource.Session, now func() time.Time) *Session {
+	return newSession(inner, now)
+}
+
+// expired is ErrSessionExpired with which limit it was, and with the code a
+// person and a caller are told. Without a code of its own it arrived as
+// SIGN_FAILED, "the card failed to make a signature" (D-555).
+func expired(format string, args ...any) error {
+	return errs.New(errs.CodeSessionExpired, fmt.Errorf("%w: "+format, append([]any{ErrSessionExpired}, args...)...))
+}
+
+// Touch says that work on a document has just ended. The idle limit is for
+// a machine somebody walked away from, not for a timestamp authority or a
+// revocation list that took its time. Not for after a question to the
+// person: an unanswered one is exactly what the limit is about.
+func (s *Session) Touch() { s.lastActivity = s.now() }
 
 // checkLive returns ErrSessionExpired (wrapped with which limit fired)
 // if any F2 §4.1 lifetime rule has been exceeded. It does not mutate or
 // close the session — callers decide what to do with the result.
 func (s *Session) checkLive() error {
 	if s.closed {
-		return ErrSessionExpired
+		return expired("the session is closed")
 	}
 	now := s.now()
 	if d := now.Sub(s.openedAt); d > MaxLifetime {
-		return fmt.Errorf("%w: maximum lifetime %s exceeded (open for %s)", ErrSessionExpired, MaxLifetime, d)
+		return expired("maximum lifetime %s exceeded (open for %s)", MaxLifetime, d)
 	}
 	if d := now.Sub(s.lastActivity); d > IdleTimeout {
-		return fmt.Errorf("%w: idle timeout %s exceeded (idle for %s)", ErrSessionExpired, IdleTimeout, d)
+		return expired("idle timeout %s exceeded (idle for %s)", IdleTimeout, d)
 	}
 	if !s.signedOnce {
 		if d := now.Sub(s.openedAt); d > ApprovalWindow {
-			return fmt.Errorf("%w: no signature began within the %s approval window (waited %s)", ErrSessionExpired, ApprovalWindow, d)
+			return expired("no signature began within the %s approval window (waited %s)", ApprovalWindow, d)
 		}
 	}
 	return nil

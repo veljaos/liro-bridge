@@ -191,7 +191,7 @@ func (d *Document) RenderPage(n int, scale float64) (Result, error) {
 	if h < 1 {
 		h = 1
 	}
-	if w*h > MaxRenderPixels {
+	if w > MaxRenderPixels || h > MaxRenderPixels || w*h > MaxRenderPixels {
 		return Result{}, fmt.Errorf("render: page %d at %.2f px/pt would be %d pixels, over the %d limit", n, scale, w*h, MaxRenderPixels)
 	}
 

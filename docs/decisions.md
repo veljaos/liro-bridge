@@ -52084,3 +52084,40 @@ revocation list of that day.
 Since D-551 the window is there for a moment while the card is looked for, so "nije
 prikazan" was no longer true. The log line says the same. The two boxes about a
 request no window ever opened for keep "nije prikazan".
+
+## D-554 — A document that arrived can be opened and read before it is approved
+
+**Date:** 2026-12-29
+**Phase:** session 42; the owner's decision, closing open item 72
+
+- **The name is a button.** It opens that document in a window over the approval
+  window: its pages, turned and enlarged, and its name. The first five names are in
+  the open as before; *Detalji* has every one, not ten.
+- **The document can do nothing.** The window gets pictures of the pages, drawn by
+  this project's own renderer. No script, link or attachment reaches it. Tested in
+  the real window with a document that tries each of them.
+- **What is read is what is signed:** the bytes that arrived, found by their place in
+  the request and never by name.
+- **The clock.** The two minutes stand still while a document is open and start again
+  when it is closed. All together a request waits at most 15 minutes, counted from
+  when the two minutes first began. The last thirty seconds of that are said in the
+  document's window too.
+- **A page that is not drawn whole says so**, and can still be signed. The renderer
+  now names everything it leaves out: a missing font, picture or letter, a comment
+  with no picture of its own, a form of another kind (XFA), layers that are off. A
+  different typeface is not said: every word is there. A file that is not a PDF, or
+  has a password, is said to be so, and that it cannot be signed either.
+- **Where only fingerprints arrived** the window says there is nothing to open.
+- **A double click on *Zatvori* does not approve:** *Odobri* waits 0.7 s after a
+  document is closed.
+
+**Found on the way:** a *hybrid* PDF lists the objects kept in object streams as
+free, and the parser believed it. Such a page lost its font and so its text, here
+and where the stamp is placed. Fixed.
+
+**What a caller sees:** `consentRemainingMs` can go up. The SDK waited ten minutes
+for a whole batch and now waits fifty.
+
+**Not done:** a person's own documents are not opened from here; they chose the
+files. The pictures cannot be searched, copied from or read aloud by a screen
+reader.

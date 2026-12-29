@@ -28,6 +28,7 @@ import (
 	"github.com/veljaos/liro-bridge/internal/jobs"
 	"github.com/veljaos/liro-bridge/internal/keysource"
 	"github.com/veljaos/liro-bridge/internal/pades"
+	"github.com/veljaos/liro-bridge/internal/ui"
 )
 
 // ConsentTimeout is how long a person has to answer a request that
@@ -39,6 +40,13 @@ import (
 // human decision would mean two answers to one question — the pattern
 // this project has had to remove three times (D-108, D-124, D-138).
 const ConsentTimeout = 120 * time.Second
+
+// ConsentOverall is the most a request may wait for its answer, however
+// many documents are opened and read before it (D-554). Reading does not
+// use up the two minutes — they start again when a document is closed —
+// and without an upper limit a window left open on a document would hold
+// the one-window slot, and the caller, for good.
+const ConsentOverall = 15 * time.Minute
 
 // ConsentCountdownFrom is when the window starts showing a countdown
 // (F7 §7.4). The last thirty seconds: long enough to be a warning
@@ -70,8 +78,18 @@ type remoteBatch struct {
 	// before anybody knew there was nothing to sign with.
 	notShown errs.Code
 
+	// clock guards the four below: the window's goroutine moves them and
+	// watchConsentDeadline reads them.
+	clock sync.Mutex
 	// deadline is when the person's 120 seconds run out.
 	deadline time.Time
+	// overall is when ConsentOverall does. Zero until the clock starts.
+	overall time.Time
+	// reading is true while a document is open: then only overall counts.
+	reading bool
+	// viewer is the window that document is in, so that the last thirty
+	// seconds are said where the person is looking.
+	viewer ui.Window
 
 	// stopCountdown ends the countdown goroutine. Closed once, by
 	// startSigning: from the moment the card is being opened the person
@@ -125,8 +143,46 @@ func (b *remoteBatch) expire() {
 
 // startConsentClock starts the person's 120 seconds.
 func (m *mainWindow) startConsentClock() {
-	m.remote.deadline = time.Now().Add(ConsentTimeout)
+	b := m.remote
+	b.clock.Lock()
+	now := time.Now()
+	b.deadline, b.overall = now.Add(ConsentTimeout), now.Add(ConsentOverall)
+	b.clock.Unlock()
 	go m.watchConsentDeadline()
+}
+
+// startReading stops the 120 seconds while a document is open in viewer.
+func (b *remoteBatch) startReading(viewer ui.Window) {
+	b.clock.Lock()
+	defer b.clock.Unlock()
+	b.reading, b.viewer = true, viewer
+}
+
+// stopReading starts them again from the beginning, within the overall
+// limit. A document opened and closed before the clock ever started has
+// nothing to start again.
+func (b *remoteBatch) stopReading() {
+	b.clock.Lock()
+	defer b.clock.Unlock()
+	b.reading, b.viewer = false, nil
+	if b.overall.IsZero() {
+		return
+	}
+	b.deadline = time.Now().Add(ConsentTimeout)
+	if b.deadline.After(b.overall) {
+		b.deadline = b.overall
+	}
+}
+
+// remaining is how long the person has now, and the window with the open
+// document, if one is.
+func (b *remoteBatch) remaining() (time.Duration, ui.Window) {
+	b.clock.Lock()
+	defer b.clock.Unlock()
+	if b.reading {
+		return time.Until(b.overall), b.viewer
+	}
+	return time.Until(b.deadline), nil
 }
 
 // watchConsentDeadline publishes how long the person has left, and
@@ -139,10 +195,9 @@ func (m *mainWindow) startConsentClock() {
 // own state rather than guessing at ours.
 func (m *mainWindow) watchConsentDeadline() {
 	b := m.remote
-	b.job.Publish(jobs.Update{
-		State:            jobs.JobAwaitingConsent,
-		RemainingConsent: time.Until(b.deadline),
-	})
+	remaining, _ := b.remaining()
+	b.job.Publish(jobs.Update{State: jobs.JobAwaitingConsent, RemainingConsent: remaining})
+	counting := false
 
 	ticker := time.NewTicker(consentTick)
 	defer ticker.Stop()
@@ -153,7 +208,7 @@ func (m *mainWindow) watchConsentDeadline() {
 		case <-ticker.C:
 		}
 
-		remaining := time.Until(b.deadline)
+		remaining, viewer := b.remaining()
 		if remaining <= 0 {
 			slog.Info("protocol: nobody answered the consent window in time", "jobId", b.job.ID)
 			b.expire()
@@ -161,7 +216,16 @@ func (m *mainWindow) watchConsentDeadline() {
 		}
 		b.job.Publish(jobs.Update{State: jobs.JobAwaitingConsent, RemainingConsent: remaining})
 		if remaining <= ConsentCountdownFrom {
-			m.postCountdown(remaining)
+			counting = true
+			m.postCountdown(m.win, remaining)
+			if viewer != nil {
+				m.postCountdown(viewer, remaining)
+			}
+		} else if counting {
+			// A document was closed and the two minutes began again: the
+			// number on screen is no longer true.
+			counting = false
+			clearCountdown(m.win)
 		}
 	}
 }
@@ -172,17 +236,23 @@ func (m *mainWindow) watchConsentDeadline() {
 // it is given and owns no clock of its own, which is the same rule
 // every other screen in this project follows (D-120, D-121 — a page
 // holds no state beyond what Go last told it).
-func (m *mainWindow) postCountdown(remaining time.Duration) {
+func (m *mainWindow) postCountdown(win ui.Window, remaining time.Duration) {
 	seconds := int(remaining.Round(time.Second) / time.Second)
 	if seconds < 0 {
 		seconds = 0
 	}
-	if err := m.win.PostJSON(map[string]any{
+	if err := win.PostJSON(map[string]any{
 		"type":    "countdown",
 		"seconds": seconds,
 		"text":    fmt.Sprintf(m.c.T("consent.countdown"), seconds),
 	}); err != nil {
 		slog.Debug("protocol: posting the countdown failed", "error", err)
+	}
+}
+
+func clearCountdown(win ui.Window) {
+	if err := win.PostJSON(map[string]any{"type": "countdown", "text": ""}); err != nil {
+		slog.Debug("protocol: clearing the countdown failed", "error", err)
 	}
 }
 

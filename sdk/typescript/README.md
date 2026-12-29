@@ -366,7 +366,7 @@ bridge.onProgress((p) => {
 | State | What is happening |
 |---|---|
 | `queued` | Accepted. Nothing is on screen yet — another job's window may be open. |
-| `awaiting_consent` | The agent's window is up and the person has not answered. Carries `consentRemainingMs`; they have 120 seconds. |
+| `awaiting_consent` | The agent's window is up and the person has not answered. Carries `consentRemainingMs`; they have 120 seconds, started again whenever they close a document they were reading, and 15 minutes all together. |
 | `awaiting_pin` | They approved. The agent is opening the card, where the operating system may ask for a PIN. |
 | `preparing_card` | **The first signature is in flight. This is expected, not a stall** — measured at about 4.0 s on a MUP card and 12.7 s on a Pošta one. It is card initialisation and there is no way to avoid it, which is why it has a state of its own: a progress bar that does not move for twelve seconds reads as a hang, and this is what to show instead. |
 | `signing` | Every signature after the first — about 0.41 s each. |
