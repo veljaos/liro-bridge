@@ -57,6 +57,32 @@ func Open(data []byte) (*Document, error) {
 
 func (d *Document) PageCount() int { return d.pages }
 
+// limits names what this renderer cannot show of the document as a whole,
+// in the form Notes has: an XFA form, whose pages say only that another
+// program is needed, and layers its author switched off, which this
+// renderer draws like everything else. Every page's Notes carry them.
+func (d *Document) limits() []string {
+	catalog, ok := d.doc.ResolveDict(d.doc.Trailer().Get(pdf.Name("Root")))
+	if !ok {
+		return nil
+	}
+	var out []string
+	if form, ok := d.doc.ResolveDict(catalog.Get(pdf.Name("AcroForm"))); ok {
+		if d.doc.Resolve(form.Get(pdf.Name("XFA"))) != nil {
+			out = append(out, "XFA form")
+		}
+	}
+	if oc, ok := d.doc.ResolveDict(catalog.Get(pdf.Name("OCProperties"))); ok {
+		if cfg, ok := d.doc.ResolveDict(oc.Get(pdf.Name("D"))); ok {
+			off, _ := d.doc.Resolve(cfg.Get(pdf.Name("OFF"))).(pdf.Array)
+			if len(off) > 0 || cfg.GetName(pdf.Name("BaseState")) == "OFF" {
+				out = append(out, "layers that are switched off")
+			}
+		}
+	}
+	return out
+}
+
 // PageInfo reads one page's box and rotation. Both are read per page:
 // a document may mix page sizes and orientations, and F6b §2.2 requires
 // that the second page of a document is measured rather than assumed to
@@ -125,6 +151,29 @@ type Result struct {
 	Notes map[string]int
 }
 
+// The notes that leave every word readable: another typeface, or letters
+// a little closer together. Every other note is something missing from the
+// picture or drawn as something else.
+const (
+	noteFontProgram = "substituted a font program"
+	noteFontShapes  = "substituted the shapes of a font the document does not embed"
+	noteFontWidths  = "advance widths guessed: the document declares none"
+)
+
+// Incomplete reports whether the picture may lack or misdraw something
+// that is on the page. A person reading the document before signing it is
+// told so; which thing it was is for the log.
+func (r Result) Incomplete() bool {
+	for what := range r.Notes {
+		switch what {
+		case noteFontProgram, noteFontShapes, noteFontWidths:
+		default:
+			return true
+		}
+	}
+	return false
+}
+
 // RenderPage draws page n at scale pixels per point.
 func (d *Document) RenderPage(n int, scale float64) (Result, error) {
 	info, err := d.PageInfo(n)
@@ -154,6 +203,12 @@ func (d *Document) RenderPage(n int, scale float64) (Result, error) {
 
 	cv := newCanvas(w, h)
 	r := &renderer{doc: d.doc, cv: cv, baseCTM: base}
+	for _, what := range d.limits() {
+		r.note(what)
+	}
+	if d.missingContent(dict) {
+		r.note("unreadable page content")
+	}
 
 	content, err := d.doc.PageContent(dict)
 	if err == nil && len(content) > 0 {
@@ -191,10 +246,6 @@ func (r *renderer) drawAnnotations(pageDict pdf.Dict, base matrix, w, h int) {
 				continue
 			}
 		}
-		stream := r.appearanceStream(dict)
-		if stream == nil {
-			continue
-		}
 		rect := floatArray(r.doc, dict.Get(pdf.Name("Rect")))
 		if len(rect) != 4 {
 			continue
@@ -202,6 +253,13 @@ func (r *renderer) drawAnnotations(pageDict pdf.Dict, base matrix, w, h int) {
 		rx0, ry0 := math.Min(rect[0], rect[2]), math.Min(rect[1], rect[3])
 		rx1, ry1 := math.Max(rect[0], rect[2]), math.Max(rect[1], rect[3])
 		if rx1-rx0 <= 0 || ry1-ry0 <= 0 {
+			continue
+		}
+		stream := r.appearanceStream(dict)
+		if stream == nil {
+			if r.showsSomething(dict) {
+				r.note("an annotation with no picture of its own")
+			}
 			continue
 		}
 
@@ -240,6 +298,7 @@ func (r *renderer) drawAnnotations(pageDict pdf.Dict, base matrix, w, h int) {
 		}
 		content, err := r.doc.DecodeStream(stream)
 		if err != nil {
+			r.note("unreadable annotation")
 			continue
 		}
 		res, _ := r.doc.Resolve(stream.Dict.Get(pdf.Name("Resources"))).(pdf.Dict)
@@ -247,6 +306,41 @@ func (r *renderer) drawAnnotations(pageDict pdf.Dict, base matrix, w, h int) {
 		r.run(content, res, gs)
 		r.depth--
 	}
+}
+
+// showsSomething reports whether another reader would draw an annotation
+// that brought no picture of itself: a comment or a drawing, always; a
+// form field, only once it has been filled in. A tick box that is off has
+// no picture for being off, and that is not a gap.
+func (r *renderer) showsSomething(dict pdf.Dict) bool {
+	if dict.GetName(pdf.Name("Subtype")) != "Widget" {
+		return true
+	}
+	switch v := r.doc.Resolve(r.doc.Inherited(dict, pdf.Name("V"))).(type) {
+	case nil:
+		return false
+	case pdf.String:
+		return len(v) > 0
+	case pdf.Name:
+		return v != "" && v != "Off" && dict.GetName(pdf.Name("AS")) != "Off"
+	}
+	return true
+}
+
+// missingContent reports whether part of the page's own content cannot be
+// read. PageContent leaves such a part out and draws the rest.
+func (d *Document) missingContent(dict pdf.Dict) bool {
+	parts, _ := d.doc.Resolve(dict.Get(pdf.Name("Contents"))).(pdf.Array)
+	for _, e := range parts {
+		s, ok := d.doc.Resolve(e).(*pdf.Stream)
+		if !ok {
+			return true
+		}
+		if _, err := d.doc.DecodeStream(s); err != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // appearanceStream picks an annotation's normal appearance, following

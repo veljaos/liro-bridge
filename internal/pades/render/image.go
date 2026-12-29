@@ -118,6 +118,7 @@ func (r *renderer) decodeImage(stream *pdf.Stream, res pdf.Dict) (*rawImage, boo
 	w, _ := asInt(doc.Resolve(get("Width", "W")))
 	h, _ := asInt(doc.Resolve(get("Height", "H")))
 	if w <= 0 || h <= 0 || w*h > maxImagePixels {
+		r.note("image of an unusable size")
 		return nil, false
 	}
 

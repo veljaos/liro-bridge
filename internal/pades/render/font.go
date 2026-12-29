@@ -3,6 +3,7 @@ package render
 import (
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/veljaos/liro-bridge/internal/pades/pdf"
 )
@@ -184,7 +185,7 @@ func (f *pdfFont) loadProgram(r *renderer, doc *pdf.Document, dict pdf.Dict) {
 			}
 			// A font program this package cannot read is not an error:
 			// it is the substitute font's whole reason for existing.
-			r.note("substituted a " + string(key) + " font program")
+			r.note(noteFontProgram)
 			break
 		}
 	}
@@ -444,6 +445,15 @@ func (f *pdfFont) glyphFor(g shownGlyph) int {
 		return code
 	}
 	return 0
+}
+
+// isBlank reports whether a character with no shape was not meant to have
+// one: a space, or a control character left in the text.
+func (f *pdfFont) isBlank(g shownGlyph) bool {
+	if r := f.runeFor(g); r != 0 {
+		return unicode.IsSpace(r) || unicode.IsControl(r) || r == '\u00ad' || r == '\u200b' || r == '\ufeff'
+	}
+	return g.nbytes == 1 && g.code <= 32
 }
 
 // runeFor is what a code means as text: the /ToUnicode map first, since

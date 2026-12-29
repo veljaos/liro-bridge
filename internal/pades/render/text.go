@@ -22,6 +22,9 @@ const syntheticBoldEm = 0.03
 func (r *renderer) showText(gs gstate, res pdf.Dict, s pdf.String, tm matrix) matrix {
 	f := gs.font
 	if f == nil {
+		if len(s) > 0 {
+			r.note("text in a font that is not there")
+		}
 		return tm
 	}
 	glyphs := f.decode(s)
@@ -33,11 +36,11 @@ func (r *renderer) showText(gs gstate, res pdf.Dict, s pdf.String, tm matrix) ma
 	// looked up — is reported the same way as the substituted-shape one.
 	if f.substitute && !f.notedSubstitute {
 		f.notedSubstitute = true
-		r.note("substituted the shapes of a font the document does not embed")
+		r.note(noteFontShapes)
 	}
 	if f.guessedWidths && !f.notedGuessed {
 		f.notedGuessed = true
-		r.note("advance widths guessed: the document declares none")
+		r.note(noteFontWidths)
 	}
 
 	for _, g := range glyphs {
@@ -68,11 +71,14 @@ func (r *renderer) drawGlyph(gs gstate, res pdf.Dict, f *pdfFont, g shownGlyph, 
 		r.drawType3Glyph(gs, res, f, g, trm)
 		return
 	}
-	if f.prog == nil {
-		return
-	}
 	gid := f.glyphFor(g)
 	if gid <= 0 {
+		// Nothing is drawn for it, and a missing digit in an amount
+		// looks like no digit at all — so it is said, unless it was a
+		// space.
+		if !f.isBlank(g) {
+			r.note("a character with no shape")
+		}
 		return
 	}
 
@@ -111,19 +117,17 @@ func (r *renderer) drawGlyph(gs gstate, res pdf.Dict, f *pdfFont, g shownGlyph, 
 // The glyph is a little page of its own, so this is the interpreter
 // calling itself with the font matrix in place of the page matrix.
 func (r *renderer) drawType3Glyph(gs gstate, res pdf.Dict, f *pdfFont, g shownGlyph, trm matrix) {
-	if f.charProcs == nil || r.depth > maxFormDepth {
-		return
-	}
 	name := f.t3Names[int(g.code)&0xff]
-	if name == "" {
-		return
-	}
 	stream, ok := r.doc.Resolve(f.charProcs.Get(name)).(*pdf.Stream)
-	if !ok {
+	if !ok || r.depth > maxFormDepth {
+		if !f.isBlank(g) {
+			r.note("a character with no shape")
+		}
 		return
 	}
 	content, err := r.doc.DecodeStream(stream)
 	if err != nil {
+		r.note("a character with no shape")
 		return
 	}
 	sub := gs

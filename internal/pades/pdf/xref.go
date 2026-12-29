@@ -53,17 +53,28 @@ func parseXrefChain(data []byte, startxref int64) (map[int]xrefEntry, Dict, erro
 		if err != nil {
 			return nil, nil, err
 		}
-		mergeEntries(entries, sectionEntries)
-		mergeTrailer(trailer, sectionTrailer)
-
-		if xrefStm != 0 && !visited[xrefStm] {
+		var hybridTrailer Dict
+		if xrefStm > 0 && xrefStm < int64(len(data)) && !visited[xrefStm] {
 			visited[xrefStm] = true
-			hybridEntries, hybridTrailer, _, _, err := parseXrefSectionAt(data, xrefStm)
+			hybridEntries, t, _, _, err := parseXrefSectionAt(data, xrefStm)
 			if err == nil {
-				mergeEntries(entries, hybridEntries)
-				mergeTrailer(trailer, hybridTrailer)
+				// A hybrid table lists the objects that only the stream
+				// can locate as free, so that an old reader takes them
+				// for missing (PDF 32000-1 §7.5.8.4). Within this one
+				// section the stream therefore answers for what the table
+				// calls free; an object a *newer* section freed stays
+				// freed, because that one is already in entries.
+				for num, e := range hybridEntries {
+					if own, exists := sectionEntries[num]; !exists || own.typ == xrefFree {
+						sectionEntries[num] = e
+					}
+				}
+				hybridTrailer = t
 			}
 		}
+		mergeEntries(entries, sectionEntries)
+		mergeTrailer(trailer, sectionTrailer)
+		mergeTrailer(trailer, hybridTrailer)
 
 		offset = prev
 	}

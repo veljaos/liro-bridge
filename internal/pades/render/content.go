@@ -89,6 +89,7 @@ func (r *renderer) note(what string) {
 
 func (r *renderer) run(content []byte, res pdf.Dict, gs gstate) {
 	if r.depth > maxFormDepth {
+		r.note("nested too deeply")
 		return
 	}
 	l := &clexer{data: content}
@@ -416,6 +417,7 @@ func (r *renderer) doXObject(gs gstate, res pdf.Dict, name pdf.Name) {
 	obj := lookupRes(r.doc, res, "XObject", name)
 	stream, ok := r.doc.Resolve(obj).(*pdf.Stream)
 	if !ok {
+		r.note("missing XObject")
 		return
 	}
 	switch stream.Dict.GetName(pdf.Name("Subtype")) {
@@ -423,11 +425,14 @@ func (r *renderer) doXObject(gs gstate, res pdf.Dict, name pdf.Name) {
 		r.drawImage(gs, stream, res)
 	case "Form":
 		r.drawForm(gs, stream, res)
+	default:
+		r.note("XObject of an unknown kind")
 	}
 }
 
 func (r *renderer) drawForm(gs gstate, stream *pdf.Stream, parentRes pdf.Dict) {
 	if r.depth > maxFormDepth {
+		r.note("nested too deeply")
 		return
 	}
 	content, err := r.doc.DecodeStream(stream)
