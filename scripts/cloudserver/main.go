@@ -345,7 +345,13 @@ func holds(sent, signed []byte) string {
 	if err != nil || len(slots) == 0 {
 		return "NO SIGNATURE IN IT"
 	}
-	for _, slot := range slots {
+	// Only what was added: the document may have been signed before it was
+	// sent, and may carry a timestamp of its own, which is not a signature.
+	before, _ := verify.FindSignatures(sent)
+	if len(slots) <= len(before) {
+		return "NO SIGNATURE WAS ADDED"
+	}
+	for _, slot := range slots[len(before):] {
 		r := verify.VerifySignature(signed, slot)
 		if !r.ByteRangeDigestOK || !r.SignatureOK || !r.SigningCertificateOK {
 			return "THE SIGNATURE DOES NOT HOLD"
