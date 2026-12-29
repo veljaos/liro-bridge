@@ -198,7 +198,7 @@ func (c *Channel) Handle(ctx context.Context, raw string) Outcome {
 	case result.NotShown != "":
 		// Whether or not the server took it: this person answered
 		// nothing, so OutcomeUndelivered's "you answered" is not theirs.
-		log.Info("cloud: no window was shown for the request", "reason", string(result.NotShown))
+		log.Info("cloud: the request was not signed, there was nothing to sign with", "reason", string(result.NotShown))
 		return outcomeNotShown(result.NotShown, req.Thumbprint != "")
 	case err != nil:
 		return OutcomeUndelivered

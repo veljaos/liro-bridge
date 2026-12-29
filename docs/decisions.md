@@ -52074,3 +52074,13 @@ None is a registered Serbian validation service.
 three. pdfsig does not see text added after signing. **DSS calls the owner's
 signature of 2026-12-28, made with a MUP card, `TOTAL_PASSED`** with MUP's
 revocation list of that day.
+
+## D-553 — The box about a request with nothing to sign with says it was not signed
+
+**Date:** 2026-12-29
+**Phase:** session 42; the owner's words, closing open item 71
+
+"Zahtev sa servera … **nije potpisan**", then the reason, then how to try again.
+Since D-551 the window is there for a moment while the card is looked for, so "nije
+prikazan" was no longer true. The log line says the same. The two boxes about a
+request no window ever opened for keep "nije prikazan".

@@ -126,7 +126,7 @@ else
 	xdg-open http://127.0.0.1:8080 >/dev/null 2>&1
 	tell "In the browser click Link 1. If the browser asks, allow it to open Liro Bridge."
 	tell "In the window \"Dozvoliti ovaj server?\" look: is anything cut off, or is there a grey strip?"
-	tell "Click Dozvoli. A notification then says why the request was not shown: there is no card here."
+	tell "Click Dozvoli. A notification then says why the request was not signed: there is no card here."
 	echo "    Waiting for your click..."
 	answered "$n" 1200 || verdict "the first request" "nobody answered in five minutes"
 	read -r -p "    Was anything cut off, or was there a grey strip? (y/n) " a

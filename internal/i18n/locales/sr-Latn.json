@@ -70,7 +70,7 @@
   "cloud.outcome_job_gone": "Taj zahtev sa servera %s je istekao ili je već odgovoren.",
   "cloud.outcome_job_refused": "Zahtev sa servera %s nije mogao da se prikaže.",
   "cloud.outcome_link_unusable": "Ovaj link nije mogao da se upotrebi. Zatražite novi od stranice koja ga je prikazala.",
-  "cloud.outcome_not_shown": "Zahtev sa servera %s nije prikazan.\n\n%s\n\nZa novi pokušaj pošaljite zahtev ponovo sa njegove stranice.",
+  "cloud.outcome_not_shown": "Zahtev sa servera %s nije potpisan.\n\n%s\n\nZa novi pokušaj pošaljite zahtev ponovo sa njegove stranice.",
   "cloud.outcome_undelivered": "Odgovorili ste, ali server %s nije prihvatio odgovor. Na ovom računaru ništa nije sačuvano. Pokušajte ponovo sa njegove stranice.",
   "cloud.outcome_unreachable": "Server %s nije dostupan, pa njegov zahtev nije prikazan. Pokušajte ponovo sa njegove stranice.",
   "cloud.reason_other_certificate": "Server traži sertifikat koji ovde nije pronađen. Proverite da li je prava kartica u čitaču.",
