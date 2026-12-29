@@ -19,3 +19,25 @@ sandbox, in real time. The program as it is, before anything is changed.
 | **P42c** | The report names every one of them, with the reason "Kartica nije uspela da napravi potpis." That is not true: nothing was wrong with the card. |
 | **P42d** | A program or server that sent the batch is told `SIGN_FAILED` for each, which says the same untrue thing. |
 | **P42e** | **Least certain:** signed + failed + not tried is 520, so nothing is missing from the count. |
+
+## P43 — rc3 over each published version, and its uninstall (2026-12-30)
+
+The published 0.9.2, 0.9.3, 0.9.4 and 0.9.5, each installed in Windows Sandbox with its
+own settings changed and its program running, then rc3 started as their update
+button starts it (`msiexec /i … /qb`). Last, rc3 uninstalled while it runs.
+
+| | predicted |
+|---|---|
+| **P43a** | Each ends with rc3 installed once, and one entry in Windows' list of programs. |
+| **P43b** | Exactly one program runs after it, and it is rc3. |
+| **P43c** | The settings and the audit log are the same bytes as before. |
+| **P43d** | **Least certain:** the two new pictures of the guide are there. They were added to a group of files that the old version also has. |
+| **P43e** | After the uninstall no Liro Bridge is running (D64), and the audit log is still there. |
+
+## P44 — rc3 on Linux (2026-12-30)
+
+| | predicted |
+|---|---|
+| **P44a** | Both packages install on a new Ubuntu 24.04 and Fedora 44, also over 0.9.9-rc1's package. |
+| **P44b** | The window tests hold in WebKitGTK, the ones about the new document page too. |
+| **P44c** | A document opened on Linux shows its page: the picture is found by the address the page asks for. **Least certain:** nothing has opened that window on Linux before. |
