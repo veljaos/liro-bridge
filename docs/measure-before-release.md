@@ -52,9 +52,9 @@ Each test was seen red on the code before its fix, then green after it. For the 
 
 | # | claimed | what would show it false |
 |---|---|---|
-| 4.1 | **D23: no `bwrap → bwrap → xdg-dbus-proxy` chain is left after a window closes**, on Fedora and Ubuntu | Count chains before and after N windows, as D-417/D-421 did. False if the count grows. **Rehearsed 2026-12-28 (P40) on virtual displays, Ubuntu and Fedora: held. Left: the owner's virtual machines** (`docs/handover-session-41.md` §4). |
-| 4.2 | The link desktop entry makes the browser hand `liro-bridge://` to the agent | `xdg-mime query default x-scheme-handler/liro-bridge`, then a click. False if another handler, or none. **Rehearsed 2026-12-28 (P40) on virtual displays, Ubuntu and Fedora: held. Left: the owner's virtual machines** (`docs/handover-session-41.md` §4). |
-| 4.3 | The Linux window measurements (2.1 and the D23 test) hold on a real desktop, not only under Xvfb | False if a window is cut at the desktop's fonts. **Rehearsed 2026-12-28 (P40) on virtual displays, Ubuntu and Fedora: held. Left: the owner's virtual machines** (`docs/handover-session-41.md` §4). |
+| 4.1 | **D23: no `bwrap → bwrap → xdg-dbus-proxy` chain is left after a window closes**, on Fedora and Ubuntu | Count chains before and after N windows, as D-417/D-421 did. False if the count grows. **Rehearsed 2026-12-28 and 2026-12-30 (P40, P44) on virtual displays, Ubuntu and Fedora: held. Left: the owner's virtual machines** (`docs/handover-session-42.md`). |
+| 4.2 | The link desktop entry makes the browser hand `liro-bridge://` to the agent | `xdg-mime query default x-scheme-handler/liro-bridge`, then a click. False if another handler, or none. **Rehearsed 2026-12-28 and 2026-12-30 (P40, P44) on virtual displays, Ubuntu and Fedora: held. Left: the owner's virtual machines** (`docs/handover-session-42.md`). |
+| 4.3 | The Linux window measurements (2.1 and the D23 test) hold on a real desktop, not only under Xvfb | False if a window is cut at the desktop's fonts. **Rehearsed 2026-12-28 and 2026-12-30 (P40, P44) on virtual displays, Ubuntu and Fedora: held. Left: the owner's virtual machines** (`docs/handover-session-42.md`). |
 
 ## 5. A Mac (outside v1; signing waits on this group, D-467)
 

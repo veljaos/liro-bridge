@@ -52182,7 +52182,7 @@ were fixed in D-555 and D-556.
 | | What | Who |
 |---|---|---|
 | 1 | The four validators (`docs/v1-validators.md`): v1 changes signing | the owner's card and Adobe; the rest runs by itself |
-| 2 | A real signature with the card on Linux with this build (C22), once on Ubuntu and once on Fedora: the kit in `dist/linux-sitting` | the owner |
+| 2 | The Linux sitting on the owner's two virtual machines (rows 4.1 to 4.3): the kit in `dist/linux-sitting`. It held twice with nobody at it; what is left is a real login. A signature there needs a Pošta card and is not a condition: one was made on Fedora and one on Ubuntu with earlier builds | the owner |
 | 3 | The new repository (A36, `docs/v1-repository-plan.md`) | the owner, with this session's copy |
 | 4 | The owner's own copies of the three signing secrets | the owner |
 
