@@ -8,8 +8,8 @@ machine except back to the program or server that asked for it to be signed,
 and no signature is ever created without a human clicking a button.
 
 **To sign documents,** read the guide: [Uputstvo](docs/guide/Uputstvo.html) in
-Serbian, or [Guide](docs/guide/Guide.html) in English. It is also installed with
-the program. **To send documents to be signed from another program,** read
+Serbian, or [Guide](docs/guide/Guide.html) in English. On Windows it is
+installed with the program. **To send documents to be signed from another program,** read
 [`docs/PROTOCOL.md`](docs/PROTOCOL.md) and
 [the TypeScript SDK](sdk/typescript/README.md). The full specification is
 [`docs/SPEC.md`](docs/SPEC.md).

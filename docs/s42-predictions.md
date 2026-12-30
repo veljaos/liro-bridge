@@ -41,3 +41,36 @@ button starts it (`msiexec /i … /qb`). Last, rc3 uninstalled while it runs.
 | **P44a** | Both packages install on a new Ubuntu 24.04 and Fedora 44, also over 0.9.9-rc1's package. |
 | **P44b** | The window tests hold in WebKitGTK, the ones about the new document page too. |
 | **P44c** | A document opened on Linux shows its page: the picture is found by the address the page asks for. **Least certain:** nothing has opened that window on Linux before. |
+
+### P43 as read (2026-12-30, Windows Sandbox)
+
+Each version was updated twice: as its button does it, where the old program ends
+by itself, and by hand, where Windows asks and *OK* is clicked with the mouse.
+**The real button was not pressed**: it takes only what is on the release page.
+
+| | read |
+|---|---|
+| P43a | held, 8 of 8 |
+| P43b | held, 8 of 8. **But the first try by hand could not be finished**: D-558 |
+| P43c | held, 8 of 8 for the settings; the audit log was compared in two (0.9.2 by hand, 0.9.4 as by the button) |
+| P43d | held |
+| P43e | held |
+
+The installers read are those of `ad50262`.
+
+**Two things that were mine and not the program's.** Installing took two minutes in
+the sandbox: its Smart App Control asked Defender, which does not run there. And
+pressing *OK* through the accessibility interface did nothing; a real click did.
+
+### P44 as read (2026-12-30, two Linux systems made for this in WSL)
+
+| | read |
+|---|---|
+| P44a | held, over the published 0.9.9-rc1 too, and the settings stayed |
+| P44b | the suites pass on Ubuntu, and the kit's tests on Ubuntu (Xorg and Wayland) and Fedora (Wayland). **There is no test of the document page on Linux**: those tests are Windows' own |
+| P44c | held, seen in pictures on Ubuntu: a request from the test server, the name clicked, the page drawn, zoomed and closed, then approved and signed; the server's own check says that the new signature holds |
+
+**A link opened in a WSL Linux goes to Windows.** Fedora's `xdg-open` found
+Windows and handed the test link over. The owner's program was running; its log has no trace
+of the link, no window opened and nothing was changed. The two systems were
+then cut off from Windows (`interop` off), and the readings above are from after that.

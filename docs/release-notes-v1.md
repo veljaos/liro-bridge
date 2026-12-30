@@ -28,7 +28,8 @@ its name. The guide comes with it, in English too.*
 Program će vam sam ponuditi novu verziju, najkasnije dan pošto izađe, dok
 je uključen i ima internet. Kliknite na dugme za instalaciju u toj ponudi.
 Podešavanja i dnevnik revizije ostaju. Ako ste program isključili, možete i
-sami da preuzmete `.msi` i pokrenete ga preko postojeće verzije.
+sami da preuzmete `.msi` i pokrenete ga preko postojeće verzije. Ako Windows
+tada pita koje programe treba zatvoriti, kliknite *OK*.
 
 Ako je program kod vas instaliran za sve korisnike računara, novu verziju
 postavlja administrator.

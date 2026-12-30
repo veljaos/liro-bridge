@@ -52215,3 +52215,19 @@ A6 needs no decision any more: the order is built, and SPEC can say it in one li
   Linux through the accessibility bus. SPEC §6.5.2 says openly that this is not
   protected. After v1.
 - **D53**, a console window for a moment at the program's start.
+
+## D-558 — *OK* did not close an old version that has no window, so an update by hand could not be finished
+
+**Date:** 2026-12-30. **Phase:** the road to v1; found by P43.
+
+When a new package is opened while Liro Bridge runs, Windows asks whether to
+close it, and *OK* is chosen already. Over 0.9.2 the same question came back after
+*OK*, every time, because up to 0.9.3 the program has no window that Windows can
+close. Only the other choice, "Do not close applications", went on.
+
+**Built:** `MSIRMSHUTDOWN` is 1 in both packages. After *OK* Windows ends the
+program itself. A batch being signed is safe: the installer has refused before
+that point. **Measured** over 0.9.2 with one mouse click: with it the update is done
+in 6 seconds; without it it is not done after 45.
+
+The program's own update button never met this: the old program closes itself.
