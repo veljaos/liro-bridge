@@ -7,7 +7,7 @@
     "type": "git",
     "url": "git+https://github.com/veljaos/liro-bridge.git"
   },
-  "homepage": "https://github.com/veljaos/liro-bridge/tree/main/sdk/typescript#readme",
+  "homepage": "https://github.com/veljaos/liro-bridge/tree/master/sdk/typescript#readme",
   "type": "module",
   "engines": {
     "node": ">=18.0.0"

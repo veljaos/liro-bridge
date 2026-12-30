@@ -59,6 +59,9 @@ def spec(s):
         s = s.replace(old, new)
     s = re.sub(r"[│├─ ]*decisions\.md +#[^\n]*\n", "", s, count=1)
     s = s.replace("`decisions.md`", "the decision record")
+    tree = "│   ├── PROTOCOL.md                # generated/maintained from phase F7\n│   └── phases/\n"
+    assert tree in s
+    s = s.replace(tree, "│   ├── PROTOCOL.md                # the protocol, for programs that call this one\n│   └── guide/                     # the user guide\n")
     s = s.replace("the owner's", "the maintainer's").replace("the owner", "the maintainer")
     return s
 
