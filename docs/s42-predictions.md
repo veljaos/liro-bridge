@@ -74,3 +74,21 @@ pressing *OK* through the accessibility interface did nothing; a real click did.
 Windows and handed the test link over. The owner's program was running; its log has no trace
 of the link, no window opened and nothing was changed. The two systems were
 then cut off from Windows (`interop` off), and the readings above are from after that.
+
+### P42 as read (2026-12-29 and 2026-12-30, Windows Sandbox, in real time)
+
+| | before D-555 | after D-555 |
+|---|---|---|
+| signed | 498 | 499 |
+| failed | 22, each tried | 1 |
+| not tried | 0 | 20 |
+| the reason in the report | "Kartica nije uspela da napravi potpis." | the 30 minutes ran out, and every document that was not signed is named |
+
+P42a to P42c and P42e held. P42d was read in the code and by a shorter test, not in the
+half-hour run. A batch is now told `SESSION_EXPIRED`.
+
+### The last build, once more (2026-12-30)
+
+rc3 from `4061921` over 0.9.5; v1 built from the clean repository over that rc3; and the
+per-machine rc3 over the per-machine 0.9.5: each ends with one program running, the new one.
+The per-user package refuses a per-machine install, as it should.
