@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 	"unsafe"
+
+	"golang.org/x/sys/windows"
 )
 
 // createNewConsole puts a process in the state every launcher of an
@@ -52,11 +54,20 @@ func TestConsoleObserverHelper(t *testing.T) {
 	freed, _, freeErr := procFreeConsole.Call()
 	attach := syscall.NewLazyDLL("kernel32.dll").NewProc("AttachConsole")
 	attached, _, attachErr := attach.Call(uintptr(uint32(pid)))
+	// "No console" has one documented answer, ERROR_INVALID_HANDLE. Any other
+	// is the question failing, not its answer, and is asked again (D37).
+	for i := 0; i < 20 && attached == 0 && attachErr != windows.ERROR_INVALID_HANDLE; i++ {
+		time.Sleep(100 * time.Millisecond)
+		attached, _, attachErr = attach.Call(uintptr(uint32(pid)))
+	}
 	if d := os.Getenv("LIRO_CONSOLE_OBSERVE_DIAG"); d != "" {
 		_ = os.WriteFile(d, []byte(fmt.Sprintf("freed=%d freeErr=%v attached=%d attachErr=%v", freed, freeErr, attached, attachErr)), 0o644)
 	}
 	if attached != 0 {
 		os.Exit(exitTargetHasConsole)
+	}
+	if attachErr != windows.ERROR_INVALID_HANDLE {
+		os.Exit(1)
 	}
 	os.Exit(exitTargetHasNoConsole)
 }

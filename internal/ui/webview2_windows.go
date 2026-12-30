@@ -287,6 +287,42 @@ func controllerSetAllowExternalDrop(controller4 uintptr, allow bool) error {
 	return err
 }
 
+// moveFocusReasonProgrammatic is COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC
+// (0): focus is being set by the host rather than by a Tab from either
+// direction (1 is NEXT, 2 is PREVIOUS).
+const moveFocusReasonProgrammatic = 0
+
+// controllerMoveFocus calls ICoreWebView2Controller::MoveFocus (IDL slot
+// 12), which puts the keyboard inside the page.
+//
+// D55/D-504: **the page never had the keyboard on Windows.** Escape was
+// pressed on the origin window with another window in front, and again
+// after a click inside the page, and refused nothing;
+// GetGUIThreadInfo reported the focused window as the host
+// LiroBridgeWindow and never WebView2's Chrome_RenderWidgetHostHWND.
+// Nothing in internal/ui called MoveFocus, window_windows.go had no
+// WM_ACTIVATE, WM_SETFOCUS or WM_KEYDOWN case, and showAndFocusWindow
+// called SetFocus on the host — so the key died in DefWindowProc and the
+// listener eight of our pages register was never reached, while F5 §5.6
+// promises Escape cancels on all of them. The X was the only thing that
+// worked.
+//
+// Slot 12, counted the same way this file's other slots were and
+// cross-checked against the two it has already confirmed: slots 3..25
+// are ICoreWebView2Controller, with Close at 24 and get_CoreWebView2 at
+// 25 (both working), and the 21 methods before Close run
+// get_IsVisible(3), put_IsVisible(4), get_Bounds(5), put_Bounds(6),
+// get_ZoomFactor(7), put_ZoomFactor(8), add/remove_ZoomFactorChanged
+// (9, 10), SetBoundsAndZoomFactor(11), **MoveFocus(12)**,
+// add/remove_MoveFocusRequested(13, 14), add/remove_GotFocus(15, 16),
+// add/remove_LostFocus(17, 18), add/remove_AcceleratorKeyPressed
+// (19, 20), get_ParentWindow(21), put_ParentWindow(22),
+// NotifyParentWindowPositionChanged(23).
+func controllerMoveFocus(controller uintptr, reason uintptr) error {
+	_, err := comCall(controller, 12, reason)
+	return err
+}
+
 // controllerClose calls ICoreWebView2Controller::Close (IDL slot 24:
 // counted from put_IsVisible=4 through the 21 methods listed in
 // WebView2.idl before Close).

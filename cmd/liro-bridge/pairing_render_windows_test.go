@@ -13,19 +13,6 @@ import (
 	"github.com/veljaos/liro-bridge/internal/ui"
 )
 
-// testPrompt is the prompt these tests render: a real-shaped name, an
-// origin whose scheme is the thing a person is meant to be able to
-// notice, and a code with a leading zero.
-func testPrompt() api.PairingPrompt {
-	return api.PairingPrompt{
-		RequestID: "0123456789abcdef0123456789abcdef",
-		Code:      "042317",
-		Name:      "Knjigovodstvo d.o.o. — ERP",
-		Origin:    "http://erp.knjigovodstvo.rs:8443/liro/callback",
-		ExpiresAt: time.Now().Add(api.PairingCodeTTL),
-	}
-}
-
 // The window shows the code, and shows it whole. Six digits with a
 // leading zero is a code; five is a code nobody can type.
 func TestThePairingWindowShowsTheCodeAndNoAllowButton(t *testing.T) {

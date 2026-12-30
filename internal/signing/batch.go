@@ -82,10 +82,11 @@ func NewBatch(id, thumbprint string, items []BatchItem) *Batch {
 }
 
 // abortsBatch reports whether code means continuing the batch is
-// pointless (F2 §5.3): the card was removed, or it is now blocked.
-// Everything else is skipped and reported.
+// pointless (F2 §5.3): the card was removed, it is now blocked, or the
+// session has reached its limit, after which every further document would
+// be prepared only to be refused. Everything else is skipped and reported.
 func abortsBatch(code errs.Code) bool {
-	return code == errs.CodeCardNotPresent || code == errs.CodePINLocked
+	return code == errs.CodeCardNotPresent || code == errs.CodePINLocked || code == errs.CodeSessionExpired
 }
 
 // codeOf extracts an errs.Code from err, defaulting to CodeSignFailed
@@ -153,10 +154,9 @@ func Sign(ctx context.Context, batch *Batch, sess *Session) (*BatchResult, error
 	return result, nil
 }
 
-// AbortsBatch is abortsBatch for callers outside this package: the two
-// conditions where continuing is pointless because the card is gone or
-// blocked (F2 §5.3, and F6 §3's "abort only on CARD_NOT_PRESENT and
-// PIN_LOCKED"). Everything else is skipped and reported, per SPEC
+// AbortsBatch is abortsBatch for callers outside this package (F2 §5.3,
+// and F6 §3's "abort only on CARD_NOT_PRESENT and PIN_LOCKED", to which
+// D-555 added SESSION_EXPIRED). Everything else is skipped and reported, per SPEC
 // §12.10.
 func AbortsBatch(code errs.Code) bool { return abortsBatch(code) }
 

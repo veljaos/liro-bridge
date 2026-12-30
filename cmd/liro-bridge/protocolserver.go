@@ -30,7 +30,7 @@ import (
 
 // result is what the caller is told, once the window is done with.
 func (b *remoteBatch) result() api.SignResult {
-	return api.SignResult{Outcomes: b.outcomes, Code: b.code}
+	return api.SignResult{Outcomes: b.outcomes, Code: b.code, NotShown: b.notShown}
 }
 
 // runProtocolFlow shows the agent's own window for one accepted job and
@@ -53,30 +53,23 @@ func runProtocolFlow(ctx context.Context, cfg config.Config, locale string, req 
 	m := newProtocolWindow(cfg, locale, req, job)
 	gone := make(chan struct{})
 
-	if err := m.gatherCertificatesBeforeOpening(ctx); err != nil {
-		// The caller is told what happened, not INTERNAL. This used to
-		// be a hardcoded errs.CodeInternal, which meant
-		// SMART_CARD_SERVICE_DOWN — a code docs/PROTOCOL.md documents,
-		// with a 422 and a remedy of its own ("a service to start, not
-		// hardware to plug in") — could not be produced by any request
-		// this agent has ever served (D-236).
-		code := codeOfInteractive(err)
-		slog.Info("protocol: the certificate listing failed for a request",
-			"jobId", job.ID, "code", string(code))
-		close(gone)
-		return api.SignResult{Code: code}, gone
-	}
-	certs, err := certificatesOfferedFor(m.certInfos, req.Thumbprint)
-	if err != nil {
+	if req.FromServer {
+		// The person clicked a link and is waiting for something to
+		// happen. Reading the card took five seconds on the owner's
+		// computer (session 41), with nothing on screen, so here the window
+		// comes first and the certificates arrive into it. Where there turn
+		// out to be none it closes, and the person is told why (D-551).
+		m.startListing(ctx)
+	} else {
+		listErr := m.gatherCertificatesBeforeOpening(ctx)
 		// Nothing to offer means nothing to ask about. Opening a window
 		// on an empty list would be asking a person to approve a batch
 		// no certificate on this machine can sign.
-		slog.Info("protocol: no certificate to offer for a request",
-			"jobId", job.ID, "code", string(codeOfInteractive(err)))
-		close(gone)
-		return api.SignResult{Code: codeOfInteractive(err)}, gone
+		if code, why := m.narrowToRequest(listErr); code != "" {
+			close(gone)
+			return api.SignResult{Code: code, NotShown: why}, gone
+		}
 	}
-	m.certInfos = certs
 
 	// A panic in the window used to reach runJob's recover on this
 	// goroutine and fail the job INTERNAL. On a goroutine of its own it
@@ -259,15 +252,61 @@ func (s *protocolSigner) Sign(ctx context.Context, req api.SignRequest, job *job
 	return result, nil
 }
 
+// holdSlot runs f in the one-window slot: after any consent window up
+// now has gone, and with none opening until f returns. The cloud
+// channel's question about a server is the one window that takes it
+// without being a signing (F14 §2), so it never opens over a batch
+// somebody is reading.
+func (s *protocolSigner) holdSlot(f func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f()
+}
+
 // newJobRegistry is the agent's own job registry. One per process,
 // like the pairing store and for the same reason (D-182): a job's
 // identity, its one-at-a-time slot and its result all have to be the
 // same fact to whichever request asks about them.
 func newJobRegistry() *jobs.Registry { return jobs.NewRegistry(nil) }
 
+// narrowToRequest leaves on offer only what this request may be signed
+// with. When that is nothing it returns what the caller is told and what
+// the person is told; both are empty otherwise. listErr is the listing's
+// own failure, if it failed.
+//
+// The caller is told what happened, not INTERNAL. That used to be a
+// hardcoded errs.CodeInternal, which meant SMART_CARD_SERVICE_DOWN — a
+// code docs/PROTOCOL.md documents, with a 422 and a remedy of its own ("a
+// service to start, not hardware to plug in") — could not be produced by
+// any request this agent has ever served (D-236).
+func (m *mainWindow) narrowToRequest(listErr error) (code, why errs.Code) {
+	if listErr != nil {
+		code = codeOfInteractive(listErr)
+		slog.Info("protocol: the certificate listing failed for a request",
+			"jobId", m.remote.job.ID, "code", string(code))
+		return code, code
+	}
+	certs, err := certificatesOfferedFor(m.certInfos, m.remote.req.Thumbprint)
+	if err == nil {
+		m.certInfos = certs
+		return "", ""
+	}
+	code = codeOfInteractive(err)
+	slog.Info("protocol: no certificate to offer for a request",
+		"jobId", m.remote.job.ID, "code", string(code))
+	// The person's reason is the window's own, except that with
+	// certificates here and only the named one missing the window would
+	// have had none.
+	why = code
+	if len(m.certInfos) == 0 && m.certReason != "" {
+		why = m.certReason
+	}
+	return code, why
+}
+
 // gatherCertificatesBeforeOpening enumerates before there is a window,
 // for the one caller that has to be able to answer without ever showing
-// one: a protocol request, which is answered with a code (SPEC §7).
+// one: a program on this computer, which is answered with a code (SPEC §7).
 // Nothing a person started comes through here — `sign` opens its window
 // first and lets the answer arrive into it (D-236).
 func (m *mainWindow) gatherCertificatesBeforeOpening(ctx context.Context) error {

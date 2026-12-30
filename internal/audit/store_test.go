@@ -213,7 +213,7 @@ func TestExportWritesEntriesAndReport(t *testing.T) {
 func TestAuditLogNeverContainsPersonalData(t *testing.T) {
 	const (
 		cyrillicSignerName = "МИЉАН ТЕСТОЈЕВИЋ"
-		jmbg               = "0114459710026" // 13 digits, PNORS-shaped
+		jmbg               = "0000000000000" // 13 digits, PNORS-shaped
 		email              = "miljan.testojevic@example.rs"
 	)
 	maliciousFileNames := []string{

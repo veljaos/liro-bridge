@@ -37,7 +37,7 @@ const installsItself = true
 func installRelease(c *i18n.Catalogue, win ui.Window, res update.Result) bool {
 	_ = win.PostJSON(map[string]any{"type": "working"})
 
-	artefact, ok := res.Manifest.Artefact(update.KindMSI)
+	artefact, ok := res.Manifest.Installer(installedScope())
 	if !ok {
 		updateFailed(c, win, update.ErrNoMSI)
 		return false

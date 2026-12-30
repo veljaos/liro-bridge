@@ -12,7 +12,9 @@ import (
 // quitOnTerminate makes SIGTERM end the tray the way its Quit item does, and
 // returns the function that stops listening.
 //
-// SIGTERM is how a logout ends the agent. With Go's default the process died
+// SIGTERM is how systemd, a package upgrade or a person with kill ends the
+// agent. A logout usually is not: GDK ends the process itself when the display
+// goes, and nothing here runs (D30). With Go's default the process died
 // of it on the spot and none of runTray's deferred calls ran: the discovery
 // file stayed behind naming a port nobody answers, and the log recorded no
 // ending (D-393). A next start dials the port rather than believing the file

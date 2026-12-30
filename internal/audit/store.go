@@ -52,6 +52,13 @@ type jsonEntry struct {
 	Backend string `json:"backend,omitempty"`
 	Module  string `json:"module,omitempty"`
 
+	// TimestampTrust is who the timestamps came from (D61). omitempty for
+	// the same reason.
+	TimestampTrust string `json:"timestampTrust,omitempty"`
+
+	// DisplayServer is where the consent window was shown, on Linux only.
+	DisplayServer string `json:"displayServer,omitempty"`
+
 	// Discontinuity is present only on a chain's first entry, and only
 	// when that chain exists because an earlier one could not be
 	// continued. omitempty keeps every other entry's line byte-identical
@@ -76,21 +83,23 @@ type jsonDiscontinuity struct {
 
 func toJSONEntry(e Entry) jsonEntry {
 	return jsonEntry{
-		Sequence:      e.Sequence,
-		Timestamp:     e.Timestamp.Truncate(time.Second).UTC(),
-		Thumbprint:    e.Thumbprint,
-		Application:   e.Application,
-		DocumentCount: e.DocumentCount,
-		Outcome:       e.Outcome,
-		FailureCode:   string(e.FailureCode),
-		IsTestKey:     e.IsTestKey,
-		AchievedLevel: e.AchievedLevel,
-		Channel:       e.Channel,
-		Backend:       e.Backend,
-		Module:        e.Module,
-		Discontinuity: toJSONDiscontinuity(e.Discontinuity),
-		PrevHash:      hexEncode(e.PrevHash),
-		Hash:          hexEncode(e.Hash),
+		Sequence:       e.Sequence,
+		Timestamp:      e.Timestamp.Truncate(time.Second).UTC(),
+		Thumbprint:     e.Thumbprint,
+		Application:    e.Application,
+		DocumentCount:  e.DocumentCount,
+		Outcome:        e.Outcome,
+		FailureCode:    string(e.FailureCode),
+		IsTestKey:      e.IsTestKey,
+		AchievedLevel:  e.AchievedLevel,
+		Channel:        e.Channel,
+		Backend:        e.Backend,
+		Module:         e.Module,
+		TimestampTrust: e.TimestampTrust,
+		DisplayServer:  e.DisplayServer,
+		Discontinuity:  toJSONDiscontinuity(e.Discontinuity),
+		PrevHash:       hexEncode(e.PrevHash),
+		Hash:           hexEncode(e.Hash),
 	}
 }
 
@@ -132,21 +141,23 @@ func fromJSONEntry(j jsonEntry) (Entry, error) {
 		return Entry{}, fmt.Errorf("audit: decoding hash: %w", err)
 	}
 	return Entry{
-		Sequence:      j.Sequence,
-		Timestamp:     j.Timestamp,
-		Thumbprint:    j.Thumbprint,
-		Application:   j.Application,
-		DocumentCount: j.DocumentCount,
-		Outcome:       j.Outcome,
-		FailureCode:   errCode(j.FailureCode),
-		IsTestKey:     j.IsTestKey,
-		AchievedLevel: j.AchievedLevel,
-		Channel:       j.Channel,
-		Backend:       j.Backend,
-		Module:        j.Module,
-		Discontinuity: fromJSONDiscontinuity(j.Discontinuity),
-		PrevHash:      prevHash,
-		Hash:          hash,
+		Sequence:       j.Sequence,
+		Timestamp:      j.Timestamp,
+		Thumbprint:     j.Thumbprint,
+		Application:    j.Application,
+		DocumentCount:  j.DocumentCount,
+		Outcome:        j.Outcome,
+		FailureCode:    errCode(j.FailureCode),
+		IsTestKey:      j.IsTestKey,
+		AchievedLevel:  j.AchievedLevel,
+		Channel:        j.Channel,
+		Backend:        j.Backend,
+		Module:         j.Module,
+		TimestampTrust: j.TimestampTrust,
+		DisplayServer:  j.DisplayServer,
+		Discontinuity:  fromJSONDiscontinuity(j.Discontinuity),
+		PrevHash:       prevHash,
+		Hash:           hash,
 	}, nil
 }
 

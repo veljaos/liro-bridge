@@ -3,12 +3,12 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
 	"math"
 	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -315,32 +315,80 @@ func TestAPartlyCoveredPixelCarriesTheColourThatCoveredIt(t *testing.T) {
 // standing rule for a generated artefact, applied here: a committed file
 // nobody regenerates is a committed file in name only, and running the
 // generator has to be safe rather than a surprise (D-183).
+//
+// It compares pictures and not bytes. The bytes are Go's compressor's,
+// which changed between 1.26 and 1.27 with every pixel the same, so the
+// old comparison failed on a newer Go and told whoever met it to
+// regenerate an icon that had not changed (D-308, D-539).
 func TestTheCommittedAssetIsWhatThisGeneratorProduces(t *testing.T) {
 	committed, err := os.ReadFile(assetPath)
 	if err != nil {
 		t.Fatalf("reading the committed icon: %v", err)
 	}
+	if err := sameAsGenerated(committed); err != nil {
+		t.Fatalf("%s is not what this generator draws: %v; "+
+			"run: go run ./scripts/genicon --out internal/ui/assets/icon.ico", assetPath, err)
+	}
+}
 
+// TestOneWrongPixelIsSeen is the comparison seen to fail: one pixel of
+// one frame, by one step of one colour.
+func TestOneWrongPixelIsSeen(t *testing.T) {
 	pngFrames := make([][]byte, len(frames))
 	for i, f := range frames {
+		img := renderFrame(f)
+		if i == len(frames)/2 {
+			c := img.NRGBAAt(f.size/2, f.size/2)
+			c.B ^= 1
+			img.SetNRGBA(f.size/2, f.size/2, c)
+		}
 		var buf bytes.Buffer
-		if err := png.Encode(&buf, renderFrame(f)); err != nil {
-			t.Fatalf("encoding the %dpx frame: %v", f.size, err)
+		if err := png.Encode(&buf, img); err != nil {
+			t.Fatal(err)
 		}
 		pngFrames[i] = buf.Bytes()
 	}
-	generated, err := encodeICO(iconSizes(), pngFrames)
+	ico, err := encodeICO(iconSizes(), pngFrames)
 	if err != nil {
-		t.Fatalf("encoding the icon: %v", err)
+		t.Fatal(err)
 	}
+	if err := sameAsGenerated(ico); err == nil {
+		t.Fatal("an icon with one wrong pixel passed for the generator's own")
+	}
+}
 
-	if !bytes.Equal(committed, generated) {
-		dir := t.TempDir()
-		_ = os.WriteFile(filepath.Join(dir, "generated.ico"), generated, 0o644)
-		t.Fatalf("%s is %d bytes and this generator produces %d; "+
-			"run: go run ./scripts/genicon --out internal/ui/assets/icon.ico",
-			assetPath, len(committed), len(generated))
+// sameAsGenerated compares an icon with the generator's frames, in order
+// and pixel by pixel.
+func sameAsGenerated(ico []byte) error {
+	if len(ico) < 6 {
+		return fmt.Errorf("%d bytes is no icon", len(ico))
 	}
+	if n := int(binary.LittleEndian.Uint16(ico[4:6])); n != len(frames) || len(ico) < 6+16*n {
+		return fmt.Errorf("it holds %d frames, and %d are drawn", n, len(frames))
+	}
+	for i, f := range frames {
+		e := ico[6+16*i:]
+		length, off := uint64(binary.LittleEndian.Uint32(e[8:12])), uint64(binary.LittleEndian.Uint32(e[12:16]))
+		if off+length > uint64(len(ico)) {
+			return fmt.Errorf("the %dpx frame is outside the file", f.size)
+		}
+		got, err := png.Decode(bytes.NewReader(ico[off : off+length]))
+		if err != nil {
+			return fmt.Errorf("the %dpx frame: %w", f.size, err)
+		}
+		want := renderFrame(f)
+		if got.Bounds() != want.Bounds() {
+			return fmt.Errorf("frame %d is %v, want %v", i, got.Bounds(), want.Bounds())
+		}
+		for y := 0; y < f.size; y++ {
+			for x := 0; x < f.size; x++ {
+				if g, w := color.NRGBAModel.Convert(got.At(x, y)), want.NRGBAAt(x, y); g != w {
+					return fmt.Errorf("the %dpx frame differs at (%d,%d): %v, want %v", f.size, x, y, g, w)
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // TestTheCommittedAssetHoldsEveryFrameWindowsAsksFor reads the committed

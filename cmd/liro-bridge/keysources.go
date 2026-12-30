@@ -334,6 +334,12 @@ func openThroughPKCS11(ctx context.Context, thumbprint keysource.Thumbprint, hwn
 				slog.String("said", "see the worker log lines above"))
 			continue
 		}
+		// Which module asked for the PIN that led here: one card can sit
+		// behind two of them, and the dialog names neither (D58).
+		log.Warn("pkcs11: a module did not open the certificate",
+			slog.String("module", s.ModulePath()),
+			slog.String("thumbprint", string(thumbprint)),
+			slog.String("error", err.Error()))
 		return nil, signerOrigin{}, err
 	}
 	return nil, signerOrigin{}, pkcs11.ErrCertificateNotFound

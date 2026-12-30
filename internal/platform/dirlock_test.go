@@ -17,7 +17,7 @@ func TestALockIsHeldAgainstASecondCaller(t *testing.T) {
 	dir := t.TempDir()
 
 	first := NewDirLock(dir)
-	if _, err := first.Lock(5 * time.Second); err != nil {
+	if _, err := first.Lock(30 * time.Second); err != nil {
 		t.Fatalf("first Lock: %v", err)
 	}
 
@@ -66,7 +66,7 @@ func TestAWaitForAHeldLockExpiresRatherThanBlockingForEver(t *testing.T) {
 	dir := t.TempDir()
 
 	held := NewDirLock(dir)
-	if _, err := held.Lock(5 * time.Second); err != nil {
+	if _, err := held.Lock(30 * time.Second); err != nil {
 		t.Fatalf("Lock: %v", err)
 	}
 	defer held.Unlock()
@@ -101,13 +101,13 @@ func TestTwoDirectoriesAreTwoLocks(t *testing.T) {
 	}
 
 	first := NewDirLock(a)
-	if _, err := first.Lock(5 * time.Second); err != nil {
+	if _, err := first.Lock(30 * time.Second); err != nil {
 		t.Fatalf("Lock(a): %v", err)
 	}
 	defer first.Unlock()
 
 	second := NewDirLock(b)
-	if _, err := second.Lock(2 * time.Second); err != nil {
+	if _, err := second.Lock(30 * time.Second); err != nil {
 		t.Fatalf("Lock(b) while a was held: %v", err)
 	}
 	second.Unlock()

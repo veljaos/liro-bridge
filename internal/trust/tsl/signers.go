@@ -18,8 +18,8 @@ import (
 // 79/2026, article 15) has each list carry, under PointersToOtherTSL, the
 // certificates the next one may be signed with. So a signer that is not
 // pinned is accepted when the list already in use, itself verified, named
-// it, and in no other case. The new list's own word about its signer is
-// never asked for.
+// it, or when the EU's list does (eulist.go), and in no other case. The new
+// list's own word about its signer is never asked for.
 
 // fingerprint is a certificate's SHA-256 in lowercase hex, the form
 // PinnedSigners is written in.
@@ -31,12 +31,14 @@ func fingerprint(der []byte) string {
 // isThisList reports whether a pointer's address is this list's own. The
 // EU's, Montenegro's and North Macedonia's lists are named in the same
 // place, and their signers have no say over this one.
-func isThisList(location string) bool {
+func isThisList(location string) bool { return sameAddress(location, DefaultURL) }
+
+func sameAddress(a, b string) bool {
 	bare := func(s string) string {
 		s = strings.TrimSpace(s)
 		return strings.TrimPrefix(strings.TrimPrefix(s, "https://"), "http://")
 	}
-	return bare(location) == bare(DefaultURL)
+	return bare(a) == bare(b)
 }
 
 // names reports whether l may be followed by a list signed with fp, as
@@ -97,9 +99,10 @@ func (l *List) vouchesFor(signer *x509.Certificate, next *List, now time.Time) e
 }
 
 // accept verifies and reads one list. prev is the list in use, already
-// accepted, or nil where only the pinned certificates count.
-func accept(prev *List, raw []byte, now time.Time) (*List, error) {
-	signer, err := verifySignature(raw, func(fp string) bool { return PinnedSigners[fp] || prev.names(fp) })
+// accepted, or nil where only the pinned certificates count. eu is the
+// EU's list as prev verified it, or nil where it has not been asked.
+func accept(prev *List, eu *euList, raw []byte, now time.Time) (*List, error) {
+	signer, err := verifySignature(raw, func(fp string) bool { return PinnedSigners[fp] || prev.names(fp) || eu.names(fp) })
 	if err != nil {
 		return nil, err
 	}
@@ -108,9 +111,18 @@ func accept(prev *List, raw []byte, now time.Time) (*List, error) {
 		return nil, err
 	}
 	list.signer = fingerprint(signer.Raw)
+	if prev != nil {
+		list.euSequence = prev.euSequence
+	}
 	if !PinnedSigners[list.signer] {
 		if err := prev.vouchesFor(signer, list, now); err != nil {
-			return nil, err
+			if !eu.names(list.signer) {
+				return nil, err
+			}
+			if err := eu.vouchesFor(prev, signer, list, now); err != nil {
+				return nil, err
+			}
+			list.euSequence = eu.sequence
 		}
 	}
 	return list, nil
@@ -119,8 +131,9 @@ func accept(prev *List, raw []byte, now time.Time) (*List, error) {
 // The lists that prove a signer that is not pinned. The cache holds one
 // list, and one signed by an announced certificate cannot be verified on
 // its own at the next start. So the list that announced it and the first
-// one it signed are kept beside the cache, and are verified again every
-// time: nothing on disk is believed, only signatures.
+// one it signed are kept beside the cache, with the EU's list where that is
+// what named it, and are verified again every time: nothing on disk is
+// believed, only signatures.
 func signersDir(cachePath string) string { return cachePath + ".signers" }
 
 func keepProof(cachePath string, lists map[int][]byte) error {
@@ -130,6 +143,11 @@ func keepProof(cachePath string, lists map[int][]byte) error {
 		}
 	}
 	return nil
+}
+
+// euProof is where the EU list that named the signer of a kept list is.
+func euProof(cachePath string, sequence int) string {
+	return filepath.Join(signersDir(cachePath), fmt.Sprintf("%06d.eu", sequence))
 }
 
 // proven walks the kept lists from the oldest, each accepted by the one
@@ -144,7 +162,13 @@ func proven(cachePath string) *List {
 		if err != nil {
 			continue
 		}
-		list, err := accept(last, raw, time.Time{})
+		var eu *euList
+		if kept, err := os.ReadFile(strings.TrimSuffix(name, ".xml") + ".eu"); err == nil {
+			if eu, err = last.readEUList(kept, time.Time{}); err != nil {
+				slog.Warn("tsl: a kept EU list proves nothing", "file", filepath.Base(name), "error", err)
+			}
+		}
+		list, err := accept(last, eu, raw, time.Time{})
 		if err != nil || (last != nil && list.Sequence <= last.Sequence) {
 			slog.Warn("tsl: a kept list proves nothing and is passed over", "file", filepath.Base(name), "error", err)
 			continue

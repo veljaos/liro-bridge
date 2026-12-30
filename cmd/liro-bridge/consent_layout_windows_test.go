@@ -9,7 +9,6 @@ package main
 // test measures the rendered DOM: a layout defect is invisible to every
 // test that only looks at the data.
 import (
-	"encoding/json"
 	"strings"
 	"testing"
 
@@ -93,7 +92,7 @@ func TestConsentLongFileNameDoesNotWidenTheWindow(t *testing.T) {
 
 	longName := strings.Repeat("a", 300) + ".pdf"
 	vm := consent.BuildViewModel(consent.ApplicationLocal, [][]byte{{1}}, []string{longName}, []classify.Info{cert})
-	if err := win.PostJSON(buildConsentInit(c, vm, "")); err != nil {
+	if err := win.PostJSON(buildConsentInit(c, vm, "", "")); err != nil {
 		t.Fatalf("PostJSON: %v", err)
 	}
 	openConsentDetails(t, win)
@@ -114,7 +113,7 @@ func postConsentFingerprint(t *testing.T, win ui.Window, c *i18n.Catalogue, cert
 	vm := consent.BuildViewModel(consent.ApplicationLocal, [][]byte{{1, 2, 3}}, []string{"document.pdf"}, []classify.Info{cert})
 	vm.Fingerprint = fingerprint
 	vm.FingerprintShort = consent.ShortFingerprint(fingerprint)
-	if err := win.PostJSON(buildConsentInit(c, vm, "")); err != nil {
+	if err := win.PostJSON(buildConsentInit(c, vm, "", "")); err != nil {
 		t.Fatalf("PostJSON: %v", err)
 	}
 	openConsentDetails(t, win)
@@ -127,48 +126,4 @@ func openConsentDetails(t *testing.T, win ui.Window) {
 	if _, err := win.Eval("document.getElementById('details').open = true"); err != nil {
 		t.Fatalf("Eval(open details): %v", err)
 	}
-}
-
-// evalNumber runs script via Window.Eval and decodes its JSON-encoded
-// result as a float64.
-func evalNumber(t *testing.T, win ui.Window, script string) float64 {
-	t.Helper()
-	raw, err := win.Eval(script)
-	if err != nil {
-		t.Fatalf("Eval(%s): %v", script, err)
-	}
-	var v *float64
-	if err := json.Unmarshal([]byte(raw), &v); err != nil {
-		t.Fatalf("Eval(%s): decoding result %q: %v", script, raw, err)
-	}
-	if v == nil {
-		t.Fatalf("Eval(%s): returned null", script)
-	}
-	return *v
-}
-
-// evalNumbers evaluates several numeric expressions in one Eval and
-// returns their values in order.
-//
-// One Eval, not one per expression, because every number it returns is
-// measured against the same layout at the same moment. Two Evals are
-// two round trips, and a page that relaid out between them answers the
-// second question about a different page than the first — which is how
-// a scrollHeight from one viewport came to be compared against a
-// clientHeight from another (D-201).
-func evalNumbers(t *testing.T, win ui.Window, exprs ...string) []float64 {
-	t.Helper()
-	script := "(function(){return [" + strings.Join(exprs, ",") + "]})()"
-	raw, err := win.Eval(script)
-	if err != nil {
-		t.Fatalf("Eval(%s): %v", script, err)
-	}
-	var v []float64
-	if err := json.Unmarshal([]byte(raw), &v); err != nil {
-		t.Fatalf("Eval(%s): decoding result %q: %v", script, raw, err)
-	}
-	if len(v) != len(exprs) {
-		t.Fatalf("Eval(%s): returned %d values, want %d", script, len(v), len(exprs))
-	}
-	return v
 }

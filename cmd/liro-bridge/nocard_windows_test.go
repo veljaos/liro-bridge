@@ -307,7 +307,9 @@ func TestAProtocolRequestIsToldWhichKindOfNothingThisIs(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		listing func(context.Context) (cli.Report, error)
-		want    errs.Code
+		named   string    // the one certificate the caller asks for, if any
+		want    errs.Code // what the caller is told
+		why     errs.Code // what the person is told, no window having opened (D-550)
 	}{
 		{
 			name: "no smart card service",
@@ -315,6 +317,41 @@ func TestAProtocolRequestIsToldWhichKindOfNothingThisIs(t *testing.T) {
 				return cli.Report{}, errs.New(errs.CodeSmartCardServiceDown, errors.New("no service"))
 			},
 			want: errs.CodeSmartCardServiceDown,
+			why:  errs.CodeSmartCardServiceDown,
+		},
+		{
+			name:    "no reader",
+			listing: func(context.Context) (cli.Report, error) { return cli.Report{}, nil },
+			want:    errs.CodeCertNotFound,
+			why:     errs.CodeNoReader,
+		},
+		{
+			name: "a reader with no card",
+			listing: func(context.Context) (cli.Report, error) {
+				return cli.Report{Readers: []platform.ReaderState{{Name: "Reader 0"}}}, nil
+			},
+			want: errs.CodeCertNotFound,
+			why:  errs.CodeCardNotPresent,
+		},
+		{
+			name: "a card with no certificate",
+			listing: func(context.Context) (cli.Report, error) {
+				return cli.Report{Readers: []platform.ReaderState{{Name: "Reader 0", CardPresent: true}}}, nil
+			},
+			want: errs.CodeCertNotFound,
+			why:  errs.CodeCertNotFound,
+		},
+		{
+			name: "another certificate than the one asked for",
+			listing: func(context.Context) (cli.Report, error) {
+				return cli.Report{
+					Readers:      []platform.ReaderState{{Name: "Reader 0", CardPresent: true}},
+					Certificates: []cli.CertRow{{OnHardware: true, Info: usableTestCertificateInfo()}},
+				}, nil
+			},
+			named: "0000000000000000000000000000000000000000",
+			want:  errs.CodeCertNotFound,
+			why:   errs.CodeCertNotFound,
 		},
 		{
 			name: "something nobody classified",
@@ -322,14 +359,18 @@ func TestAProtocolRequestIsToldWhichKindOfNothingThisIs(t *testing.T) {
 				return cli.Report{}, errors.New("winscard is on fire")
 			},
 			want: errs.CodeInternal,
+			why:  errs.CodeInternal,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			swapGather(t, tc.listing)
-			req := digestRequest(1, "")
+			req := digestRequest(1, tc.named)
 			got, _ := runProtocolFlow(context.Background(), config.Default(), "sr-Latn", req, testJob(t, 1))
 			if got.Code != tc.want {
 				t.Errorf("the caller was told %q, want %q", got.Code, tc.want)
+			}
+			if got.NotShown != tc.why {
+				t.Errorf("the person is told %q, want %q", got.NotShown, tc.why)
 			}
 		})
 	}
@@ -348,13 +389,21 @@ func TestAProtocolRequestIsToldWhichKindOfNothingThisIs(t *testing.T) {
 // optional and calling it twice is the same as calling it once.
 func openSigningFlowForTest(t *testing.T, locale string, gather func(context.Context) (cli.Report, error)) (*mainWindow, func() int) {
 	t.Helper()
-	in := blankPDFIn(t, t.TempDir())
-	input, err := newInteractiveInput(in)
-	if err != nil {
-		t.Fatal(err)
+	return openSigningFlowOf(t, locale, 1, gather)
+}
+
+func openSigningFlowOf(t *testing.T, locale string, documents int, gather func(context.Context) (cli.Report, error)) (*mainWindow, func() int) {
+	t.Helper()
+	var inputs []interactiveInput
+	for range documents {
+		input, err := newInteractiveInput(blankPDFIn(t, t.TempDir()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		inputs = append(inputs, input)
 	}
 
-	m := newSigningFlow(config.Default(), locale, flowRequest{inputs: []interactiveInput{input}})
+	m := newSigningFlow(config.Default(), locale, flowRequest{inputs: inputs})
 	m.gather = gather
 	m.auditStore = func() (*audit.Store, error) { return audit.NewStore(t.TempDir()) }
 

@@ -164,3 +164,28 @@ func TestDroppingTheRememberedPositionLeavesEverythingElse(t *testing.T) {
 		t.Errorf("a chosen corner became %q", got.StampPosition)
 	}
 }
+
+// What is chosen for a request, and what its caller asked for, is for that
+// request: the person's own placement, corner and level on disk stay as they
+// were (A12). The screens save as they go, so the save is what is tried.
+func TestARequestDoesNotChangeThePersonsOwnSettings(t *testing.T) {
+	tempConfigHome(t)
+	mine := placedConfig()
+	if err := config.Save(config.DefaultPath(), mine); err != nil {
+		t.Fatal(err)
+	}
+	req := documentRequest(t, 1)
+	req.Level = "b-b"
+	m := protocolWindowFor(t, req)
+	m.cfg = applyStampSettings(m.cfg, stampSettings{Method: stampMethodCorners, Position: consent.StampPositionBottomLeft, Page: m.cfg.StampPage})
+	m.saveConfig()
+
+	got, err := config.Load(config.DefaultPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.StampPosition != mine.StampPosition || got.StampPlacedPage != mine.StampPlacedPage ||
+		got.StampX != mine.StampX || got.StampY != mine.StampY || got.SignatureLevel != mine.SignatureLevel {
+		t.Errorf("after a request the person's settings are %+v, and were %+v", got, mine)
+	}
+}

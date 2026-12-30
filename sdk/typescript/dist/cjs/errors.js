@@ -49,15 +49,18 @@ const KNOWN_CODES = new Set([
     'PDF_ENCRYPTED',
     'TSA_UNAVAILABLE',
     'TSA_REJECTED',
+    'LEVEL_NOT_REACHED',
     'TSA_CLIENT_CERT_UNREADABLE',
     'TSA_CLIENT_CERT_INVALID',
     'STAMP_GLYPH_MISSING',
     'SIGN_FAILED',
+    'SESSION_EXPIRED',
     'INPUT_UNREADABLE',
     'OUTPUT_EXISTS',
     'OUTPUT_WRITE_FAILED',
     'OUTPUT_IN_USE',
     'VERSION_TOO_OLD',
+    'PROTOCOL_UNSUPPORTED',
     'INTERNAL',
 ]);
 /** Reports whether `code` is one this SDK's `LiroErrorCode` union names. */
@@ -112,7 +115,7 @@ const MESSAGES = {
         'compare its version from GET /v2/health against what this SDK expects, and update the agent. `details.path` says which call.',
     // ---- signing ----
     CONSENT_DENIED: 'The person pressed Cancel, closed the window, or stopped the batch. This is an answer, not a failure.',
-    CONSENT_TIMEOUT: 'Nobody answered the agent’s window within 120 seconds. Submit again when somebody is at the machine.',
+    CONSENT_TIMEOUT: 'Nobody answered the agent’s window in time. Submit again when somebody is at the machine.',
     NO_READER: 'No smart card reader is attached to the machine.',
     SMART_CARD_SERVICE_DOWN: 'The operating system’s smart card service is not running. That is a service to start, not hardware to plug in.',
     CARD_NOT_PRESENT: 'The certificate’s card is not in a reader. Ask the person to insert it.',
@@ -127,15 +130,20 @@ const MESSAGES = {
     PDF_ENCRYPTED: 'A document is password-protected. Decrypt it first; the agent never will.',
     TSA_UNAVAILABLE: 'The timestamp authority did not answer after three attempts. Retry later, or ask for level "b-b".',
     TSA_REJECTED: 'The timestamp authority refused the request. Check the agent’s timestamp settings.',
+    LEVEL_NOT_REACHED: 'The level you named could not be reached, so nothing was saved. Ask for the level below knowingly, or leave level out.',
     TSA_CLIENT_CERT_UNREADABLE: 'The TSA client certificate configured on this machine could not be read. That is the person’s Settings, not your request.',
     TSA_CLIENT_CERT_INVALID: 'The TSA client certificate would not open — almost always a wrong password. That is the person’s Settings, not your request.',
     STAMP_GLYPH_MISSING: 'The visible stamp needs a character the embedded font does not have. `details.character` and `details.codePoint` name it.',
     SIGN_FAILED: 'The card refused or failed to sign. Retry once; then stop.',
+    SESSION_EXPIRED: 'The batch was still being signed 30 minutes after it was approved, or nothing happened in it for 90 seconds. ' +
+        'The documents that carry this code were not signed. Submit those again.',
     INPUT_UNREADABLE: 'A document could not be read. This happens to batches the person started locally; you cannot cause it.',
     OUTPUT_EXISTS: 'About writing a file. This happens to batches the person started locally; a request over the protocol writes nothing.',
     OUTPUT_WRITE_FAILED: 'About writing a file. This happens to batches the person started locally; a request over the protocol writes nothing.',
     OUTPUT_IN_USE: 'About writing a file. This happens to batches the person started locally; a request over the protocol writes nothing.',
     VERSION_TOO_OLD: 'This client is older than the agent’s minimumClientVersion. Update the SDK.',
+    PROTOCOL_UNSUPPORTED: 'This SDK and the agent speak no version of the protocol in common. `details.protocolVersions` lists the agent’s; ' +
+        'update whichever side is older.',
     INTERNAL: 'The agent hit something it could not classify. It has logged the details locally. Please report it.',
     // ---- raised by this SDK ----
     AGENT_NOT_RUNNING: 'Liro Bridge is not running, or its discovery file could not be read. Start the agent and try again; never scan ports for it.',

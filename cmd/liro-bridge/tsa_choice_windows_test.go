@@ -41,50 +41,29 @@ func TestIsTSAFailureRecognisesBothTimestampCodes(t *testing.T) {
 	}
 }
 
-// TestLowerLevelReportsTheWeakestLevelReached: a batch where one
-// document lost its timestamp is a B-B batch as far as the report and
-// the audit entry are concerned. Claiming the strongest level any
-// document reached would be exactly the overclaim SPEC §18.11 forbids.
-func TestLowerLevelReportsTheWeakestLevelReached(t *testing.T) {
-	cases := []struct{ a, b, want string }{
-		{"", string(pades.LevelBLT), string(pades.LevelBLT)},
-		{string(pades.LevelBLT), "", string(pades.LevelBLT)},
-		{string(pades.LevelBLT), string(pades.LevelBB), string(pades.LevelBB)},
-		{string(pades.LevelBB), string(pades.LevelBLT), string(pades.LevelBB)},
-		{string(pades.LevelBLT), string(pades.LevelBT), string(pades.LevelBT)},
-		{string(pades.LevelBT), string(pades.LevelBT), string(pades.LevelBT)},
-		{"", "", ""},
-	}
-	for _, tc := range cases {
-		if got := lowerLevel(tc.a, tc.b); got != tc.want {
-			t.Errorf("lowerLevel(%q, %q) = %q, want %q", tc.a, tc.b, got, tc.want)
-		}
-	}
-}
-
 // TestAchievedLevelMarksBB proves B-B is never left to read as just
 // another level: it is coloured in the warning intent family (never a
 // colour chosen here - D-093) and carries its own sentence beside it.
 func TestAchievedLevelMarksBB(t *testing.T) {
 	c := i18n.Load("en")
 
-	if got := achievedLevelIntent(string(pades.LevelBB)); got != string(ui.IntentWarning) {
+	if got := achievedLevelIntent(string(pades.LevelBB), string(pades.LevelBLT)); got != string(ui.IntentWarning) {
 		t.Errorf("B-B intent = %q, want %q", got, ui.IntentWarning)
 	}
-	if got := achievedLevelNote(c, string(pades.LevelBB)); got != c.T("consent.level_bb") {
+	if got := achievedLevelNote(c, string(pades.LevelBB), string(pades.LevelBLT)); got != c.T("consent.level_bb") {
 		t.Errorf("B-B note = %q, want the catalogue's own %q", got, c.T("consent.level_bb"))
 	}
 
 	for _, level := range []pades.Level{pades.LevelBT, pades.LevelBLT} {
-		if got := achievedLevelIntent(string(level)); got != string(ui.IntentPositive) {
+		if got := achievedLevelIntent(string(level), string(level)); got != string(ui.IntentPositive) {
 			t.Errorf("%s intent = %q, want %q", level, got, ui.IntentPositive)
 		}
-		if got := achievedLevelNote(c, string(level)); got != "" {
+		if got := achievedLevelNote(c, string(level), string(level)); got != "" {
 			t.Errorf("%s carried a warning of its own: %q", level, got)
 		}
 	}
 
-	if got := achievedLevelIntent(""); got != "" {
+	if got := achievedLevelIntent("", ""); got != "" {
 		t.Errorf("no level rendered intent %q, want none rather than a guess", got)
 	}
 }
@@ -133,7 +112,7 @@ func TestTSAChoiceScreenRoundTrips(t *testing.T) {
 	m, messages := testMainWindow(t, "sr-Latn", config.Default(), nil)
 	win := m.win
 
-	if err := win.PostJSON(askTSAChoicePayload(consent.TSAReasonNotConfigured, c)); err != nil {
+	if err := win.PostJSON(askTSAChoicePayload(consent.TSAReasonNotConfigured, c, true)); err != nil {
 		t.Fatalf("PostJSON: %v", err)
 	}
 	if hidden := evalString(t, win, "String(document.getElementById('state-tsachoice').hidden)"); hidden != "false" {
@@ -146,6 +125,11 @@ func TestTSAChoiceScreenRoundTrips(t *testing.T) {
 		if got := evalString(t, win, "document.getElementById('"+id+"').textContent"); got == "" {
 			t.Errorf("%s rendered no label at all", id)
 		}
+	}
+
+	// The owner's order (DECISION 4, D-519).
+	if got := evalString(t, win, "Array.prototype.map.call(document.querySelectorAll('#state-tsachoice button'),function(b){return b.id}).join(',')"); got != "tsa-configure-btn,tsa-without-btn,tsa-cancel-btn" {
+		t.Errorf("the buttons are %q", got)
 	}
 
 	for _, tc := range []struct{ id, want string }{
@@ -172,8 +156,20 @@ func TestTSAChoiceScreenRoundTrips(t *testing.T) {
 
 	// Re-entering the screen clears the previous answer: an approve that
 	// arrives with no fresh choice must never replay the last one.
-	if err := win.PostJSON(askTSAChoicePayload(consent.TSAReasonUnreachable, c)); err != nil {
+	if err := win.PostJSON(askTSAChoicePayload(consent.TSAReasonUnreachable, c, false)); err != nil {
 		t.Fatalf("PostJSON: %v", err)
+	}
+	// Where the level that was asked for needs one, signing without a
+	// timestamp is not on offer (C26), and the screen is not titled as
+	// though it were (D57).
+	if got := evalString(t, win, "document.getElementById('tsa-title').textContent"); got != c.T("consent.tsa_needed_title") {
+		t.Errorf("the title says %q", got)
+	}
+	if got := evalString(t, win, "document.getElementById('tsa-explain').textContent"); got != c.T("consent.tsa_needed_explain") {
+		t.Errorf("the explanation says %q", got)
+	}
+	if got := evalString(t, win, "String(document.getElementById('tsa-without-btn').hidden)"); got != "true" {
+		t.Errorf("'sign without a timestamp' is still on screen where it is not offered")
 	}
 	if got := readTSAChoice(win); got != "" {
 		t.Errorf("a freshly shown choice screen already reports %q", got)

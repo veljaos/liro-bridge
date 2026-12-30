@@ -72,6 +72,11 @@ func settingsProbes() []settingsProbe {
 			func(c config.Config) string { return boolText(c.StartWithWindows) },
 		},
 		{
+			"timestamp choice", `document.getElementById('tsa-other').click()`,
+			`document.querySelector('input[name=tsa-choice]:checked').value`, "other",
+			func(c config.Config) string { return c.TimestampChoice },
+		},
+		{
 			"TSA URL", `document.getElementById('tsa-url').value='https://tsa.example/tsr'`,
 			`document.getElementById('tsa-url').value`, "https://tsa.example/tsr",
 			func(c config.Config) string { return c.TSAURL },
@@ -284,6 +289,15 @@ func keepThisMachinesAutostartAndMenu(t *testing.T) {
 	t.Cleanup(func() {
 		for _, v := range before {
 			if !v.present {
+				// Put back means gone again, not pointing at a test
+				// binary that no longer exists (D10).
+				if k, err := registry.OpenKey(registry.CURRENT_USER, v.key, registry.SET_VALUE); err == nil {
+					_ = k.DeleteValue(v.name)
+					_ = k.Close()
+				}
+				if v.name == "" {
+					defer func() { _ = registry.DeleteKey(registry.CURRENT_USER, v.key) }()
+				}
 				continue
 			}
 			k, _, err := registry.CreateKey(registry.CURRENT_USER, v.key, registry.SET_VALUE)

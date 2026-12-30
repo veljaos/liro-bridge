@@ -141,8 +141,8 @@
     <!-- A label and the value beside it are two pieces of one phrase,
          not a row with a control on the right, so they sit together at
          the start of the line. See .report-pair. -->
-    <div class="liro-row setting-row report-pair">
-      <span class="liro-text-small report-pair-label" data-i18n="main.report_output_label"></span>
+    <div class="liro-row setting-row report-pair" id="report-output-row">
+      <span class="liro-text-small report-pair-label" id="report-output-label" data-i18n="main.report_output_label"></span>
       <span class="liro-text-small" id="report-output"></span>
     </div>
     <div class="liro-row setting-row report-pair">
@@ -152,7 +152,13 @@
     <!-- A signature with no proof of when it was made says so, in
          words, rather than leaving B-B to be read as just another
          level (SPEC §12.8/§18.11). -->
-    <p id="report-level-note" class="liro-text-small liro-outcome liro-outcome-warning" hidden></p>
+    <p id="report-level-note" class="liro-text-small liro-outcome-warning report-notice" hidden></p>
+    <!-- Whose the timestamp is, against the Trusted List (D61). -->
+    <div class="liro-row setting-row report-pair" id="report-timestamp-row" hidden>
+      <span class="liro-text-small report-pair-label" data-i18n="main.report_timestamp_label"></span>
+      <span class="liro-text-small" id="report-timestamp"></span>
+    </div>
+    <p id="report-timestamp-note" class="liro-text-small liro-outcome-warning report-notice" hidden></p>
     <p id="report-status" class="liro-text-small" hidden></p>
     <!-- Someone who has just signed a hundred documents is finished.
          Someone who wants more will look for it: Finish is the primary
@@ -179,14 +185,17 @@
 <!-- SPEC §12.8's choice, made by the person signing, after the
      approval and before the card is touched (D-095). Never preselected,
      and never taken silently — "Sign without a timestamp" says what it
-     produces (B-B) right on the button's own explanation, above it. -->
+     produces (B-B) right on the button's own explanation, above it.
+     The title and that explanation come with the question, because they
+     differ when it is not offered (D57). The order is the owner's
+     (DECISION 4, D-519). -->
 <main id="state-tsachoice" hidden>
-  <p class="liro-display" data-i18n="consent.tsa_choice_title"></p>
+  <p id="tsa-title" class="liro-display"></p>
   <p id="tsa-reason" class="liro-text-secondary"></p>
-  <p class="liro-text-small" data-i18n="consent.tsa_choice_explain"></p>
+  <p id="tsa-explain" class="liro-text-small"></p>
   <div class="stacked-actions">
-    <button id="tsa-without-btn" class="liro-btn liro-btn-primary" data-i18n="consent.tsa_save_without_timestamp"></button>
-    <button id="tsa-configure-btn" class="liro-btn liro-btn-secondary" data-i18n="consent.tsa_configure"></button>
+    <button id="tsa-configure-btn" class="liro-btn liro-btn-primary" data-i18n="consent.tsa_configure"></button>
+    <button id="tsa-without-btn" class="liro-btn liro-btn-secondary" data-i18n="consent.tsa_save_without_timestamp"></button>
     <button id="tsa-cancel-btn" class="liro-btn liro-btn-quiet" data-i18n="consent.cancel"></button>
   </div>
 </main>

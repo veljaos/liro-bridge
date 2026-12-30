@@ -259,7 +259,7 @@
     window.liroSend("cancel");
   });
   document.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape") {
+    if (ev.key === "Escape" && !window.liroEscapeIsTheLists(ev)) {
       window.liroSend("cancel");
     }
   });

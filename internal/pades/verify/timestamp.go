@@ -3,6 +3,7 @@ package verify
 import (
 	"bytes"
 	"crypto/sha256"
+	"crypto/sha512"
 	"crypto/x509"
 	"math/big"
 	"strings"
@@ -11,7 +12,7 @@ import (
 
 // verifyTimestamp parses tokenDER (a TimeStampToken: RFC 5652
 // SignedData wrapping a TSTInfo, BER-tolerant per F3 §12.5) and checks
-// that its messageImprint matches SHA-256 of signatureBytes — a
+// that its messageImprint matches the digest of signatureBytes — a
 // signature timestamp token covers the signature value it accompanies,
 // not the whole document. It populates r's Timestamp* fields.
 func verifyTimestamp(r *Result, tokenDER, signatureBytes []byte) {
@@ -79,15 +80,13 @@ func verifyTimestamp(r *Result, tokenDER, signatureBytes []byte) {
 		r.fail("malformed messageImprint.hashAlgorithm")
 		return
 	}
-	if !isSHA256OID(algParts[0].raw) {
-		r.fail("timestamp messageImprint uses a hash algorithm other than SHA-256")
+	name, want := imprintOf(algParts[0].raw, signatureBytes)
+	if want == nil {
+		r.fail("timestamp messageImprint uses a hash algorithm this verifier does not know")
 		return
 	}
-	imprint := miParts[1].content
-
-	want := sha256.Sum256(signatureBytes)
-	if !bytes.Equal(imprint, want[:]) {
-		r.fail("timestamp messageImprint does not match SHA-256 of the signature it covers")
+	if !bytes.Equal(miParts[1].content, want) {
+		r.fail("timestamp messageImprint does not match %s of the signature it covers", name)
 		return
 	}
 
@@ -121,12 +120,27 @@ func verifyTimestamp(r *Result, tokenDER, signatureBytes []byte) {
 	r.TimestampOK = true
 }
 
-func isSHA256OID(raw []byte) bool {
-	// A minimal, independent OID comparison against 2.16.840.1.101.3.4.2.1
-	// (id-sha256), avoiding a shared helper with any other package's OID
-	// table.
-	want := []byte{0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01}
-	return bytes.Equal(raw, want)
+// imprintOf hashes b by the algorithm with this DER OID: SHA-256, SHA-384 or
+// SHA-512 (2.16.840.1.101.3.4.2.1 to .3), which are the ones a timestamp in a
+// real document has been seen with or may be (D65). nil for any other. The OIDs
+// are compared here rather than through a table shared with the code that signs.
+func imprintOf(oid, b []byte) (string, []byte) {
+	nist := []byte{0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02}
+	if len(oid) != len(nist)+1 || !bytes.HasPrefix(oid, nist) {
+		return "", nil
+	}
+	switch oid[len(nist)] {
+	case 1:
+		h := sha256.Sum256(b)
+		return "SHA-256", h[:]
+	case 2:
+		h := sha512.Sum384(b)
+		return "SHA-384", h[:]
+	case 3:
+		h := sha512.Sum512(b)
+		return "SHA-512", h[:]
+	}
+	return "", nil
 }
 
 // parseGeneralizedTime parses a GeneralizedTime's content bytes

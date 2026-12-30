@@ -30,6 +30,7 @@ package main
 // reached by posting the payload the program itself posts.
 
 import (
+	"cmp"
 	"context"
 	"image"
 	"image/png"
@@ -44,15 +45,20 @@ import (
 	"github.com/veljaos/liro-bridge/internal/audit"
 	"github.com/veljaos/liro-bridge/internal/cli"
 	"github.com/veljaos/liro-bridge/internal/config"
+	"github.com/veljaos/liro-bridge/internal/consent"
 	"github.com/veljaos/liro-bridge/internal/i18n"
 	"github.com/veljaos/liro-bridge/internal/jobs"
 	"github.com/veljaos/liro-bridge/internal/platform"
+	"github.com/veljaos/liro-bridge/internal/trust/classify"
 	"github.com/veljaos/liro-bridge/internal/ui"
 )
 
 // Relative to this package's own directory, which is where `go test`
 // runs it. An absolute path would work on exactly one machine.
-const shotDir = "../../docs/guide/slike"
+//
+// LIRO_GUIDE_SHOTS_DIR puts them elsewhere: the Sandbox has the project
+// read-only.
+var shotDir = cmp.Or(os.Getenv("LIRO_GUIDE_SHOTS_DIR"), "../../docs/guide/slike")
 
 var (
 	modUser32 = windows.NewLazySystemDLL("user32.dll")
@@ -226,6 +232,43 @@ func bottomBrandBlue(img *image.NRGBA) int {
 	return n
 }
 
+// withoutBlackEdges cuts off the strips at the left, the right and the bottom
+// that are a window's unseen resize border: nothing on a screen, black in what
+// PrintWindow gives.
+func withoutBlackEdges(img *image.NRGBA) image.Image {
+	b := img.Bounds()
+	black := func(x, y int) bool {
+		c := img.NRGBAAt(x, y)
+		return c.R == 0 && c.G == 0 && c.B == 0
+	}
+	column := func(x int) bool {
+		for y := b.Dy() / 4; y < b.Dy()*3/4; y++ {
+			if !black(b.Min.X+x, b.Min.Y+y) {
+				return false
+			}
+		}
+		return true
+	}
+	row := func(y int) bool {
+		for x := b.Dx() / 4; x < b.Dx()*3/4; x++ {
+			if !black(b.Min.X+x, b.Min.Y+y) {
+				return false
+			}
+		}
+		return true
+	}
+	for b.Dx() > 100 && column(0) {
+		b.Min.X++
+	}
+	for b.Dx() > 100 && column(b.Dx()-1) {
+		b.Max.X--
+	}
+	for b.Dy() > 100 && row(b.Dy()-1) {
+		b.Max.Y--
+	}
+	return img.SubImage(b)
+}
+
 func shoot(t *testing.T, win ui.Window, name string) {
 	t.Helper()
 	shootWhen(t, win, name, nil)
@@ -239,6 +282,7 @@ func shootWhen(t *testing.T, win ui.Window, name string, want func(*image.NRGBA)
 	var img *image.NRGBA
 	var ink int
 	for {
+		time.Sleep(300 * time.Millisecond)
 		img, ink = capture(t, win, name)
 		h := pixelHash(img)
 		// Two conditions, because two different things go wrong. The
@@ -255,14 +299,17 @@ func shootWhen(t *testing.T, win ui.Window, name string, want func(*image.NRGBA)
 		// emptiest one it has is the documents step, which still carries
 		// a heading, a hint, a footer and two buttons.
 		prev, seen := lastShot[hwnd]
-		if ink > 2000 && (!seen || h != prev) && (want == nil || want(img)) {
+		//
+		// Nor is it ever mostly dark: a black window, which Windows Sandbox
+		// gives (below), has more ink than any page.
+		painted := ink > 2000 && ink < len(img.Pix)/4/2
+		if painted && (!seen || h != prev) && (want == nil || want(img)) {
 			lastShot[hwnd] = h
 			break
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("%s: 30s of captures and the window still shows the previous screen (ink %d)", name, ink)
 		}
-		time.Sleep(100 * time.Millisecond)
 	}
 
 	if err := os.MkdirAll(shotDir, 0o755); err != nil {
@@ -274,11 +321,12 @@ func shootWhen(t *testing.T, win ui.Window, name string, want func(*image.NRGBA)
 		t.Fatal(err)
 	}
 	defer func() { _ = f.Close() }()
-	if err := png.Encode(f, img); err != nil {
+	shown := withoutBlackEdges(img)
+	if err := png.Encode(f, shown); err != nil {
 		t.Fatal(err)
 	}
 	fi, _ := f.Stat()
-	b := img.Bounds()
+	b := shown.Bounds()
 	t.Logf("SHOT %-32s %4dx%-4d %7d bytes  ink=%d", name+".png", b.Dx(), b.Dy(), fi.Size(), ink)
 }
 
@@ -315,6 +363,12 @@ func TestCaptureGuideScreens(t *testing.T) {
 	c := i18n.Load(locale)
 	dir := t.TempDir()
 
+	// In Windows Sandbox, which has no graphics card, PrintWindow answers
+	// black for as long as one asks about the first window a process
+	// opened, though the screen shows it well. So the first is one that is
+	// not photographed.
+	_ = sharedCertificatesWindow(t)
+
 	// ---- the documents step, empty and then with documents ----------
 	m, _ := testMainWindow(t, locale, config.Default(), nil)
 	shoot(t, m.win, "01-dokumenti-prazno")
@@ -340,7 +394,7 @@ func TestCaptureGuideScreens(t *testing.T) {
 	usable.Subject.DisplayName = "Ana Petrović"
 	usable.IssuerCN = "MUP Gradjani CA 4"
 	usable.Thumbprint = "9C41B7E0D3A25F881164ACD07E5B3F2A"
-	flow, _ := openSigningFlowForTest(t, locale, func(ctx context.Context) (cli.Report, error) {
+	flow, _ := openSigningFlowOf(t, locale, len(paths), func(ctx context.Context) (cli.Report, error) {
 		return cli.Report{
 			Readers:      []platform.ReaderState{{Name: "Generic Smart Card Reader", CardPresent: true}},
 			Certificates: []cli.CertRow{{OnHardware: true, Info: usable}},
@@ -377,13 +431,13 @@ func TestCaptureGuideScreens(t *testing.T) {
 	// ---- the audit log ----------------------------------------------
 	now := time.Now().Truncate(time.Second)
 	entries := []audit.Entry{
-		{Sequence: 0, Timestamp: now.Add(-72 * time.Hour), Thumbprint: "3F2A9C0B7E1D4855AA31C7E077777777",
+		{Sequence: 0, Timestamp: now.Add(-72 * time.Hour), Thumbprint: "9C41B7E0D3A25F881164ACD07E5B3F2A",
 			Application: "local", DocumentCount: 1, Outcome: audit.OutcomeApproved, AchievedLevel: "b-lt"},
-		{Sequence: 1, Timestamp: now.Add(-26 * time.Hour), Thumbprint: "3F2A9C0B7E1D4855AA31C7E077777777",
+		{Sequence: 1, Timestamp: now.Add(-26 * time.Hour), Thumbprint: "9C41B7E0D3A25F881164ACD07E5B3F2A",
 			Application: "local", DocumentCount: 12, Outcome: audit.OutcomeApproved, AchievedLevel: "b-lt"},
-		{Sequence: 2, Timestamp: now.Add(-3 * time.Hour), Thumbprint: "3F2A9C0B7E1D4855AA31C7E077777777",
+		{Sequence: 2, Timestamp: now.Add(-3 * time.Hour), Thumbprint: "9C41B7E0D3A25F881164ACD07E5B3F2A",
 			Application: "local", DocumentCount: 2, Outcome: audit.OutcomeDenied},
-		{Sequence: 3, Timestamp: now.Add(-40 * time.Minute), Thumbprint: "3F2A9C0B7E1D4855AA31C7E077777777",
+		{Sequence: 3, Timestamp: now.Add(-40 * time.Minute), Thumbprint: "9C41B7E0D3A25F881164ACD07E5B3F2A",
 			Application: "local", DocumentCount: 3, Outcome: audit.OutcomeApproved, AchievedLevel: "b-t"},
 	}
 	auditWin := sharedAuditLogWindow(t)
@@ -396,4 +450,25 @@ func TestCaptureGuideScreens(t *testing.T) {
 	// ---- settings ---------------------------------------------------
 	setWin, _ := sharedSettingsWindow(t, c, config.Default())
 	shoot(t, setWin, "08-podesavanja")
+
+	// ---- a request from a server, and one of its documents -----------
+	approval, _ := sharedConsentWindow(t)
+	names := []string{"Ugovor o delu 114.pdf", "Aneks ugovora 114.pdf", "Izjava o saglasnosti.pdf"}
+	vm := consent.BuildViewModel("https://primer.rs", make([][]byte, len(names)), names, []classify.Info{usable})
+	request := buildConsentInit(c, vm, "", c.T("consent.pin_stays"))
+	request["namesInTheOpen"], request["openable"] = true, true
+	request["documentsNote"] = c.T("consent.open_hint")
+	if err := approval.PostJSON(request); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, approval, "12-zahtev-servera", "document.querySelectorAll('#open-name-list button').length", 3)
+	shoot(t, approval, "12-zahtev-servera")
+
+	contract, err := os.ReadFile(filepath.Join("..", "..", "testdata", "pdfs", "made-up", "hibrid.pdf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	viewer, _ := openRealViewer(t, contract, names[0])
+	waitFor(t, viewer.win, "13-pregled", "("+pictureThere+") ? 1 : 0", 1)
+	shoot(t, viewer.win, "13-pregled")
 }

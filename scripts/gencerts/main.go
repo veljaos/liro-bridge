@@ -273,7 +273,7 @@ func main() {
 		commonName:        "МИЉАН ТЕСТОЈЕВИЋ 000000000 Sign",
 		givenName:         "Миљан",
 		surname:           "Тестојевић",
-		nationalID:        "0000000000123",
+		nationalID:        "0000000000000",
 		issuerAssignedRef: "000000000",
 		emailInSAN:        "miljan.testojevic@example.rs",
 		keyUsage:          x509.KeyUsageDigitalSignature | x509.KeyUsageContentCommitment,
@@ -294,7 +294,7 @@ func main() {
 		commonName:        "Tedžvel Teštović 000000000",
 		givenName:         "Tedžvel",
 		surname:           "Teštović",
-		nationalID:        "0000000000456",
+		nationalID:        "0000000000000",
 		issuerAssignedRef: "000000000",
 		emailInSAN:        "tedzvel.testovic@example.rs",
 		keyUsage:          x509.KeyUsageDigitalSignature | x509.KeyUsageContentCommitment,
@@ -314,7 +314,7 @@ func main() {
 		commonName:        "Miran Testovanović 000000",
 		givenName:         "Miran",
 		surname:           "Testovanović",
-		nationalID:        "0000000789012",
+		nationalID:        "0000000000000",
 		issuerAssignedRef: "000000",
 		emailInSubject:    "miran.testovanovic@example.rs", // trap 3: Halcom puts it in the DN
 		keyUsage:          x509.KeyUsageContentCommitment,  // trap: NOT digitalSignature (SPEC §11.4)

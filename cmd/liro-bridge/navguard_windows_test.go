@@ -148,6 +148,11 @@ func TestNoWindowLetsTheBrowserHandleADroppedFile(t *testing.T) {
 				Title: c.T("place.title"), Width: 900, Height: 700,
 				StartPage: "/pages/place.html",
 			}},
+		{name: "the document window",
+			opts: ui.Options{
+				Title: c.T("view.title"), Width: viewWindowWidth, Height: viewWindowHeight,
+				StartPage: "/pages/view.html",
+			}},
 		{name: "the update prompt",
 			opts: ui.Options{
 				Title: c.T("update.window_title"), Width: 420, Height: 300,
@@ -186,6 +191,11 @@ func TestNoWindowLetsTheBrowserHandleADroppedFile(t *testing.T) {
 				t.Fatalf("no window titled %q appeared", opts.Title)
 			}
 			accepting := dropAcceptorsUnder(hwnd)
+			// The window has its title before the drop is registered.
+			for end := time.Now().Add(20 * time.Second); tc.takesDrop && len(accepting) == 0 && time.Now().Before(end); {
+				time.Sleep(50 * time.Millisecond)
+				accepting = dropAcceptorsUnder(hwnd)
+			}
 
 			switch {
 			case tc.takesDrop && len(accepting) == 0:

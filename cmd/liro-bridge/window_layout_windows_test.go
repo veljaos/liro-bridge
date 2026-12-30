@@ -26,6 +26,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"github.com/veljaos/liro-bridge/internal/audit"
 	"github.com/veljaos/liro-bridge/internal/cli"
@@ -112,7 +113,9 @@ func populatedSettings() config.Config {
 	cfg.TSAClientCertPath = `C:\Users\Miljan\Documents\Sertifikati\posta-tsa-client.p12`
 	cfg.TSAClientCertPassword = "1234"
 	cfg.OutputSuffix = "-potpisan"
-	cfg.SignatureLevel = "b-b"
+	// The item that shows the most: its address and credential fields.
+	cfg.TimestampChoice = config.TimestampQualified
+	cfg.SignatureLevel = "b-t"
 	return cfg
 }
 
@@ -230,13 +233,26 @@ func resizeAndSettle(t *testing.T, win ui.Window, width, height int) {
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		got := evalNumbers(t, win, "window.innerWidth", "window.innerHeight")
-		if int(got[0]) == width && int(got[1]) == height {
+		if int(got[0]) == width && (int(got[1]) == height || (int(got[1]) < height && fillsTheScreen(win))) {
 			return
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("30s after Resize(%dx%d) the page still reports a %vx%v viewport", width, height, got[0], got[1])
 		}
 	}
+}
+
+// fillsTheScreen says the window is as tall as the screen has room for:
+// Resize goes no further than that (D54), and the screens these tests run
+// on are not all tall enough for the tallest window.
+func fillsTheScreen(win ui.Window) bool {
+	var area screenRect
+	const spiGetWorkArea = 0x30
+	if ok, _, _ := user32Test.NewProc("SystemParametersInfoW").Call(spiGetWorkArea, 0, uintptr(unsafe.Pointer(&area)), 0); ok == 0 {
+		return false
+	}
+	r := windowRectOf(win.Handle())
+	return r.Bottom-r.Top == area.Bottom-area.Top
 }
 
 // assertButtonsVisible is Task 5's third check: every button that is
@@ -292,19 +308,6 @@ func withStepHeaderIn(locale string, payload map[string]any) map[string]any {
 	return payload
 }
 
-// everyLocale is the three this product ships (SPEC 9.1), always with
-// the script subtag.
-//
-// Measuring only sr-Cyrl was reasonable -- it is usually the longest
-// catalogue -- but "usually" is not a property, and FTEST 9 asks for
-// every window at every step in all three with realistic content.
-// Serbian Latin carries diacritics Cyrillic does not, and English is
-// shorter in most places and longer in a few; a layout that holds in one
-// is not evidence about the other two. The windows are shared
-// (sharedwindow_windows_test.go), so a second and third locale costs one
-// PostJSON each, not a second and third WebView2 environment.
-var everyLocale = []string{"sr-Latn", "sr-Cyrl", "en"}
-
 func TestConsentWindowFitsWithSixCertificates(t *testing.T) {
 	for _, locale := range everyLocale {
 		t.Run(locale, func(t *testing.T) { consentSixCertificates(t, locale) })
@@ -318,7 +321,7 @@ func consentSixCertificates(t *testing.T, locale string) {
 
 	vm := consent.BuildViewModel(consent.ApplicationLocal,
 		[][]byte{{1}, {2}, {3}}, []string{"ugovor.pdf", "aneks.pdf", "izjava.pdf"}, sixCertificates())
-	if err := win.PostJSON(withStepHeaderIn(locale, buildConsentInit(c, vm, ""))); err != nil {
+	if err := win.PostJSON(withStepHeaderIn(locale, buildConsentInit(c, vm, "", ""))); err != nil {
 		t.Fatalf("PostJSON: %v", err)
 	}
 
@@ -356,7 +359,7 @@ func TestConsentWindowFitsWithEveryNoCertificateNotice(t *testing.T) {
 			for _, key := range notices {
 				vm := consent.BuildViewModel(consent.ApplicationLocal,
 					[][]byte{{1}}, []string{"ugovor.pdf"}, nil)
-				if err := win.PostJSON(withStepHeaderIn(locale, buildConsentInit(c, vm, c.T(key)))); err != nil {
+				if err := win.PostJSON(withStepHeaderIn(locale, buildConsentInit(c, vm, c.T(key), ""))); err != nil {
 					t.Fatalf("PostJSON: %v", err)
 				}
 				where := "consent (" + key + ") " + locale
@@ -394,7 +397,7 @@ func consentTenLongNames(t *testing.T, locale string) {
 		names = append(names, strings.Repeat("ugovor-o-poslovnoj-saradnji-", 6)+"0.pdf")
 	}
 	vm := consent.BuildViewModel(consent.ApplicationLocal, digests, names, sixCertificates())
-	if err := win.PostJSON(withStepHeaderIn(locale, buildConsentInit(c, vm, ""))); err != nil {
+	if err := win.PostJSON(withStepHeaderIn(locale, buildConsentInit(c, vm, "", ""))); err != nil {
 		t.Fatalf("PostJSON: %v", err)
 	}
 	openConsentDetails(t, win)
@@ -428,7 +431,7 @@ func TestALongApplicationNameFitsOnTheConsentScreen(t *testing.T) {
 			win, _ := sharedConsentWindow(t)
 			vm := consent.BuildViewModel(name,
 				[][]byte{{1}, {2}, {3}}, []string{"ugovor.pdf", "aneks.pdf", "izjava.pdf"}, sixCertificates())
-			if err := win.PostJSON(withStepHeaderIn(locale, buildConsentInit(c, vm, ""))); err != nil {
+			if err := win.PostJSON(withStepHeaderIn(locale, buildConsentInit(c, vm, "", ""))); err != nil {
 				t.Fatalf("PostJSON: %v", err)
 			}
 			if got := evalString(t, win, "document.getElementById('application-name').textContent"); got != name {
@@ -480,7 +483,8 @@ func questionsAfterApproval(t *testing.T, locale string) {
 		name    string
 		payload map[string]any
 	}{
-		{"tsaChoice", askTSAChoicePayload(consent.TSAReasonNotConfigured, c)},
+		{"tsaChoice", askTSAChoicePayload(consent.TSAReasonNotConfigured, c, true)},
+		{"tsaNeeded", askTSAChoicePayload(consent.TSAReasonUnreachable, c, false)},
 		{"outputExists", askOutputExistsPayload(
 			`C:\Users\Miljan\Documents\Ugovori\ugovor-potpisan.pdf`,
 			`C:\Users\Miljan\Documents\Ugovori\ugovor-potpisan-2.pdf`, c)},
@@ -545,7 +549,7 @@ func TestAnOutdatedTrustedListIsSaid(t *testing.T) {
 
 			step, _ := sharedConsentWindow(t)
 			vm := consent.BuildViewModel(consent.ApplicationLocal, [][]byte{{1}}, []string{"ugovor.pdf"}, sixCertificates())
-			if err := step.PostJSON(withStepHeaderIn(locale, buildConsentInit(c, vm, trustedListNotice(c, outdated)))); err != nil {
+			if err := step.PostJSON(withStepHeaderIn(locale, buildConsentInit(c, vm, trustedListNotice(c, outdated), ""))); err != nil {
 				t.Fatal(err)
 			}
 			if got := evalString(t, step, `(function(e){return e.hidden ? '' : e.textContent})(document.getElementById('cert-notice'))`); got != c.T("certs.tsl_outdated") {

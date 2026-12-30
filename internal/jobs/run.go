@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/veljaos/liro-bridge/internal/errs"
+	"github.com/veljaos/liro-bridge/internal/pades/verify"
 	"github.com/veljaos/liro-bridge/internal/signing"
 )
 
@@ -15,6 +16,10 @@ import (
 type Outcome struct {
 	OutputPath    string
 	AchievedLevel string
+
+	// TimestampTrust is who this document's timestamp came from, in
+	// verify.TimestampTrust's words; empty when it has none.
+	TimestampTrust string
 
 	// StampAdjusted is set when a remembered stamp position did not fit
 	// this document as it stood and had to be brought inside the page's
@@ -127,6 +132,11 @@ type Report struct {
 	// B-B would be claiming a level that was not reached (SPEC §18.11).
 	AchievedLevel string
 
+	// TimestampTrust is the least any successful document's timestamp
+	// could be shown to be: one from an unlisted authority is not hidden
+	// behind ninety-nine from a listed one. Empty when none has one.
+	TimestampTrust string
+
 	// Stopped is true when the user pressed Stop and the run ended
 	// early with documents still waiting.
 	Stopped bool
@@ -142,6 +152,12 @@ type Report struct {
 	// chosen on, or a smaller page box. Zero for a batch that all took
 	// the position as it stood, which is the ordinary case.
 	StampAdjusted int
+
+	// NotReached names the documents the run ended before: stopped by the
+	// person, or by a card that went away or a session that reached its
+	// limit. They are counted in Skipped, and named because the person has
+	// to sign them another time. A document left out on purpose is not here.
+	NotReached []string
 
 	// Timing is the measured shape of this batch, for the log and for
 	// anyone asking why it took what it took.
@@ -198,8 +214,8 @@ func (r *Runner) Stopped() bool { return r.stopped.Load() }
 //     §12.10) — the alternative is asking for the PIN again for
 //     everything after it.
 //   - Except when continuing is pointless: CARD_NOT_PRESENT and
-//     PIN_LOCKED end the run (F6 §3, F2 §5.3), and every document not
-//     reached is marked skipped rather than left looking as though it
+//     PIN_LOCKED end the run (F6 §3, F2 §5.3), as does SESSION_EXPIRED
+//     (D-555), and every document not reached is marked skipped rather than left looking as though it
 //     is still waiting.
 //   - Stop ends the run after the document in flight, never during it.
 //   - ctx cancellation is checked in the same place, and means the same
@@ -298,6 +314,7 @@ func (r *Runner) RunItems(ctx context.Context, items []Item, sign SignFunc, hook
 			items[i].AchievedLevel = outcome.AchievedLevel
 			report.Succeeded++
 			report.AchievedLevel = weakestLevel(report.AchievedLevel, outcome.AchievedLevel)
+			report.TimestampTrust = leastTrusted(report.TimestampTrust, outcome.TimestampTrust)
 			if outcome.StampAdjusted {
 				report.StampAdjusted++
 			}
@@ -323,6 +340,7 @@ func (r *Runner) RunItems(ctx context.Context, items []Item, sign SignFunc, hook
 		if items[i].State == StateWaiting {
 			items[i].State = StateSkipped
 			report.Skipped++
+			report.NotReached = append(report.NotReached, items[i].DisplayName)
 			if hooks.OnItem != nil {
 				hooks.OnItem(i, items[i])
 			}
@@ -404,6 +422,27 @@ func weakestLevel(a, b string) string {
 		return a
 	}
 	if levelRank(b) < levelRank(a) {
+		return b
+	}
+	return a
+}
+
+// leastTrusted is the worse of two documents' TimestampTrust. An unknown
+// word is worst of all: it is not to be shown as something better.
+func leastTrusted(a, b string) string {
+	rank := func(s string) int {
+		switch verify.TimestampTrust(s) {
+		case "":
+			return 3
+		case verify.TimestampQualified:
+			return 2
+		case verify.TimestampUnchecked:
+			return 1
+		default:
+			return 0
+		}
+	}
+	if rank(b) < rank(a) {
 		return b
 	}
 	return a

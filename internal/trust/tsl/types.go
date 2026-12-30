@@ -32,9 +32,17 @@ type List struct {
 	// signed with (signers.go). Lists 36 to 38 name none.
 	NextSigners []*x509.Certificate
 
+	// EUSigners are the certificates this list says the EU's lists are
+	// signed with (eulist.go). Lists 37 and 38 name the same six.
+	EUSigners []*x509.Certificate
+
 	// signer is the fingerprint of the certificate that signed this list,
 	// set by accept and empty in a list that was only parsed.
 	signer string
+
+	// euSequence is the number of the newest EU list this one or one
+	// before it was accepted by; zero where none was asked.
+	euSequence int
 }
 
 // CACertificates is every CA/QC service certificate in the list, parsed.

@@ -91,6 +91,11 @@ type SignRequest struct {
 	// "Test" and presents itself as "Liro" (SPEC §6.6, F7 §2.2).
 	Application string
 
+	// FromServer is a request that came by a server's link (F14) rather
+	// than from a program on this computer. Application is then the
+	// server's address, and the person has just clicked and is waiting.
+	FromServer bool
+
 	Kind SignKind
 
 	// Thumbprint is the certificate the caller asked for, or empty when
@@ -159,6 +164,13 @@ type SignResult struct {
 	// signed — the person refused, the window timed out, the card was
 	// not there. Outcomes is then empty.
 	Code errs.Code
+
+	// NotShown is why the person was shown no window at all, or empty
+	// when one opened. It is the window's own reason for an empty
+	// certificate list, which can say more than Code: a caller is told
+	// CERT_NOT_FOUND where the person needs to hear that there is no
+	// reader. For the agent, never for the caller.
+	NotShown errs.Code
 }
 
 // Signed reports how many of the outcomes actually produced something.

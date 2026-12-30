@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/veljaos/liro-bridge/internal/platform"
 )
@@ -31,7 +32,19 @@ type Config struct {
 	// that is simply there, not something the user remembers to launch.
 	StartWithWindows bool `json:"startWithWindows"`
 
-	// TSAURL is the configured timestamp authority (F5 §7). Empty means
+	// TimestampChoice is which item of Settings' timestamp list was
+	// chosen (DECISION 3 of D-519, D-531): one of the Timestamp…
+	// constants, or empty when nobody has chosen — a new installation,
+	// or a configuration written before the list existed.
+	//
+	// It decides who is asked: TimestampServer reads it. The fields
+	// below keep what the person typed whatever is chosen, so trying
+	// FreeTSA for a day does not cost them their contract's credentials
+	// — and the credentials go to nobody but the address they were typed
+	// beside.
+	TimestampChoice string `json:"timestampChoice,omitempty"`
+
+	// TSAURL is the timestamp authority's address as typed (F5 §7). Empty means
 	// "none configured" — D-067 (F3) already established that sign
 	// fails rather than falling back to a hard-coded default endpoint
 	// when a level is requested and no TSA is set; this field is what
@@ -61,8 +74,11 @@ type Config struct {
 	// as a setting per F5 §7. "document.pdf" -> "document-signed.pdf".
 	OutputSuffix string `json:"outputSuffix"`
 
-	// SignatureLevel is "b-b", "b-t" or "b-lt" (SPEC §12.6); B-LT is the
-	// project's default.
+	// SignatureLevel is "", "b-b", "b-t" or "b-lt" (SPEC §12.6). Empty,
+	// the default, is "the best available": B-LT where the issuer's
+	// evidence can be had, B-T where it cannot, with no warning. A level
+	// set here was chosen, and is a request: reached, or refused with
+	// LEVEL_NOT_REACHED (D-476).
 	//
 	// "b-b" is a deliberate decision, not a fallback: a user who has
 	// settled that they do not want a timestamp has said so once, here,
@@ -70,6 +86,13 @@ type Config struct {
 	// §12.6 calls B-B "fallback only, on explicit user choice" — this
 	// field is where that explicit choice lives.
 	SignatureLevel string `json:"signatureLevel"`
+
+	// SignatureLevelChosen says that SignatureLevel was chosen, as it is
+	// after D-476 whenever it is not empty. It exists for one value: a
+	// "b-lt" written before D-476 may be the old default or a choice,
+	// and cannot say which, so without this mark it is read as the best
+	// available (Load). Settings writes it with every level it saves.
+	SignatureLevelChosen bool `json:"signatureLevelChosen,omitempty"`
 
 	// VisibleStamp requests the visual signature stamp (SPEC §13) for
 	// signatures started from the consent window. On by default: a
@@ -258,6 +281,72 @@ type Config struct {
 	PreferPKCS11 bool `json:"preferPKCS11,omitempty"`
 }
 
+// The items of Settings' timestamp list, in the order it shows them
+// (the owner, 2026-12-26).
+const (
+	TimestampQualified = "qualified" // a qualified authority; its contract gives the address
+	TimestampFree      = "free"      // FreeTSA.org, at FreeTSAURL
+	TimestampNone      = "none"      // signed at B-B, and nobody is asked
+	TimestampOther     = "other"     // any other RFC 3161 address
+)
+
+// FreeTSAURL is the one timestamp address this program knows. It is used
+// only when the person chooses it (D-519 replaces D-434's "none is built
+// in"); its terms allow it (D-521).
+const FreeTSAURL = "https://freetsa.org/tsr"
+
+// FreeTSAInterval keeps this program inside FreeTSA's published limit of
+// one request a second from one address (D-521), with room for the clock.
+const FreeTSAInterval = 1100 * time.Millisecond
+
+// TimestampServer is the authority to ask, and everything it is sent to
+// let us in. An empty URL means nobody is asked.
+type TimestampServer struct {
+	URL, User, Password                string
+	ClientCertPath, ClientCertPassword string
+	// MinInterval is the least time between two requests; zero is no limit.
+	MinInterval time.Duration
+}
+
+// TimestampServer is the only way to the configured authority. Reading
+// TSAURL and the credential fields directly would send one authority's
+// credentials to another as soon as the choice changed.
+func (c Config) TimestampServer() TimestampServer {
+	switch c.TimestampChoice {
+	case TimestampNone:
+		return TimestampServer{}
+	case TimestampFree:
+		return TimestampServer{URL: FreeTSAURL, MinInterval: FreeTSAInterval}
+	default:
+		return TimestampServer{
+			URL: c.TSAURL, User: c.TSAUser, Password: c.TSAPassword,
+			ClientCertPath: c.TSAClientCertPath, ClientCertPassword: c.TSAClientCertPassword,
+		}
+	}
+}
+
+// ShownTimestampChoice is the item Settings shows as chosen. B-B is "no
+// timestamp" whatever else is saved, because that is what will be signed;
+// an address from before the list existed is "other"; and a new
+// installation has chosen nothing, which is shown as nothing.
+func (c Config) ShownTimestampChoice() string {
+	switch {
+	case c.SignatureLevel == "b-b":
+		return TimestampNone
+	case c.TimestampChoice != "":
+		return c.TimestampChoice
+	case c.TSAURL != "":
+		return TimestampOther
+	default:
+		return ""
+	}
+}
+
+var validTimestampChoices = map[string]bool{
+	"": true, TimestampQualified: true, TimestampFree: true,
+	TimestampNone: true, TimestampOther: true,
+}
+
 const (
 	defaultLocale         = "sr-Latn"
 	defaultLogLevel       = "info"
@@ -269,7 +358,7 @@ const (
 
 	defaultStartWithWindows   = true
 	defaultOutputSuffix       = "-signed"
-	defaultSignatureLevel     = "b-lt"
+	defaultSignatureLevel     = "" // the best available (D-476)
 	defaultUpdateCheckEnabled = true
 	defaultVisibleStamp       = true
 	defaultStampPosition      = "bottom-right"
@@ -303,6 +392,7 @@ const (
 // (SPEC §12.6). B-B is included because a user may decide against a
 // timestamp deliberately; it is never selected for them.
 var validSignatureLevels = map[string]bool{
+	"":     true, // the best available, the default (D-476)
 	"b-b":  true,
 	"b-t":  true,
 	"b-lt": true,
@@ -421,7 +511,23 @@ func Load(path string) (Config, error) {
 	}
 
 	validate(&cfg)
+	readLevelFromBeforeTheBestAvailable(&cfg)
 	return cfg, nil
+}
+
+// readLevelFromBeforeTheBestAvailable is D-476's rule for a
+// configuration written before it. Until then the default was "b-lt"
+// and Settings wrote whichever radio was selected, so a "b-lt" with no
+// mark may be a choice or may be the default, and is read as the best
+// available: reading it as a request would refuse every MUP holder who
+// ever pressed Save. A "b-t" or "b-b" was never a default, so it was a
+// choice. After this, a level that is set is a chosen one.
+func readLevelFromBeforeTheBestAvailable(cfg *Config) {
+	if cfg.SignatureLevel == "b-lt" && !cfg.SignatureLevelChosen {
+		slog.Info("config: a b-lt from before the best available cannot say whether it was chosen; read as the best available (D-476)")
+		cfg.SignatureLevel = ""
+	}
+	cfg.SignatureLevelChosen = cfg.SignatureLevel != ""
 }
 
 // validate replaces any invalid field with its default, logging a warning
@@ -446,6 +552,15 @@ func validate(cfg *Config) {
 	if !validSignatureLevels[cfg.SignatureLevel] {
 		slog.Warn("config: invalid signatureLevel, using default", "value", cfg.SignatureLevel, "default", defaultSignatureLevel)
 		cfg.SignatureLevel = defaultSignatureLevel
+	}
+	if !validTimestampChoices[cfg.TimestampChoice] {
+		slog.Warn("config: invalid timestampChoice, read as not chosen", "value", cfg.TimestampChoice)
+		cfg.TimestampChoice = ""
+	}
+	if cfg.TimestampChoice == TimestampNone {
+		// "No timestamp" is B-B. Settings writes the two together; a file
+		// edited by hand may not.
+		cfg.SignatureLevel = "b-b"
 	}
 	if !validStampPositions[cfg.StampPosition] {
 		slog.Warn("config: invalid stampPosition, using default", "value", cfg.StampPosition, "default", defaultStampPosition)

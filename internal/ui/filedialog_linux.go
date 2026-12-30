@@ -33,6 +33,8 @@ import (
 	"time"
 
 	"github.com/veljaos/liro-bridge/internal/chooser"
+
+	"github.com/veljaos/liro-bridge/internal/childproc"
 )
 
 // errChooserOnUIThread is returned when a chooser is asked for from the UI
@@ -170,6 +172,11 @@ func spawnChooser(exe string, req chooser.Request, closed <-chan struct{}, watch
 	// Pdeathsig follows the thread that started the child rather than the
 	// process, which is why it is the second route and not the only one.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
+
+	// A no-op here, and called anyway so that D53's rule is one rule for
+	// every child of our own binary rather than one with an exception
+	// somebody has to remember.
+	childproc.HideConsole(cmd)
 	var stderr boundedBuffer
 	cmd.Stderr = &stderr
 

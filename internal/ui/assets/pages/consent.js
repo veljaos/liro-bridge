@@ -3,6 +3,41 @@
 
   var model = null;
   var selectedThumbprint = null;
+  var namesInTheOpen = false;
+  // Whether a name opens its document (D-554), and until when a click on
+  // Approve or on a name is not taken for one: the second click of a
+  // double click lands on whatever is there by then.
+  var openable = false;
+  var holdUntil = 0;
+  var HOLD_MS = 700;
+
+  // nameNode is a document's name: text always, and a button where there
+  // is a document behind it. Go is told which by its place in the request.
+  function nameNode(name, index) {
+    var li = document.createElement("li");
+    if (!openable) {
+      window.liroSetText(li, name);
+      return li;
+    }
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "document-name";
+    window.liroSetText(b, name);
+    b.addEventListener("click", function () {
+      if (Date.now() < holdUntil) return;
+      holdUntil = Date.now() + HOLD_MS;
+      showProblem("");
+      window.liroAct("openDocument", { index: index });
+    });
+    li.appendChild(b);
+    return li;
+  }
+
+  function showProblem(text) {
+    var el = document.getElementById("documents-problem");
+    window.liroSetText(el, text || "");
+    el.hidden = !text;
+  }
 
   function renderCertList() {
     var list = document.getElementById("cert-list");
@@ -76,6 +111,9 @@
     var noticeEl = document.getElementById("cert-notice");
     window.liroSetText(noticeEl, notice);
     noticeEl.hidden = notice === "";
+    var pinStaysEl = document.getElementById("pin-stays");
+    window.liroSetText(pinStaysEl, model.pinStaysText || "");
+    pinStaysEl.hidden = !model.pinStaysText;
     document.getElementById("select-prompt").hidden = !anyUsable;
   }
 
@@ -87,6 +125,44 @@
     window.liroSetText(document.getElementById("signer-name"), cert.displayName);
     document.getElementById("approve-btn").disabled = false;
     window.liroSend("selectCertificate", { thumbprint: cert.thumbprint });
+  }
+
+  // At most this many names in the open, and at most this much of the
+  // window's height, so that the certificates keep their place — and
+  // fewer where the page would otherwise be taller than the window, which
+  // would put the buttons below its edge. At least one name always.
+  var OPEN_NAMES = 5;
+  var OPEN_NAMES_SHARE = 0.25;
+
+  function renderOpenNames() {
+    var root = document.documentElement;
+    var box = document.getElementById("open-names");
+    var list = document.getElementById("open-name-list");
+    var more = document.getElementById("open-name-more");
+
+    // Says how many are not in sight, and lets Details repeat the names
+    // only where there are some.
+    function count() {
+      var left = model.documentCount - list.children.length;
+      window.liroSetText(more, left > 0 ? window.liroT("consent.files_overflow").replace("%d", String(left)) : "");
+      more.hidden = left <= 0;
+      document.getElementById("files-label").hidden = left <= 0;
+      document.getElementById("file-list").hidden = left <= 0;
+    }
+
+    list.innerHTML = "";
+    box.hidden = !namesInTheOpen || model.files.length === 0;
+    count();
+    if (box.hidden) return;
+    model.files.slice(0, OPEN_NAMES).forEach(function (name, i) {
+      list.appendChild(nameNode(name, i));
+    });
+    count();
+    while (list.children.length > 1 &&
+           (box.offsetHeight > root.clientHeight * OPEN_NAMES_SHARE || root.scrollHeight > root.clientHeight)) {
+      list.removeChild(list.lastChild);
+      count();
+    }
   }
 
   function renderWaiting() {
@@ -120,14 +196,13 @@
 
     var fileList = document.getElementById("file-list");
     fileList.innerHTML = "";
-    model.files.forEach(function (f) {
-      var li = document.createElement("li");
-      window.liroSetText(li, f);
-      fileList.appendChild(li);
+    model.files.forEach(function (f, i) {
+      fileList.appendChild(nameNode(f, i));
     });
     window.liroSetText(document.getElementById("file-overflow"), model.filesOverflowText);
 
     renderCertList();
+    renderOpenNames();
 
     // F5 §5.6: Approve is never the initially focused control — Cancel
     // gets it instead, so the user must move to Approve deliberately.
@@ -152,15 +227,29 @@
       renderCountdown(payload);
       return;
     }
+    if (payload.type === "documentClosed") {
+      holdUntil = Date.now() + HOLD_MS;
+      showProblem(payload.text);
+      return;
+    }
     if (payload.type !== "init") return;
     model = payload.model;
+    namesInTheOpen = payload.namesInTheOpen === true;
+    openable = payload.openable === true;
+    var note = document.getElementById("documents-note");
+    window.liroSetText(note, payload.documentsNote || "");
+    note.hidden = !payload.documentsNote;
+    showProblem("");
     window.liroApplyStaticStrings();
     window.liroRenderStep(payload.step);
+    var othersEl = document.getElementById("other-programs");
+    window.liroSetText(othersEl, payload.otherProgramsText || "");
+    othersEl.hidden = !payload.otherProgramsText;
     renderWaiting();
   };
 
   document.getElementById("approve-btn").addEventListener("click", function () {
-    if (!selectedThumbprint) return;
+    if (!selectedThumbprint || Date.now() < holdUntil) return;
     window.liroAct("approve");
   });
   document.getElementById("cancel-btn").addEventListener("click", function () {
@@ -168,6 +257,14 @@
   });
   document.getElementById("step-back-btn").addEventListener("click", function () {
     window.liroAct("back");
+  });
+
+  // Whatever changes the room there is changes how many names fit.
+  window.addEventListener("resize", function () {
+    if (model) renderOpenNames();
+  });
+  document.getElementById("details").addEventListener("toggle", function () {
+    if (model) renderOpenNames();
   });
 
   // F5 §5.6: Escape cancels.

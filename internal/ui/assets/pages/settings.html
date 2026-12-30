@@ -51,48 +51,68 @@
 
     <fieldset>
       <legend data-i18n="settings.tsa_label"></legend>
-      <!-- Task 1c: two named presets, neither preselected. Choosing one
-           fills the URL below; the URL is what is actually saved, so a
-           preset is a shortcut and never a second source of truth. -->
-      <label class="tsa-preset">
-        <input type="radio" name="tsa-preset" value="freetsa" id="tsa-preset-freetsa" />
+      <!-- A conscious choice (DECISION 3, D-519), in the owner's order.
+           Each item says in one sentence what the person who opens the
+           document will see, because that is what is being chosen
+           (measured, D-521). Nothing is chosen out of the box, and the
+           address and credentials belong to the two items that need
+           them: they are never sent to FreeTSA. -->
+      <p id="tsa-not-chosen" class="liro-text-small liro-text-secondary" data-i18n="settings.tsa_not_chosen" hidden></p>
+      <label class="liro-check tsa-item">
+        <input type="radio" name="tsa-choice" value="qualified" id="tsa-qualified" />
         <span>
-          <span class="tsa-preset-name" data-i18n="settings.tsa_preset_freetsa"></span>
-          <span class="liro-badge liro-badge-warning" data-i18n="settings.tsa_preset_freetsa_warning"></span>
+          <span class="tsa-item-name" data-i18n="settings.tsa_qualified"></span>
+          <span class="liro-text-small liro-text-secondary" data-i18n="settings.tsa_qualified_recipient"></span>
         </span>
       </label>
-      <label class="tsa-preset">
-        <input type="radio" name="tsa-preset" value="rsgov" id="tsa-preset-rsgov" />
+      <label class="liro-check tsa-item">
+        <input type="radio" name="tsa-choice" value="free" id="tsa-free" />
         <span>
-          <span class="tsa-preset-name" data-i18n="settings.tsa_preset_rsgov"></span>
-          <span class="tsa-preset-note liro-text-small" data-i18n="settings.tsa_preset_rsgov_note"></span>
+          <span class="tsa-item-name" data-i18n="settings.tsa_free"></span>
+          <span class="liro-text-small liro-text-secondary" data-i18n="settings.tsa_free_recipient"></span>
         </span>
       </label>
-      <label class="liro-field">
-        <span class="liro-field-label" data-i18n="settings.tsa_url_label"></span>
-        <input type="text" id="tsa-url" data-i18n-placeholder="settings.tsa_custom_url_placeholder" />
+      <label class="liro-check tsa-item">
+        <input type="radio" name="tsa-choice" value="none" id="tsa-none" />
+        <span>
+          <span class="tsa-item-name" data-i18n="settings.tsa_none"></span>
+          <span class="liro-text-small liro-text-secondary" data-i18n="settings.tsa_none_recipient"></span>
+        </span>
       </label>
+      <label class="liro-check tsa-item">
+        <input type="radio" name="tsa-choice" value="other" id="tsa-other" />
+        <span>
+          <span class="tsa-item-name" data-i18n="settings.tsa_other"></span>
+          <span class="liro-text-small liro-text-secondary" data-i18n="settings.tsa_other_recipient"></span>
+        </span>
+      </label>
+      <div id="tsa-fields" class="tsa-fields" hidden>
+        <label class="liro-field">
+          <span class="liro-field-label" data-i18n="settings.tsa_url_label"></span>
+          <input type="text" id="tsa-url" data-i18n-placeholder="settings.tsa_custom_url_placeholder" />
+        </label>
+        <p class="liro-text-small liro-text-secondary" data-i18n="settings.tsa_url_hint"></p>
+        <label class="liro-field">
+          <span class="liro-field-label" data-i18n="settings.tsa_user_label"></span>
+          <input type="text" id="tsa-user" autocomplete="off" />
+        </label>
+
+        <label class="liro-field">
+          <span class="liro-field-label" data-i18n="settings.tsa_password_label"></span>
+          <input type="password" id="tsa-password" autocomplete="off" />
+        </label>
+
+        <label class="liro-field">
+          <span class="liro-field-label" data-i18n="settings.tsa_client_cert_label"></span>
+          <input type="text" id="tsa-client-cert-path" data-i18n-placeholder="settings.tsa_client_cert_placeholder" autocomplete="off" />
+        </label>
+
+        <label class="liro-field">
+          <span class="liro-field-label" data-i18n="settings.tsa_client_cert_password_label"></span>
+          <input type="password" id="tsa-client-cert-password" autocomplete="off" />
+        </label>
+      </div>
     </fieldset>
-
-    <label class="liro-field">
-      <span class="liro-field-label" data-i18n="settings.tsa_user_label"></span>
-      <input type="text" id="tsa-user" autocomplete="off" />
-    </label>
-
-    <label class="liro-field">
-      <span class="liro-field-label" data-i18n="settings.tsa_password_label"></span>
-      <input type="password" id="tsa-password" autocomplete="off" />
-    </label>
-
-    <label class="liro-field">
-      <span class="liro-field-label" data-i18n="settings.tsa_client_cert_label"></span>
-      <input type="text" id="tsa-client-cert-path" data-i18n-placeholder="settings.tsa_client_cert_placeholder" autocomplete="off" />
-    </label>
-
-    <label class="liro-field">
-      <span class="liro-field-label" data-i18n="settings.tsa_client_cert_password_label"></span>
-      <input type="password" id="tsa-client-cert-password" autocomplete="off" />
-    </label>
 
     <label class="liro-field">
       <span class="liro-field-label" data-i18n="settings.output_suffix_label"></span>
@@ -145,17 +165,14 @@
       <button id="stamp-settings-btn" class="liro-btn liro-btn-secondary" data-i18n="settings.stamp_settings"></button>
     </div>
 
-    <!-- Task 3 (F5 fourth-real-run review): B-B comes first, so a user
-         who has decided against a timestamp has something to choose
-         and is never asked again mid-signature. Each level says what
-         it contains, in words, because "B-T" alone tells a
-         non-specialist nothing. -->
-    <fieldset>
+    <!-- Each level says what it contains, in words, because "B-T"
+         alone tells a non-specialist nothing. The best available, the
+         default, is last: it is what is left when nobody picks a level
+         (D-476). B-B is not here: it is "no timestamp" in the list
+         above, and with that chosen there is no level left to choose,
+         so this group is hidden (D-531). -->
+    <fieldset id="level-group">
       <legend data-i18n="settings.signature_level_label"></legend>
-      <label class="liro-check">
-        <input type="radio" name="level" value="b-b" id="level-bb" />
-        <span data-i18n="settings.level_bb"></span>
-      </label>
       <label class="liro-check">
         <input type="radio" name="level" value="b-t" id="level-bt" />
         <span data-i18n="settings.level_bt"></span>
@@ -163,6 +180,10 @@
       <label class="liro-check">
         <input type="radio" name="level" value="b-lt" id="level-blt" />
         <span data-i18n="settings.level_blt"></span>
+      </label>
+      <label class="liro-check">
+        <input type="radio" name="level" value="" id="level-best" />
+        <span data-i18n="settings.level_best"></span>
       </label>
     </fieldset>
 
@@ -184,6 +205,16 @@
            keyring somebody believes is in use while it is not is the
            precise thing the warning exists to prevent. -->
       <p id="secret-store" class="liro-text-small liro-text-secondary"></p>
+    </section>
+
+    <!-- The servers whose links may put a request in front of this
+         person (F14 §2): the origin each was allowed as, verbatim, and
+         the one action that matters. Removing one means its next link
+         asks again; it never touches a request already on screen. -->
+    <section class="pairings-section">
+      <span class="liro-field-label" data-i18n="settings.cloud_origins_title"></span>
+      <p id="cloud-origins-empty" class="liro-text-small liro-text-secondary" data-i18n="settings.cloud_origins_empty" hidden></p>
+      <div id="cloud-origins"></div>
     </section>
 
     <div class="actions-row">

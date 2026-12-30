@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/veljaos/liro-bridge/internal/keysource/pkcs11"
+
+	"github.com/veljaos/liro-bridge/internal/childproc"
 )
 
 // maxAttempts is how many workers one request may be tried against: the one
@@ -205,6 +207,11 @@ type Worker struct {
 	cmd *exec.Cmd
 	in  io.WriteCloser
 	out io.ReadCloser
+
+	// backstop is reapBackstop and wait is (*exec.Cmd).Wait, except in the
+	// test of what happens when a killed child does not go (C10).
+	backstop time.Duration
+	wait     func(*exec.Cmd) error
 }
 
 // New returns a Worker over the module at path. Nothing is spawned yet.
@@ -237,7 +244,7 @@ func New(modulePath string, stderr io.Writer) *Worker {
 	if stderr == nil {
 		stderr = os.Stderr
 	}
-	return &Worker{modulePath: modulePath, stderr: stderr}
+	return &Worker{modulePath: modulePath, stderr: stderr, backstop: reapBackstop, wait: (*exec.Cmd).Wait}
 }
 
 // maxChildStderr bounds what one Worker keeps of what its children said.
@@ -443,6 +450,11 @@ func (w *Worker) start() error {
 	// A request that runs out of context kills the child through roundTrip,
 	// which is the same thing said at the level that knows about it.
 	cmd := exec.Command(self, Subcommand, w.modulePath)
+
+	// No console window for it (D53): one worker per module, started
+	// alongside each probe, and the other half of the six windows a card
+	// preparation used to put on the screen.
+	childproc.HideConsole(cmd)
 	cmd.Env = pkcs11.ChildEnv()
 	// The Worker's own record first, then the caller's writer. The order
 	// matters on the failure path: io.MultiWriter stops at the first error, and
@@ -594,13 +606,14 @@ func (w *Worker) reap(ctx context.Context, op Op) error {
 
 	waited := make(chan error, 1)
 	cmd := w.cmd
-	go func() { waited <- cmd.Wait() }()
+	wait := w.wait
+	go func() { waited <- wait(cmd) }()
 
 	// The backstop runs from here, so it bounds the whole of this function's
 	// waiting rather than one branch of it. Both waits need it: the second is
 	// the one with no bound at all, and the first is reached by endLocked,
 	// which has already killed the child before calling in.
-	backstop := time.NewTimer(reapBackstop)
+	backstop := time.NewTimer(w.backstop)
 	defer backstop.Stop()
 
 	began := time.Now()

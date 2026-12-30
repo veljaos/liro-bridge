@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="/tokens.css" />
+<link rel="stylesheet" href="/intents.css" />
+<link rel="stylesheet" href="/pages/place.css" />
+<link rel="stylesheet" href="/pages/view.css" />
+</head>
+<body class="liro-page">
+
+<!-- A document of a request, opened from its name in the approval window
+     (D-554). The page is a picture Go drew; the document's name is text.
+     Nothing else of the document is here, so nothing in it can act. -->
+<main>
+  <div class="liro-fixed-region place-bar">
+    <div class="place-group">
+      <button id="first-btn" class="liro-btn liro-btn-secondary place-nav" type="button" data-i18n="place.first"></button>
+      <button id="prev-btn" class="liro-btn liro-btn-secondary place-nav" type="button" data-i18n="place.prev"></button>
+      <span class="place-pageof">
+        <input type="number" id="page-input" min="1" step="1" />
+        <span id="page-of" class="liro-text-small"></span>
+      </span>
+      <button id="next-btn" class="liro-btn liro-btn-secondary place-nav" type="button" data-i18n="place.next"></button>
+      <button id="last-btn" class="liro-btn liro-btn-secondary place-nav" type="button" data-i18n="place.last"></button>
+    </div>
+    <div class="place-group">
+      <button id="zoom-out-btn" class="liro-btn liro-btn-secondary place-nav" type="button">&minus;</button>
+      <span id="zoom-text" class="view-zoom liro-text-small"></span>
+      <button id="zoom-in-btn" class="liro-btn liro-btn-secondary place-nav" type="button">+</button>
+      <button id="fit-btn" class="liro-btn liro-btn-quiet place-nav" type="button"></button>
+    </div>
+  </div>
+
+  <p id="note" class="view-note liro-text-small liro-fixed-region" role="status" hidden></p>
+
+  <div id="viewport" class="place-viewport" tabindex="0">
+    <p id="message" class="view-message" role="status"></p>
+    <div id="canvas" class="place-canvas" hidden>
+      <img id="page-image" alt="" draggable="false" hidden />
+    </div>
+  </div>
+
+  <div class="liro-fixed-region place-footer">
+    <span id="document-name" class="view-name liro-text-small"></span>
+    <span id="countdown" class="view-countdown liro-text-small liro-outcome-warning" role="status" hidden></span>
+    <button id="close-btn" class="liro-btn liro-btn-primary" type="button" data-i18n="view.close"></button>
+  </div>
+</main>
+
+<script src="/bridge.js"></script>
+<script src="/pages/view.js"></script>
+</body>
+</html>

@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"time"
 
 	"github.com/veljaos/liro-bridge/internal/cli"
@@ -24,6 +25,7 @@ import (
 	"github.com/veljaos/liro-bridge/internal/keysource/windowscng"
 	"github.com/veljaos/liro-bridge/internal/platform"
 	"github.com/veljaos/liro-bridge/internal/trust/tsl"
+	"github.com/veljaos/liro-bridge/internal/ui"
 )
 
 // pkcs11ShutdownGrace is how long a PKCS#11 worker is given to finalise its
@@ -103,7 +105,13 @@ func main() {
 	crashOutputErr = config.SetupCrashOutput(platform.DefaultLogDir())
 
 	enableChooserHelper()
-	os.Exit(run(os.Args[1:], os.Stdout))
+	// On macOS the main thread is AppKit's and the program runs beside
+	// it (F13, ui.RunMain); everywhere else this is run itself.
+	// A link the system hands this process itself (macOS) goes where
+	// open-link's argument would.
+	ui.SetURLHandler(acceptSystemLink)
+	args := launchArgs(runtime.GOOS, exePath(), os.Args[1:])
+	os.Exit(ui.RunMain(func() int { return run(args, os.Stdout) }))
 }
 
 // crashOutputErr is SetupCrashOutput's failure in main, if it had one,
@@ -191,7 +199,10 @@ func run(args []string, out io.Writer) int {
 	// person's own configuration and from nowhere else.
 	configurePKCS11Modules(cfg.PKCS11ModulePath)
 
-	logger.Info("liro-bridge starting", slog.String("version", version), slog.String("commit", commit))
+	if startsTheProgram(args) {
+		logger.Info("liro-bridge starting", slog.String("version", version), slog.String("commit", commit),
+			slog.String("command", args[0]), slog.Int("pid", os.Getpid()))
+	}
 
 	// A mark left behind by a process that died mid-batch would refuse
 	// this user's next upgrade for ever (F10 §3.2). Clearing it is a
@@ -205,7 +216,7 @@ func run(args []string, out io.Writer) int {
 	// There is one `sign` and it shows the consent window. SPEC §18.2
 	// admits no exception — "No signature without human approval. No
 	// flag, no configuration, no header bypasses the consent screen" —
-	// and SPEC §4.3 puts all four entry points through the same consent
+	// and SPEC §4.3 puts every entry point through the same consent
 	// screen, the same session and the same audit log. `--interactive`
 	// used to be what made the difference; it is not a distinction any
 	// more, and parseSignArgs says so to anyone who still passes it.
@@ -238,6 +249,13 @@ func run(args []string, out io.Writer) int {
 		}
 		return runShellVerb(context.Background(), args[1:], cfg)
 	}
+	// F14 §1: what the desktop runs for a liro-bridge:// link.
+	if len(args) > 0 && args[0] == platform.LinkSubcommand {
+		if !requireWebView2(i18n.Load(cfg.Locale)) {
+			return 1
+		}
+		return runOpenLink(args[1:], out, cfg, version)
+	}
 	if len(args) > 0 && args[0] == "tray" {
 		// F5 §3: the agent starts minimised to tray with no window. Not
 		// the bare-invocation behaviour (which stays usage-and-exit,
@@ -245,6 +263,9 @@ func run(args []string, out io.Writer) int {
 		// simplest option for something F5 does not itself name (D-0xx).
 		if !requireWebView2(i18n.Load(cfg.Locale)) {
 			return 1
+		}
+		if slices.Contains(args[1:], installedFlag) && !takeOver() {
+			return 0
 		}
 		return runTray(cfg, version)
 	}
@@ -306,6 +327,14 @@ func runCerts(args []string, out io.Writer, locale string) int {
 	return cli.RunCerts(context.Background(), args, out, locale, deps)
 }
 
+// startsTheProgram reports whether these arguments start something a person
+// can see. The log's start line is written for those alone: a reader counts it
+// as a start, and --version, or a double-clicked .exe that prints its usage,
+// is not one (D38).
+func startsTheProgram(args []string) bool {
+	return len(args) > 0 && slices.Contains([]string{"tray", "open", "sign", platform.ShellMenuVerbFlag, platform.LinkSubcommand}, args[0])
+}
+
 // command is one subcommand and its one-line description.
 type command struct{ name, desc string }
 
@@ -324,6 +353,7 @@ var topLevelCommands = []command{
 	{"sign", "Sign a PDF file"},
 	{"open", "Open the main window to sign documents"},
 	{"tray", "Run the agent in the system tray"},
+	{"open-link", "Open a liro-bridge:// link from a server (run by the desktop)"},
 	{"uninstall-notice", "Clear what this agent extracted and say what an uninstall keeps (run by the installer)"},
 }
 

@@ -73,6 +73,9 @@ type uiThread struct {
 	// loop is the GLib main loop this thread runs.
 	loop *glib.MainLoop
 
+	// displayServer is DisplayServer's answer.
+	displayServer string
+
 	// tid is this thread's kernel thread id, for the "am I already on
 	// it" question do asks.
 	tid int
@@ -104,6 +107,7 @@ func (t *uiThread) run() {
 	// dependency (SPEC §4.2 rule 4), and a caller that wants to record
 	// what changed can call it itself beforehand, which is idempotent.
 	PrepareWebKitEnvironment()
+	requireSessionBackend()
 
 	if !gtk.InitCheck() {
 		t.err = ErrNoDisplay
@@ -114,6 +118,7 @@ func (t *uiThread) run() {
 	// Before any web view exists: WebKitGTK reads the DPI as each view
 	// is made (D32, D-424).
 	supplyMissingXftDPI()
+	t.displayServer = readDisplayServer()
 
 	t.loop = glib.NewMainLoop(glib.MainContextDefault(), false)
 	close(t.ready)

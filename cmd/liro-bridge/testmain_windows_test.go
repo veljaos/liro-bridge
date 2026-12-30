@@ -49,7 +49,9 @@ package main
 // says the same in its own words.
 import (
 	"os"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/veljaos/liro-bridge/internal/keysource/pkcs11"
 	"github.com/veljaos/liro-bridge/internal/keysource/pkcs11/worker"
@@ -67,9 +69,25 @@ func TestMain(m *testing.M) {
 	}
 
 	sweepStaleConfigHomes()
+
+	// Nothing here may reach this machine's own audit chain, settings or
+	// pairings (D42), whether or not a test remembers to say so, and nothing
+	// here may end the agent of the person whose machine it is (D64).
+	home, err := os.MkdirTemp("", configHomePrefix)
+	if err != nil {
+		panic(err)
+	}
+	for _, name := range []string{"LOCALAPPDATA", "APPDATA"} {
+		if err := os.Setenv(name, filepath.Join(home, name)); err != nil {
+			panic(err)
+		}
+	}
+	takeOverFrom.end = func(time.Duration) (int, error) { return 0, nil }
+
 	code := m.Run()
 	closeSharedPlacementWindow()
 	closeSharedWindows()
+	_ = os.RemoveAll(home)
 	sweepStaleConfigHomes()
 	os.Exit(code)
 }

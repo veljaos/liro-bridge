@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -29,6 +30,7 @@ import (
 	"github.com/veljaos/liro-bridge/internal/pades/appearance"
 	"github.com/veljaos/liro-bridge/internal/pades/dss"
 	"github.com/veljaos/liro-bridge/internal/pades/tsa"
+	"github.com/veljaos/liro-bridge/internal/pades/verify"
 	"github.com/veljaos/liro-bridge/internal/platform"
 	"github.com/veljaos/liro-bridge/internal/trust/tsl"
 	"github.com/veljaos/liro-bridge/internal/ui"
@@ -130,6 +132,9 @@ type auditRecord struct {
 	isTestKey bool
 	level     string
 
+	// timestampTrust is jobs.Report's.
+	timestampTrust string
+
 	// origin is which backend produced the signature and, for PKCS#11, which
 	// module. Zero on a refusal, where nothing was opened.
 	origin signerOrigin
@@ -146,16 +151,18 @@ func recordInteractiveAudit(store *audit.Store, auditErr error, rec auditRecord)
 		return nil
 	}
 	entry, err := store.Append(audit.Entry{
-		Timestamp:     time.Now(),
-		Thumbprint:    rec.thumbprint,
-		Application:   application,
-		DocumentCount: rec.documents,
-		Outcome:       rec.outcome,
-		FailureCode:   codeOfInteractive(rec.lastErr),
-		IsTestKey:     rec.isTestKey,
-		AchievedLevel: rec.level,
-		Channel:       rec.channel,
-		Backend:       rec.origin.backend,
+		Timestamp:      time.Now(),
+		Thumbprint:     rec.thumbprint,
+		Application:    application,
+		DocumentCount:  rec.documents,
+		Outcome:        rec.outcome,
+		FailureCode:    codeOfInteractive(rec.lastErr),
+		IsTestKey:      rec.isTestKey,
+		AchievedLevel:  rec.level,
+		TimestampTrust: rec.timestampTrust,
+		DisplayServer:  ui.DisplayServer(),
+		Channel:        rec.channel,
+		Backend:        rec.origin.backend,
 		// Not rec.origin.module: what the log may keep of a path depends on
 		// whether the person configured it, and auditModule is where SPEC
 		// §6.7 is paid. Reading the field directly here would quietly undo it.
@@ -218,19 +225,38 @@ func isTSAFailure(err error) bool {
 //
 // "Configure a timestamp authority" opens the Settings window and, when
 // that closes, re-reads the configuration from disk and rebuilds the
-// client — so a user who fills in a URL there continues at the level
-// they asked for, and one who closes Settings without setting anything
-// is asked the same question again rather than silently continuing.
-func resolveTSAChoice(win ui.Window, messages chan ui.Message, c *i18n.Catalogue, cfg config.Config, locale string, reason consent.TSAReason) (config.Config, *tsa.Client, bool, bool) {
+// client — so a user who chooses an authority there continues at the
+// level they asked for, one who chooses "no timestamp" there has
+// answered this question too (DECISION 4, D-519), and one who closes
+// Settings without setting anything is asked the same question again
+// rather than silently continuing.
+func resolveTSAChoice(win ui.Window, messages chan ui.Message, c *i18n.Catalogue, cfg config.Config, reason consent.TSAReason, asked levelAsked) (config.Config, *tsa.Client, bool, bool) {
+	offerBB := offersWithoutTimestamp(asked)
 	for {
-		_ = win.PostJSON(askTSAChoicePayload(reason, c))
+		// D58: a timestamp authority that failed, and the question a
+		// person was then asked, reached no log line at all — three
+		// times in one hour on 2026-10-25 (D-505, D-506) and not once in
+		// the 1345 lines of 2026-11-16 (D-518: `tsa` appears zero
+		// times). The authority's URL is the person's own configuration
+		// and is not personal data; no credential is logged.
+		slog.Info("tsa: asking the person what to do about the timestamp authority",
+			"reason", string(reason),
+			"authority", safeAuthority(cfg.TimestampServer().URL),
+			"offersWithoutTimestamp", offerBB,
+			"levelRequested", asked.requested,
+			"namedByACaller", asked.byCaller,
+		)
+
+		_ = win.PostJSON(askTSAChoicePayload(reason, c, offerBB))
 
 		msg := <-messages
 		if msg.Type != ui.MessageTypeApprove {
 			// Cancel, Escape, or the window being closed.
+			slog.Info("tsa: the person cancelled the timestamp question, so nothing is signed",
+				"reason", string(reason), "authority", safeAuthority(cfg.TimestampServer().URL))
 			return cfg, nil, false, false
 		}
-		switch readTSAChoice(win) {
+		switch acceptedTSAChoice(readTSAChoice(win), offerBB) {
 		case "withoutTimestamp":
 			// The client is dropped, not kept: the user asked to sign
 			// without a timestamp, and a batch of a hundred documents
@@ -253,12 +279,18 @@ func resolveTSAChoice(win ui.Window, messages chan ui.Message, c *i18n.Catalogue
 			} else {
 				cfg = newCfg
 			}
+			if choseNoTimestamp(cfg, asked) {
+				slog.Info("tsa: the person chose no timestamp in Settings, and the batch carries on at B-B")
+				return cfg, nil, true, true
+			}
 			client, buildErr := buildTSAClient(cfg)
 			if buildErr != nil {
 				slog.Warn("consent: building the TSA client after Settings failed", "error", buildErr)
 				client = nil
 			}
 			if client != nil {
+				slog.Info("tsa: the person configured an authority and the batch carries on",
+					"authority", safeAuthority(cfg.TimestampServer().URL))
 				return cfg, client, false, true
 			}
 			// Still nothing configured: ask again rather than proceed.
@@ -457,15 +489,16 @@ func openInteractiveSession(ctx context.Context, thumbprint keysource.Thumbprint
 // --tsa-client-cert-password flags already do (internal/cli/sign.go) —
 // the interactive path had never read them at all, silently signing
 // with no TSA authentication even when Settings had credentials saved.
-// A nil, nil return means no TSA is configured (cfg.TSAURL == ""),
-// exactly like RunSign's own *tsa.Client stays nil in that case.
+// A nil, nil return means nobody is to be asked (no authority chosen, or
+// "no timestamp"), exactly like RunSign's own *tsa.Client stays nil.
 func buildTSAClient(cfg config.Config) (*tsa.Client, error) {
-	if cfg.TSAURL == "" {
+	server := cfg.TimestampServer()
+	if server.URL == "" {
 		return nil, nil
 	}
-	auth := tsa.Auth{BasicUsername: cfg.TSAUser, BasicPassword: cfg.TSAPassword}
-	if cfg.TSAClientCertPath != "" {
-		p12, err := os.ReadFile(cfg.TSAClientCertPath)
+	auth := tsa.Auth{BasicUsername: server.User, BasicPassword: server.Password}
+	if server.ClientCertPath != "" {
+		p12, err := os.ReadFile(server.ClientCertPath)
 		if err != nil {
 			// Task 4: each of these has one clear cause and one clear
 			// remedy — a wrong path, a wrong password — and neither is
@@ -473,26 +506,51 @@ func buildTSAClient(cfg config.Config) (*tsa.Client, error) {
 			// they ask the user for different corrections.
 			return nil, errs.New(errs.CodeTSAClientCertUnreadable, fmt.Errorf("reading TSA client certificate: %w", err))
 		}
-		cert, err := tsa.LoadPKCS12ClientCert(p12, cfg.TSAClientCertPassword)
+		cert, err := tsa.LoadPKCS12ClientCert(p12, server.ClientCertPassword)
 		if err != nil {
 			return nil, errs.New(errs.CodeTSAClientCertInvalid, fmt.Errorf("loading TSA client certificate: %w", err))
 		}
 		auth.ClientCertificate = &cert
 	}
-	return tsa.NewClient(cfg.TSAURL, auth), nil
+	client := tsa.NewClient(server.URL, auth)
+	client.MinInterval = server.MinInterval
+	return client, nil
 }
 
-func interactiveTrustStore(ctx context.Context) []*x509.Certificate {
+// interactiveTrustStore is the Trusted List as it stands, and the CA
+// certificates in it. Both nil when there is none at all.
+func interactiveTrustStore(ctx context.Context) ([]*x509.Certificate, *tsl.List) {
 	cachePath := filepath.Join(platform.DefaultCacheDir(), "tsl-cache.xml")
 	store, err := tsl.NewFileStore(cachePath, tsl.DefaultURL, tsl.HTTPFetcher)
 	if err != nil {
-		return nil
+		return nil, nil
 	}
 	list, _, err := store.Current(ctx)
 	if err != nil {
-		return nil
+		return nil, nil
 	}
-	return list.CACertificates()
+	return list.CACertificates(), list
+}
+
+// timestampTrustOf says who result's timestamp came from, against list, or
+// "" when it has none (D61). The program tells the person; it does not
+// refuse: a free authority is a choice Settings offers, and says what it
+// costs.
+func timestampTrustOf(result *pades.Result, list *tsl.List) string {
+	if len(result.TimestampToken) == 0 {
+		return ""
+	}
+	trust, signer, err := verify.TimestampAuthority(result.TimestampToken, list)
+	attrs := []any{"trust", string(trust)}
+	if signer != nil {
+		// A timestamp unit is a machine: its subject names nobody.
+		attrs = append(attrs, "authority", signer.Subject.CommonName, "issuer", signer.Issuer.CommonName)
+	}
+	if err != nil {
+		attrs = append(attrs, "reason", err.Error())
+	}
+	slog.Info("timestamp: who it is from, against the Trusted List", attrs...)
+	return string(trust)
 }
 
 // interactiveSignOptions is everything one document's signature needs
@@ -503,8 +561,11 @@ func interactiveTrustStore(ctx context.Context) []*x509.Certificate {
 type interactiveSignOptions struct {
 	level      pades.Level
 	trustStore []*x509.Certificate
-	tsaClient  *tsa.Client
-	outPath    string
+	// trustedList is what trustStore was taken from, for saying whose the
+	// timestamp is.
+	trustedList *tsl.List
+	tsaClient   *tsa.Client
+	outPath     string
 
 	// overwrite is the user's own answer to Task 4's choice (or
 	// --force). Without it an existing file is refused, never replaced
@@ -517,6 +578,12 @@ type interactiveSignOptions struct {
 	// pades.Result.AchievedLevel then reports accurately — never
 	// silently (SPEC §18.11).
 	allowBB bool
+
+	// keepBTIfBLTFails is true only for the best available, the
+	// default: a level somebody chose or named is a request, refused
+	// with LEVEL_NOT_REACHED rather than saved weaker (levelIsARequest,
+	// D-476).
+	keepBTIfBLTFails bool
 
 	// stamp is Task 1's visible stamp, or nil for an invisible
 	// signature. Nil leaves SPEC §13.4's default path untouched, byte
@@ -555,17 +622,22 @@ func signInteractiveOne(ctx context.Context, inPath string, session keysource.Se
 		}
 	}
 	result, err := pades.SignDocument(ctx, pdfBytes, session, pades.Options{
-		RequestedLevel:    opts.level,
-		OnTSAFailureAbort: !opts.allowBB,
-		TSA:               opts.tsaClient,
-		TrustStore:        opts.trustStore,
-		Now:               time.Now(),
-		Stamp:             opts.stamp,
-		RevocationMemory:  opts.revocationMemory,
+		RequestedLevel:       opts.level,
+		SaveWithoutTimestamp: opts.allowBB,
+		// Only the best available keeps B-T when B-LT's evidence is
+		// missing; a level chosen in Settings is refused instead
+		// (levelIsARequest, D-476).
+		SaveAtBTIfBLTFails: opts.keepBTIfBLTFails,
+		TSA:                opts.tsaClient,
+		TrustStore:         opts.trustStore,
+		Now:                time.Now(),
+		Stamp:              opts.stamp,
+		RevocationMemory:   opts.revocationMemory,
 	})
 	if err != nil {
 		return nil, err
 	}
+	logSignNotes("window", opts.level, result)
 	// Written beside the target and renamed over it, never straight
 	// onto it (J-8): a program watching the output folder must not be
 	// able to pick up an empty or partial signed document, and a write
@@ -859,4 +931,47 @@ func auditDir() string {
 
 func newAuditStore() (*audit.Store, error) {
 	return audit.NewStore(auditDir())
+}
+
+// logSignNotes puts the signer's notes on one signature in the agent's
+// log: a level not reached and why, stale or oversized revocation data,
+// a clock that disagrees with the timestamp. The report shows the
+// level; until now only the CLI printed the notes, so a window or a
+// calling program's signature that fell short left no reason anywhere
+// (worklist 1.1, D-477).
+func logSignNotes(path string, requested pades.Level, result *pades.Result) {
+	if len(result.Notes) == 0 {
+		return
+	}
+	slog.Warn("the signer's notes on this signature", "path", path,
+		"requested", string(requested), "achieved", string(result.AchievedLevel),
+		"notes", strings.Join(result.Notes, "; "))
+}
+
+// safeAuthority is a timestamp authority's address with any credentials
+// in it removed, for logging.
+//
+// The configured URL is the person's own and is not personal data, but
+// a URL can carry userinfo — https://user:pass@tsa.example — and this
+// project does not write a secret into a log for any reason (SPEC §6.5.1
+// clause 3 says it of the PIN; the same applies to anything else that
+// authenticates). The credentials a TSA normally needs live in TSAUser
+// and TSAPassword, which are never logged; this closes the one way they
+// could arrive inside the URL field instead.
+func safeAuthority(raw string) string {
+	if raw == "" {
+		return "none"
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.User == nil {
+		// Unparseable: say so rather than logging bytes nobody has
+		// checked. A URL this program could not parse is also a URL it
+		// could not have used.
+		if err != nil {
+			return "unparseable"
+		}
+		return raw
+	}
+	u.User = url.User("credentials-removed")
+	return u.String()
 }

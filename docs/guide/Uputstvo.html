@@ -75,7 +75,7 @@ elektronskim sertifikatom sa vaše kartice ili USB tokena.</p>
   <ul>
     <li><a href="#pre">1. Šta vam treba pre početka</a></li>
     <li><a href="#instalacija">2. Instalacija</a></li>
-    <li><a href="#smartscreen">3. Upozorenje koje ćete videti pri prvom pokretanju</a></li>
+    <li><a href="#smartscreen">3. Upozorenje pri otvaranju preuzetog fajla</a></li>
     <li><a href="#antivirus">4. Ako antivirus stavi program u karantin</a></li>
     <li><a href="#prvi">5. Prvi potpis, korak po korak</a></li>
     <li><a href="#gde">6. Gde su potpisani dokumenti</a></li>
@@ -83,12 +83,14 @@ elektronskim sertifikatom sa vaše kartice ili USB tokena.</p>
     <li><a href="#podesavanja">8. Podešavanja</a></li>
     <li><a href="#problemi">9. Ako nešto ne radi</a></li>
     <li><a href="#uklanjanje">10. Uklanjanje programa</a></li>
+    <li><a href="#linux">11. Ako imate Linux</a></li>
+    <li><a href="#macos">12. Ako imate Mac (probna verzija)</a></li>
   </ul>
 </div>
 
 <p>Liro Bridge je mali program koji stoji na vašem računaru. Dokument koji
-potpisujete <strong>ne odlazi nigde</strong> — ni na internet, ni nama.
-Privatni ključ nikada ne napušta karticu, a nijedan potpis se ne pravi
+sami izaberete <strong>ne napušta vaš računar</strong>. Dokument koji vam na
+potpis pošalje sajt vraća se samo tom sajtu. Mi ne dobijamo nijedan. Privatni ključ nikada ne napušta karticu, a nijedan potpis se ne pravi
 bez vašeg klika.</p>
 
 <h2 id="pre">1. Šta vam treba pre početka</h2>
@@ -96,20 +98,21 @@ bez vašeg klika.</p>
 <p>Liro Bridge ne razgovara sa karticom direktno. To radi
 <em>middleware</em> — program koji ste dobili uz sertifikat. Ako on nije
 instaliran, Windows neće videti karticu, pa je neće videti ni Liro
-Bridge.</p>
+Bridge. Ako ga nemate, preuzmite ga sa sajta svog izdavaoca.</p>
 
 <table>
   <tr><th>Izdavalac sertifikata</th><th>Šta mora biti instalirano</th></tr>
-  <tr><td>MUP (lična karta sa čipom)</td><td>čitač kartica + <strong>TrustEdgeID</strong> (NetSeT)</td></tr>
-  <tr><td>Pošta Srbije</td><td>čitač kartica + <strong>TrustEdgeID</strong> (NetSeT)</td></tr>
-  <tr><td>Halcom</td><td>čitač ili USB token + <strong>Nexus Personal</strong></td></tr>
+  <tr><td>MUP (lična karta sa čipom), <a href="http://ca.mup.gov.rs/">ca.mup.gov.rs</a></td><td>čitač kartica + <strong>TrustEdgeID</strong> (NetSeT)</td></tr>
+  <tr><td>Pošta Srbije, <a href="https://www.ca.posta.rs/">www.ca.posta.rs</a></td><td>čitač kartica + <strong>TrustEdgeID</strong> (NetSeT)</td></tr>
+  <tr><td>Halcom, <a href="https://www.halcom.com/rs/">www.halcom.com/rs</a></td><td>čitač ili USB token + <strong>Nexus Personal</strong></td></tr>
 </table>
 
-<p>Uz to vam treba Windows 10 ili 11, 64-bitni.</p>
+<p>Uz to vam treba Windows 10 ili 11, 64-bitni. Za Linux i Mac pogledajte
+<a href="#linux">odeljak 11</a> i <a href="#macos">odeljak 12</a>.</p>
 
 <div class="note">
-<p><strong>Kako da proverite da Windows vidi vašu karticu.</strong>
-Ubacite karticu, otvorite <em>Upravljač uređajima</em> (Device Manager) i
+<p><strong>Kako da proverite da Windows vidi vaš čitač.</strong> Kliknite na
+<em>Start</em>, otvorite <em>Upravljač uređajima</em> (Device Manager) i
 pogledajte grupu <em>Smart card readers</em>. Ako je čitač tu i nema žutog
 znaka pored njega, hardver je u redu. Ako Liro Bridge i posle toga kaže da
 nema sertifikata, najverovatnije nedostaje middleware iz tabele gore.</p>
@@ -118,13 +121,27 @@ nema sertifikata, najverovatnije nedostaje middleware iz tabele gore.</p>
 <h2 id="instalacija">2. Instalacija</h2>
 
 <ol>
-  <li>Otvorite stranicu izdanja i preuzmite fajl čije se ime završava na
+  <li>Otvorite stranicu izdanja: <a href="https://github.com/veljaos/liro-bridge/releases/latest">github.com/veljaos/liro-bridge/releases/latest</a></li>
+  <li>Pri dnu, pod <em>Assets</em>, kliknite na fajl čije se ime završava na
     <span class="path">-x64.msi</span>.</li>
   <li>Dvaput kliknite na preuzeti fajl.</li>
-  <li>Instalacija traje nekoliko sekundi i <strong>ne traži administratorska
-    prava</strong> — ne pojavljuje se plavi prozor koji pita „Da li dozvoljavate
-    ovoj aplikaciji da menja vaš uređaj?“.</li>
+  <li>Windows će prikazati upozorenje. Uradite ono što piše u
+    <a href="#smartscreen">odeljku 3</a>.</li>
+  <li>Sačekajte nekoliko sekundi. Instalacija <strong>ne traži lozinku
+    administratora</strong>.</li>
 </ol>
+
+<p>Instalacija je uspela ako u Start meniju postoji <em>Liro Bridge</em>. Sada
+proverite karticu:</p>
+
+<ol>
+  <li>Ubacite karticu u čitač.</li>
+  <li>Otvorite <em>Liro Bridge</em> iz Start menija.</li>
+  <li>U dnu prozora kliknite na <em>Sertifikati</em>.</li>
+</ol>
+
+<p>Ako vidite svoje ime, sve je spremno. Ako ne vidite, najverovatnije
+nedostaje middleware iz tabele u <a href="#pre">odeljku 1</a>.</p>
 
 <p>Program se instalira u vaš korisnički profil, u
 <span class="path">%LOCALAPPDATA%\Programs\Liro Bridge</span>, a u Start
@@ -138,15 +155,14 @@ administratorska prava i namenjen je administratorima koji ga postavljaju
 kroz Group Policy. Ako instalirate sami za sebe, <strong>ne treba vam</strong>.</p>
 </div>
 
-<h2 id="smartscreen">3. Upozorenje koje ćete videti pri prvom pokretanju</h2>
+<h2 id="smartscreen">3. Upozorenje pri otvaranju preuzetog fajla</h2>
 
-<p>Windows će pri prvom pokretanju prikazati upozorenje. To je očekivano
+<p>Kada otvorite preuzeti fajl, Windows će prikazati upozorenje. To je očekivano
 i nije znak da nešto nije u redu.</p>
 
 <p>Razlog je jednostavan: da bi Windows prepoznao program kao poznat,
 izdavač mora da kupi sertifikat kojim se programi potpisuju. Liro Bridge
-ga za sada nema. Dok ga ne bude, upozorenje vidi svako ko program pokrene
-prvi put.</p>
+ga za sada nema. Dok ga ne bude, upozorenje vidi svako ko program instalira.</p>
 
 <div class="note">
 <p><strong>Upozorenje je na jeziku vašeg Windows-a</strong>, a ne na
@@ -155,25 +171,9 @@ dugmad u tekstu imenovana i engleski i srpski — gledajte šta piše na
 dugmetu, ne gde stoji na slici.</p>
 </div>
 
-<h3>Ako piše „The publisher could not be verified“</h3>
+<h3>„Windows protected your PC“</h3>
 
-<figure>
-  <img src="slike/09-upozorenje-izdavac.png" alt="Prozor „Open File - Security Warning“: izdavač se ne može proveriti, Publisher piše Unknown Publisher, dugmad Run i Cancel.">
-  <figcaption>Ovo se pojavljuje kada program pokrenete iz fascikle u koju ste ga preuzeli.</figcaption>
-</figure>
-
-<p>U redu <strong>Publisher</strong> piše <strong>Unknown Publisher</strong>
-(„nepoznat izdavač“). To je tačno i to je ono što ovde treba da vas
-zaustavi i natera da proverite odakle vam fajl — dok programi nisu
-potpisani, Windows nema šta drugo da napiše.</p>
-
-<p>Kliknite <strong>Run</strong> („Pokreni“). <strong>Cancel</strong>
-(„Otkaži“) prekida.</p>
-
-<h3>Ako piše „Windows protected your PC“</h3>
-
-<p>Ako ste fajl preuzeli pretraživačem, Windows će umesto toga prikazati
-plav prozor preko celog ekrana, sa naslovom
+<p>Kada otvorite preuzeti fajl, Windows prikaže plav prozor sa naslovom
 <strong>„Windows protected your PC“</strong> („Windows je zaštitio vaš
 računar“).</p>
 
@@ -187,10 +187,10 @@ računar“).</p>
 nema. Ima ga, ali je sakriven:</p>
 
 <ol>
-  <li>Kliknite na <strong>More info</strong> („Više informacija“) — sivi
+  <li>Kliknite na <strong>More info</strong> („Više informacija“) —
     podvučeni tekst ispod druge rečenice, levo, odmah iznad prazne
     polovine prozora. Nije dugme i lako se previdi.</li>
-  <li>Prozor se proširi: pojavljuju se redovi <strong>App</strong> i
+  <li>U istom prozoru se pojave redovi <strong>App</strong> i
     <strong>Publisher</strong>, a u donjem desnom uglu, <em>levo</em> od
     dugmeta <strong>Don’t run</strong>, novo dugme
     <strong>Run anyway</strong> („Svejedno pokreni“).</li>
@@ -217,19 +217,41 @@ Znači samo da se pitanje „ko je ovo napravio“ ne može odgovoriti iz samog
 fajla.</p>
 
 <p>Pošto vam taj red ne može reći da li je fajl naš, to proverite sami, i
-to je posao od pola minuta: na stranici izdanja stoji SHA-256 otisak
-svakog fajla, a kako se računa i poredi piše u
+to je posao od minuta: na stranici izdanja pored svakog fajla piše njegov otisak, posle reči <em>sha256:</em>, a kako se računa i poredi piše u
 <a href="#antivirus">odeljku 4</a>. Ako se otisci poklapaju, fajl je bajt
 po bajt onaj koji smo objavili — što je jača provera od imena izdavača.</p>
 
 <p>U redu <strong>App</strong> piše ime fajla koji ste preuzeli, sa
-verzijom u imenu. Na slici je <span class="path">liro-bridge-0.9.0-x64.msi</span>;
+verzijom u imenu. Na slici je <span class="path">liro-bridge-0.9.4-x64.msi</span>;
 kod vas će stajati verzija koju ste preuzeli.</p>
 
 <p>Upozorenje se posle toga više ne pojavljuje za tu verziju programa.</p>
 
+<p><strong>Ako već imate stariju verziju</strong>, program sam nudi novu. Možete i
+da preuzmete novi <span class="path">.msi</span> i otvorite ga na isti način; staru
+verziju ne uklanjate. Ako Windows tada pita koje programe treba zatvoriti
+(<em>The following applications should be closed</em>), samo kliknite
+<em>OK</em>. Podešavanja i dnevnik revizije ostaju.</p>
+
+<h3>Ako umesto toga piše „The publisher could not be verified“</h3>
+
+<p>Na nekim računarima Windows umesto plavog prikaže ovaj prozor.</p>
+
+<figure>
+  <img src="slike/09-upozorenje-izdavac.png" alt="Prozor „Open File - Security Warning“: izdavač se ne može proveriti, Publisher piše Unknown Publisher, dugmad Run i Cancel.">
+  <figcaption>Isto pitanje, drugi prozor. Slika je starija: kod vas će stajati ime fajla <span class="path">.msi</span> koji ste preuzeli.</figcaption>
+</figure>
+
+<p>U redu <strong>Publisher</strong> piše <strong>Unknown Publisher</strong>
+(„nepoznat izdavač“). To je tačno i to je ono što ovde treba da vas
+zaustavi i natera da proverite odakle vam fajl — dok programi nisu
+potpisani, Windows nema šta drugo da napiše.</p>
+
+<p>Kliknite <strong>Run</strong> („Pokreni“). <strong>Cancel</strong>
+(„Otkaži“) prekida.</p>
+
 <div class="warn">
-<p><strong>Pre nego što kliknete „Run anyway“ — proverite odakle je fajl.</strong>
+<p><strong>Pre nego što kliknete „Run anyway“ ili „Run“ — proverite odakle je fajl.</strong>
 Ovo upozorenje postoji sa razlogom i ne treba ga preskakati iz navike.
 Kliknite ga samo ako ste fajl preuzeli sa zvanične stranice izdanja.
 Ako vam je neko poslao instalaciju mejlom ili porukom, nemojte je
@@ -247,10 +269,13 @@ pomeša.</p>
 
 <p>Šta možete da uradite:</p>
 <ol>
-  <li><strong>Prvo proverite da je fajl zaista naš.</strong> Na stranici
-    izdanja stoji SHA-256 otisak svakog fajla. U PowerShell-u pokrenite:
-    <br><code>Get-FileHash -Algorithm SHA256 putanja\do\fajla.msi</code>
-    <br>i uporedite ispisani niz sa onim na stranici. Ako se razlikuju,
+  <li><strong>Prvo proverite da je fajl zaista naš.</strong> Ako ga je
+    antivirus već uklonio, preuzmite ga ponovo sa stranice izdanja (<a href="https://github.com/veljaos/liro-bridge/releases/latest">github.com/veljaos/liro-bridge/releases/latest</a>).
+    Kliknite na <em>Start</em>, ukucajte <code>PowerShell</code> i pritisnite
+    Enter. Ukucajte <code>Get-FileHash</code> i razmak, prevucite preuzeti fajl u
+    taj prozor i pritisnite Enter. Ispisani niz uporedite sa onim koji na stranici
+    izdanja piše pored imena fajla, posle reči <em>sha256:</em>. Velika i mala
+    slova nisu važna. Ako se razlikuju,
     <strong>nemojte</strong> praviti izuzetak — fajl nije onaj koji smo
     objavili.</li>
   <li>Ako se poklapaju, dodajte izuzetak u antivirusu za fasciklu
@@ -281,7 +306,7 @@ pa ih pronađite. Možete prevući i celu fasciklu — program uzima PDF-ove
 koji su u njoj.</p>
 
 <figure>
-  <img src="slike/02-dokumenti.png" alt="Spisak od tri dokumenta sa imenima i veličinama, i aktivno dugme Dalje.">
+  <img src="slike/02-dokumenti.png" alt="Spisak od tri dokumenta sa imenima, i aktivno dugme Dalje.">
   <figcaption>Tri dokumenta spremna za potpisivanje. Kliknite <strong>Dalje</strong>.</figcaption>
 </figure>
 
@@ -292,11 +317,19 @@ koji su u njoj.</p>
   <figcaption>Kliknite na red sa svojim sertifikatom, pa na <strong>Odobri</strong>.</figcaption>
 </figure>
 
+<p>Ako ih ima više, izaberite onaj ispod čijeg imena piše <strong>za
+potpisivanje</strong>. Onaj sa rečima <em>za prijavu</em> ne može da potpiše.</p>
+
 <p>Dugme <em>Odobri</em> je isključeno dok ne izaberete sertifikat. To je
 namerno: potpis se pravi samo posle vašeg svesnog izbora.</p>
 
 <p>Ako vas zanima šta se tačno potpisuje, otvorite <strong>Detalji</strong>
-— tu su imena svih dokumenata i otisak cele grupe.</p>
+— tu su imena svih dokumenata i otisak serije, to jest broj po kome se ova grupa
+dokumenata razlikuje od svake druge.</p>
+
+<p>Ako program kaže da su neki dokumenti <strong>već potpisani</strong>, kliknite
+<strong>Preskoči ih i potpiši ostale</strong>. To se dešava kada prevučete fasciklu
+u kojoj su i ranije potpisani dokumenti.</p>
 
 <h3>Korak 3 — izaberite kako potpis izgleda</h3>
 
@@ -307,18 +340,42 @@ namerno: potpis se pravi samo posle vašeg svesnog izbora.</p>
 
 <table>
   <tr><td><strong>Potpiši birajući poziciju potpisa</strong></td>
-      <td>Otvara se strana dokumenta pa pečat prevučete tamo gde treba. Pozicija se pamti za sledeći put.</td></tr>
+      <td>Otvara se strana dokumenta. Pečat (vidljivu oznaku potpisa) prevucite tamo gde treba, pa kliknite <strong>Koristi ovu poziciju</strong>. Pozicija se pamti za sledeći put.</td></tr>
   <tr><td><strong>Potpiši sa definisanim pozicijama</strong></td>
       <td>Pečat ide u ugao koji izaberete, na svakom dokumentu.</td></tr>
   <tr><td><strong>Potpiši bez vizuelnog prikaza</strong></td>
       <td>Na dokumentu se ne crta ništa. Potpis je i dalje potpuno važeći i svaki čitač PDF-a ga vidi — samo se ne vidi okom.</td></tr>
 </table>
 
+<div class="note">
+<p><strong>Ako se pojavi prozor „Bez vremenskog žiga“:</strong> vremenski žig je
+potvrda kada je dokument potpisan, a izdaje ga poseban servis. Prozor se
+pojavljuje kada taj servis nije izabran ili nije odgovorio.</p>
+<ul>
+  <li>Ako vam žig nije potreban, kliknite <strong>Potpiši bez vremenskog
+    žiga</strong>. Potpis je važeći.</li>
+  <li>Ako ne znate da li vam treba, pitajte onoga kome šaljete dokument.</li>
+  <li>Ako vam treba, kliknite <strong>Podesi izdavaoca vremenskog žiga</strong> i
+    pogledajte <a href="#podesavanja">odeljak 8</a>.</li>
+</ul>
+</div>
+
 <h3>Korak 4 — unesite PIN</h3>
 
-<p>Posle klika na <em>Potpiši</em> Windows će tražiti PIN vaše kartice.
-<strong>Taj prozor je Windows-ov, a ne naš</strong> — Liro Bridge nikada
-ne vidi i ne čuva vaš PIN.</p>
+<p>Posle klika na <em>Potpiši</em> Windows će prvi put tražiti PIN vaše
+kartice. <strong>Taj prozor je Windows-ov, a ne naš</strong>.</p>
+
+<p>Neke kartice traže PIN pre svakog potpisa. Program to tada napiše unapred, i to
+nije greška.</p>
+
+<div class="stop">
+<p><strong>Posle prvog unosa PIN-a program može ponovo da potpiše, a da ga
+ne traži.</strong> Tako ostaje sve dok <strong>ne izvadite karticu</strong>
+ili <strong>ne isključite program</strong>: desni klik na ikonicu Liro
+Bridge pored sata, pa <em>Izađi</em>. Zatvaranje prozora nije dovoljno.
+Dok je kartica u čitaču, ne ostavljajte računar otključan — svako ko
+klikne <em>Potpiši</em> potpisuje vašom karticom.</p>
+</div>
 
 <div class="stop">
 <p><strong>Tri pogrešna PIN-a blokiraju karticu.</strong> Ako niste
@@ -330,32 +387,93 @@ PUK, a kod lične karte i odlazak na šalter MUP-a.</p>
 
 <figure>
   <img src="slike/05-napredak.png" alt="Natpis „Priprema kartice…“, traka napretka, i spisak dokumenata koji čekaju.">
-  <figcaption>Prvi potpis traje oko pet sekundi — kartica se priprema. Svaki sledeći je znatno brži.</figcaption>
+  <figcaption>Prvi potpis traje najduže, jer se kartica priprema: sa ličnom kartom oko dvadeset sekundi. Svaki sledeći traje oko četiri.</figcaption>
 </figure>
 
 <p>Ako neki dokument ne uspe, program ga preskače i nastavlja dalje.
 Nećete morati da unosite PIN ponovo zbog jednog lošeg fajla.</p>
 
+<div class="note">
+<p><strong>Ako imate više od 300 dokumenata,</strong> podelite ih u više
+grupa. Jedna grupa može da se potpisuje najviše 30 minuta, a za to vreme lična
+karta potpiše oko 400 dokumenata. Ako vreme istekne, program stane i u
+izveštaju navede svaki dokument koji nije potpisan. Oni pre njih jesu potpisani
+i sačuvani: ponovo potpišite samo navedene.</p>
+</div>
+
 <h3>Korak 6 — gotovo</h3>
 
 <figure>
   <img src="slike/06-izvestaj.png" alt="Natpis „Završeno“, broj potpisanih dokumenata, fascikla u koju su sačuvani i nivo potpisa B-LT.">
-  <figcaption>Izveštaj kaže koliko je potpisano i gde je sačuvano. <strong>Otvori folder</strong> vas vodi pravo tamo.</figcaption>
+  <figcaption>Izveštaj kaže koliko je potpisano i gde je sačuvano. <strong>Otvori fasciklu</strong> vas vodi pravo tamo.</figcaption>
 </figure>
+
+<p>Uspelo je ako je broj pored reči <strong>potpisano</strong> jednak broju vaših
+dokumenata. Ako nije, pogledajte spisak <strong>Šta nije uspelo</strong>: pored
+svakog dokumenta piše zašto. Na kraju kliknite <strong>Završi</strong>, ili
+<strong>Potpiši još dokumenata</strong>.</p>
 
 <div class="ok">
 <p><strong>Nivo potpisa</strong> na dnu izveštaja govori koliko je potpis
 „izdržljiv“ u vremenu:</p>
 <ul>
   <li><strong>B-LT</strong> — potpis, vremenski žig i dokaz da sertifikat
-    u tom trenutku nije bio povučen. Ovo je ono što želite.</li>
+    u tom trenutku nije bio opozvan. Ovo je najviši nivo.</li>
   <li><strong>B-T</strong> — potpis i vremenski žig.</li>
   <li><strong>B-B</strong> — samo potpis, bez vremenskog žiga. Važeći je,
     ali ne dokazuje <em>kada</em> je napravljen. Ako vidite ovo a očekivali
-    ste više, u <em>Podešavanjima</em> nije podešen izdavalac vremenskog
-    žiga, ili nije odgovorio.</li>
+    ste više, u <em>Podešavanjima</em> je izabrano <em>Bez vremenskog
+    žiga</em>, ili izdavalac vremenskog žiga nije izabran ili nije odgovorio.</li>
 </ul>
 </div>
+
+<h3>Sledeći put</h3>
+
+<p>Ubacite karticu i otvorite <em>Liro Bridge</em> iz Start menija, ili desnim
+klikom na ikonicu programa pored sata, pa <em>Otvori Liro Bridge</em>. Ako ikonicu ne vidite, kliknite na strelicu
+<strong>^</strong> pored sata.</p>
+
+<h3 id="zahtev">Kada dokumente pošalje sajt ili drugi program</h3>
+
+<p>Ako vaša firma koristi sajt ili program povezan sa Liro Bridge-om, prozor za
+odobravanje se otvori sam kada tamo zatražite potpis.</p>
+
+<p><strong>Prvi put program pita da li dozvoljavate taj sajt</strong>, ili pokaže
+broj koji treba da unesete u drugi program. Dozvolite samo ono što sami
+koristite. Dozvola ne potpisuje ništa: svaki zahtev i dalje odobravate.</p>
+
+<figure>
+  <img src="slike/12-zahtev-servera.png" alt="Prozor „Odobrite potpis“: imena tri dokumenta kao linkovi, sertifikat, adresa sajta koji je poslao zahtev, i dugmad Otkaži i Odobri.">
+  <figcaption>Pored reči <em>Aplikacija</em> piše ko traži potpis.</figcaption>
+</figure>
+
+<ol>
+  <li>Pogledajte ko traži potpis. Ako ga ne prepoznajete, ili potpis niste
+    tražili, kliknite <strong>Otkaži</strong>.</li>
+  <li>Kliknite na ime dokumenta da ga pročitate, pa na <strong>Zatvori</strong>.
+    Ako ih je više od pet, sva imena su pod <strong>Detalji</strong>.</li>
+  <li>Kliknite na svoj sertifikat, pa na <strong>Odobri</strong>. Dalje je kao u
+    koracima 3 i 4.</li>
+</ol>
+
+<figure>
+  <img src="slike/13-pregled.png" alt="Prozor „Pregled dokumenta“: strana dokumenta, gore dugmad za listanje i uvećanje, dole ime dokumenta i dugme Zatvori.">
+  <figcaption>Dokument se samo prikazuje: ništa u njemu ne može da se pokrene, a linkovi ne rade.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Za odgovor imate dva minuta.</strong> Dok je dokument otvoren,
+    vreme stoji, a kada ga zatvorite, počinje ispočetka. Ukupno imate najviše 15
+    minuta. Ako vreme istekne, ništa nije potpisano: zatražite potpis ponovo.</li>
+  <li><strong>Ako piše da deo strane možda nije prikazan kako treba,</strong>
+    dokument možete da potpišete, ali ga pre toga pogledajte tamo odakle je
+    poslat.</li>
+  <li><strong>Ako piše da su stigli samo otisci,</strong> dokument nije poslat na
+    vaš računar i ovde ne može da se otvori. Pogledajte ga tamo odakle je zahtev
+    stigao.</li>
+  <li>Potpisan dokument se vraća onome ko ga je tražio i ne čuva se na vašem
+    računaru.</li>
+</ul>
 
 <h2 id="gde">6. Gde su potpisani dokumenti</h2>
 
@@ -379,7 +497,7 @@ prepisuje bez vašeg odgovora.</p>
 
 <figure>
   <img src="slike/07-dnevnik.png" alt="Spisak stavki dnevnika: datum i vreme, broj dokumenata, i ishod potpisano ili otkazano.">
-  <figcaption>Otvara se desnim klikom na ikonicu programa pored sata → <em>Prikaži dnevnik revizije</em>.</figcaption>
+  <figcaption>Otvara se u dnu glavnog prozora → <em>Dnevnik revizije</em>, ili desnim klikom na ikonicu programa pored sata → <em>Prikaži dnevnik revizije</em>.</figcaption>
 </figure>
 
 <p>Dnevnik beleži <strong>svaku</strong> grupu dokumenata koju ste
@@ -406,33 +524,38 @@ vlasnika.</p>
 <h2 id="podesavanja">8. Podešavanja</h2>
 
 <figure>
-  <img src="slike/08-podesavanja.png" alt="Prozor sa podešavanjima: jezik, pokretanje uz Windows, izdavalac vremenskog žiga, nivo potpisa i nastavak imena.">
-  <figcaption>Desni klik na ikonicu pored sata → <em>Podešavanja</em>.</figcaption>
+  <img src="slike/08-podesavanja.png" alt="Prozor sa podešavanjima: jezik, pokretanje sa Windows-om, servis za vremenske žigove i sufiks izlazne datoteke.">
+  <figcaption>U dnu glavnog prozora, ili desnim klikom na ikonicu pored sata → <em>Podešavanja</em>.</figcaption>
 </figure>
+
+<p><strong>Kada nešto promenite, kliknite na Sačuvaj.</strong> Dugme
+<em>Zatvori</em> zatvara prozor bez čuvanja.</p>
 
 <p>Ono što ćete najverovatnije menjati:</p>
 
 <table>
   <tr><td><strong>Jezik</strong></td><td>srpski (latinica), srpski (ćirilica) ili engleski.</td></tr>
-  <tr><td><strong>Pokreni uz Windows</strong></td><td>program je spreman čim se prijavite.</td></tr>
-  <tr><td><strong>Izdavalac vremenskog žiga</strong></td><td>bez njega potpis ostaje na nivou B-B. Za neke izdavaoce je potreban ugovor i klijentski sertifikat.</td></tr>
-  <tr><td><strong>Nivo potpisa</strong></td><td>B-LT je podrazumevan i preporučen.</td></tr>
-  <tr><td><strong>Nastavak imena</strong></td><td><span class="path">-signed</span> ako ništa ne promenite.</td></tr>
+  <tr><td><strong>Pokreće se sa Windows-om</strong></td><td>program je spreman čim se prijavite.</td></tr>
+  <tr><td><strong>Servis za vremenske žigove</strong></td><td>četiri izbora: kvalifikovani izdavalac (potreban je ugovor), besplatni FreeTSA.org, bez vremenskog žiga, ili drugi izdavalac po adresi. Ispod svakog piše šta će primalac videti. Dok ništa ne izaberete, program pita pri svakom potpisivanju.</td></tr>
+  <tr><td><strong>Nivo potpisa</strong></td><td><em>Najbolji dostupan</em> je podrazumevan: B-LT gde to izdavalac vašeg sertifikata omogućava, inače B-T. Određen nivo izaberite samo ako vam treba baš taj: potpis koji ne može da ga dostigne tada se ne čuva.</td></tr>
+  <tr><td><strong>Sufiks izlazne datoteke</strong></td><td><span class="path">-signed</span> ako ništa ne promenite.</td></tr>
 </table>
 
 <h2 id="problemi">9. Ako nešto ne radi</h2>
 
-<h3>Kliknem na program i ništa se ne dešava</h3>
-<p>Najčešći uzrok je da na računaru nedostaje <strong>WebView2</strong> —
+<h3>Program se ne otvara</h3>
+<p>Ako ste preuzeli fajl koji se završava na <span class="path">.exe</span>, to
+nije instalacija. Obrišite ga i preuzmite <span class="path">-x64.msi</span>
+(odeljak 2).</p>
+<p>Ako vidite poruku o komponenti WebView2, na računaru nedostaje <strong>WebView2</strong> —
 komponenta koju Liro Bridge koristi da nacrta svoje prozore. Windows 11 je
 ima ugrađenu; poneki Windows 10, naročito ako je odsečen od interneta
 pravilima firme, nema.</p>
-<p>Program će vam to reći porukom. Rešenje je instalirati
-<em>Microsoft Edge WebView2 Runtime</em> — besplatan je i dolazi od
-Microsofta. Ako nemate prava da instalirate programe, ovo je stvar za
+<p>Rešenje je instalirati <em>Microsoft Edge WebView2 Runtime</em>. Besplatan je i
+dolazi od Microsofta, a adresa piše u poruci. Ako nemate prava da instalirate programe, ovo je stvar za
 osobu koja održava računare.</p>
 
-<h3>„Nije pronađen nijedan čitač kartica“</h3>
+<h3>„Čitač kartica nije pronađen“</h3>
 <p>Čitač nije priključen, ili ga Windows ne vidi. Izvucite ga i vratite u
 drugi USB port, pa proverite u <em>Upravljaču uređajima</em> (odeljak 1).</p>
 
@@ -441,8 +564,7 @@ drugi USB port, pa proverite u <em>Upravljaču uređajima</em> (odeljak 1).</p>
 proverite da lampica svetli.</p>
 
 <h3>„Windows servis za pametne kartice nije pokrenut“</h3>
-<p>Windows-ov servis <em>Smart Card</em> je zaustavljen. Najbrže rešenje je
-ponovo pokrenuti računar. Ako se ponavlja, recite to osobi koja održava
+<p>Windows-ov servis <em>Smart Card</em> je zaustavljen. Priključite čitač. Ako to ne pomogne, ponovo pokrenite računar. Ako se ponavlja, recite to osobi koja održava
 računare — servis je podešen da se ne pokreće sam.</p>
 
 <h3>„Na ovoj kartici nije pronađen sertifikat za potpisivanje“</h3>
@@ -459,8 +581,10 @@ original ponovo i izaberite jednu od prve dve mogućnosti.</p>
 <h3>Adobe Reader kaže da identitet potpisnika nije poznat</h3>
 <p>Za dokumente potpisane sertifikatom MUP-a to je očekivano i nije greška
 u dokumentu: Adobe u svom spisku poverenja nema MUP-ovo telo za
-sertifikaciju. Potpis je i dalje ispravan. Državni portal eUprava i
-kvalifikovani validacioni servisi u Srbiji ga prihvataju.</p>
+sertifikaciju. Potpis je i dalje ispravan. Nismo proverili kako takav
+dokument čitaju državni portal eUprava i kvalifikovani validacioni servisi
+u Srbiji. Ako vam je njihova potvrda potrebna, proverite dokument tamo pre
+nego što ga pošaljete.</p>
 
 <h3>„Lista poverenja nije mogla da se obnovi“</h3>
 <p>Lista poverenja je državni spisak izdavalaca kvalifikovanih sertifikata.
@@ -470,6 +594,11 @@ sertifikat novijeg izdavaoca možda neće pisati da je kvalifikovan.
 internet i da li postoji novija verzija programa.</p>
 
 <h2 id="uklanjanje">10. Uklanjanje programa</h2>
+
+<p>Ako ste Liro Bridge povezali sa nekim programom ili sajtom, prvo
+prekinite te veze: <em>Podešavanja</em> → <em>Povezane aplikacije</em> →
+<em>Prekini vezu</em>, i <em>Serveri koji mogu da šalju zahteve</em> →
+<em>Ukloni</em>. Uklanjanje programa ih ne briše.</p>
 
 <ol>
   <li>Otvorite <em>Podešavanja</em> Windows-a → <em>Aplikacije</em> →
@@ -490,6 +619,106 @@ uklonite, obrišite tu fasciklu ručno, posle deinstalacije.</p>
 </div>
 
 <p>Potpisani dokumenti se, naravno, ne diraju.</p>
+
+<h2 id="linux">11. Ako imate Linux</h2>
+
+<p>Potpisivanje izgleda isto kao na slikama iz odeljka 5. Ovde piše samo
+ono što je drugačije.</p>
+
+<h3>Koje kartice rade</h3>
+<table>
+  <tr><th>Izdavalac sertifikata</th><th>Na Linuxu</th></tr>
+  <tr><td>Pošta Srbije</td><td>radi, uz program <strong>SafeSign</strong> sa sajta Pošte (<span class="path">ca.posta.rs</span>). Pošta ga nudi za Ubuntu i RedHat.</td></tr>
+  <tr><td>MUP (lična karta sa čipom)</td><td>ne radi: programi za Linux koje smo probali ne prepoznaju ovu karticu.</td></tr>
+  <tr><td>Halcom i drugi</td><td>nismo probali.</td></tr>
+</table>
+
+<h3>Instalacija</h3>
+<ol>
+  <li>Sa stranice izdanja (<a href="https://github.com/veljaos/liro-bridge/releases/latest">github.com/veljaos/liro-bridge/releases/latest</a>) preuzmite <span class="path">.deb</span> za Ubuntu
+    24.04 i Debian, ili <span class="path">.rpm</span> za Fedoru.</li>
+  <li>U terminalu, u fascikli u koju ste ga preuzeli, pokrenite
+    <code>sudo apt install ./liro-bridge_*_amd64.deb</code>, odnosno
+    <code>sudo dnf install ./liro-bridge-*.x86_64.rpm</code>.</li>
+</ol>
+<div class="note">
+<p>Ni <code>apt</code> ni <code>dnf</code> pri tome ne proveravaju ko je
+potpisao paket. Kako da to proverite sami, pre instalacije, piše na početnoj
+stranici projekta, u odeljku <em>Installing on Linux</em>. Otisak ključa je
+<code>37D3 C56D 5F26 F2C1 F887 429F 0FC7 D69C DDDD 8D65</code>.</p>
+</div>
+
+<h3>Ikonica pored sata</h3>
+<p>Na Ubuntu-u je ikonica gore desno. GNOME na Fedori ikonice programa ne
+prikazuje. Tada otvorite Liro Bridge iz spiska programa:
+<em>Podešavanja</em>, <em>Sertifikati</em> i <em>Dnevnik revizije</em> su na
+dnu glavnog prozora.</p>
+
+<h3>PIN</h3>
+<p>PIN unosite u prozor programa Liro Bridge, a ne sistema, i to za svaku
+grupu dokumenata.</p>
+
+<div class="warn">
+<p><strong>Ako na ekranu za odobravanje piše da drugi programi mogu da
+pritisnu dugmad,</strong> prijavljeni ste u starijoj vrsti radne površine
+(Xorg). U njoj svaki program koji ste pokrenuli može da klikne umesto vas i
+da vidi šta kucate, pa i PIN. Odjavite se, na ekranu za prijavu kliknite na
+zupčanik i izaberite prijavu koja u imenu nema „Xorg“. Koja je prijava bila
+u upotrebi, piše i u dnevniku revizije.</p>
+</div>
+
+<h3>Ako nešto ne radi</h3>
+<p><strong>Servis za pametne kartice nije pokrenut:</strong> u terminalu
+pokrenite <code>sudo systemctl enable --now pcscd.socket</code>, pa pokušajte
+ponovo.</p>
+<p><strong>Program sa kojim ste povezali Liro Bridge više ne može da mu se
+obrati:</strong> ako ste ga povezali dok je vaš prsten ključeva
+(<em>keyring</em>) bio zaključan, povežite ga ponovo.</p>
+
+<h3>Gde su fajlovi i kako se program uklanja</h3>
+<p>Dnevnik revizije je u <span class="path">~/.local/share/liro</span>, a
+podešavanja u <span class="path">~/.config/liro</span>. Program uklanja
+<code>sudo apt remove liro-bridge</code>, odnosno
+<code>sudo dnf remove liro-bridge</code>. I ovde dnevnik i podešavanja
+ostaju.</p>
+
+<h2 id="macos">12. Ako imate Mac (probna verzija)</h2>
+
+<div class="warn">
+<p><strong>Ovo je probna verzija.</strong> Isprobana je samo automatski, sa
+izmišljenim sertifikatom. Koliko znamo, niko još nije potpisao dokument na
+Mac računaru pravom karticom. Ne oslanjajte se na nju za posao koji ima
+rok.</p>
+</div>
+
+<h3>Koje kartice mogu da rade</h3>
+<p>Samo one čiji izdavalac daje program za Mac. Od srpskih je to, koliko
+znamo, jedino <strong>Pošta Srbije</strong> (SafeSign). Lična karta i Halcom
+na Mac-u ne rade.</p>
+
+<h3>Instalacija</h3>
+<p>Treba vam macOS 11 ili noviji.</p>
+<ol>
+  <li>Sa stranice izdanja (<a href="https://github.com/veljaos/liro-bridge/releases/latest">github.com/veljaos/liro-bridge/releases/latest</a>) preuzmite <span class="path">.zip</span> koji u imenu ima
+    <span class="path">macos-probna-verzija</span> i otvorite ga.</li>
+  <li>Prevucite <strong>Liro Bridge</strong> u <em>Applications</em> i
+    otvorite ga. macOS će to odbiti, jer program nema Apple-ov
+    sertifikat.</li>
+  <li>Otvorite <em>System Settings</em> → <em>Privacy &amp; Security</em> i
+    pri dnu kliknite na <em>Open Anyway</em>. To radite samo prvi put, i samo
+    ako ste fajl preuzeli sa zvanične stranice izdanja.</li>
+</ol>
+
+<p>Program se ne vidi u Dock-u. Njegova ikonica je gore desno, u traci sa
+satom, i tu su i <em>Podešavanja</em> i <em>Izađi</em>.</p>
+
+<h3>Gde su fajlovi i kako se program uklanja</h3>
+<p>Dnevnik revizije i podešavanja su u
+<span class="path">~/Library/Application Support/Liro</span>. Da biste
+uklonili program, izaberite <em>Izađi</em>, prevucite Liro Bridge iz
+<em>Applications</em> u korpu i obrišite
+<span class="path">~/Library/LaunchAgents/rs.liro.bridge.plist</span>, koji
+ga pokreće pri prijavi.</p>
 
 <footer>
 <p>Liro Bridge je slobodan softver otvorenog koda. Verziju koju imate

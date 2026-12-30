@@ -47,6 +47,7 @@ var (
 	procGetClassNameW         = user32DLL.NewProc("GetClassNameW")
 	procSetTimer              = user32DLL.NewProc("SetTimer")
 	procKillTimer             = user32DLL.NewProc("KillTimer")
+	procIsWindow              = user32DLL.NewProc("IsWindow")
 	procWindowFromPoint       = user32DLL.NewProc("WindowFromPoint")
 	procGetWindowThreadPID    = user32DLL.NewProc("GetWindowThreadProcessId")
 	procIsIconic              = user32DLL.NewProc("IsIconic")
@@ -106,11 +107,14 @@ const (
 	wsSysMenu = 0x00080000
 	wsVisible = 0x10000000
 
-	wsExTopMost = 0x00000008
+	wsExTopMost    = 0x00000008
+	wsExToolWindow = 0x00000080
 
 	swShow = 5
 
 	wmDestroy    = 0x0002
+	wmSetFocus   = 0x0007
+	wmActivate   = 0x0006
 	wmClose      = 0x0010
 	wmTimer      = 0x0113
 	wmDropFiles  = 0x0233
@@ -314,7 +318,13 @@ func loadArrowCursor() uintptr {
 }
 
 var registerClassOnce sync.Once
-var windowClassName = windows.StringToUTF16Ptr("LiroBridgeWindow")
+
+// windowClassOfOurs names every window with a page in it. Like the tray's,
+// it is how a newly installed version finds an older one's windows
+// (instances_windows.go): not to be changed.
+const windowClassOfOurs = "LiroBridgeWindow"
+
+var windowClassName = windows.StringToUTF16Ptr(windowClassOfOurs)
 
 // wndProcCallback is the single, process-wide WndProc for every window
 // this package creates. It dispatches by looking up the *window Go

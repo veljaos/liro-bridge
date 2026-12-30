@@ -81,11 +81,11 @@ func run(dir string) error {
 		fmt.Printf("  %-46s %10d bytes  ok\n", a.Name, a.Size)
 	}
 
-	// And an MSI in particular, because that is the one the agent can
-	// install: a release with none is one every installed agent will
-	// report as available and be unable to act on.
-	if _, ok := m.Artefact(update.KindMSI); !ok {
-		return fmt.Errorf("this release publishes no MSI, so no installed agent could update to it")
+	// And the installers in particular: one for each kind of installation,
+	// the per-user one first, which is what the agents already installed
+	// need (D63).
+	if err := update.CheckInstallers(m); err != nil {
+		return fmt.Errorf("installed agents would not take the right package from this release: %w", err)
 	}
 	fmt.Println("every artefact matches its signed digest")
 	return nil

@@ -33,6 +33,14 @@ const selfPackage = "internal/keysource/pkcs11/worker"
 //   - internal/errs is the error-code vocabulary SPEC §7 makes the entire
 //     cross-boundary error representation, and is a dependency-free leaf
 //     (D-024's own reasoning for letting internal/trust import it).
+//   - internal/childproc sets one process creation flag and holds nothing
+//     else, ever (D53, D-524). It is on the parent side of this package —
+//     parent.go spawns the worker — and it exists as its own leaf
+//     precisely because this rule refused internal/platform, which is
+//     where the function first lived. A package that can only ask the
+//     operating system not to give a child a console window is not a
+//     package through which this process reaches a document, a screen or
+//     an approval, which is what the rule below is about.
 //
 // Nothing else. In particular this closure must never contain internal/pades
 // (SPEC §4.2 rule 2 already forbids it for everything under internal/keysource
@@ -44,6 +52,7 @@ var allowedInternal = map[string]bool{
 	"internal/keysource":        true,
 	"internal/keysource/pkcs11": true,
 	"internal/errs":             true,
+	"internal/childproc":        true,
 }
 
 // TestTheWorkerCannotReachAnythingThatKnowsWhatADocumentIs is F12 §2's "it

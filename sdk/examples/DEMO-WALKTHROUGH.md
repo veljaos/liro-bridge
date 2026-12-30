@@ -31,8 +31,8 @@ it for real. The demos refuse to do that silently — they stop and make
 you type `yes` first — but the simplest thing is to run the right agent.
 
 There is also a **real MUP card in your reader right now**
-(`МИЉАН ТЕСТОЈЕВИЋ`, `…77777777`), which is why this is worth spelling
-out.
+(the agent lists it under its holder's own name), which is why this is
+worth spelling out.
 
 ### Starting the soft-token agent
 

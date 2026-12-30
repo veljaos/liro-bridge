@@ -9,6 +9,7 @@ import (
 	"io"
 	"math/big"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -48,6 +49,55 @@ type Client struct {
 	Endpoint   string
 	Auth       Auth
 	HTTPClient *http.Client // nil means build one from Auth
+
+	// MinInterval is the least time between two requests from this
+	// client, retries included. Zero is no limit. It is for an authority
+	// that publishes one (FreeTSA: one a second per address, D-521).
+	MinInterval time.Duration
+
+	mu       sync.Mutex
+	nextSend time.Time
+}
+
+// waitTurn holds a request back until MinInterval has passed since the
+// one before it, and takes the turn.
+//
+// The next turn is counted from when this one was really taken. It used to
+// be counted from when it was due, so a request that woke late was
+// followed by one that came too soon.
+func (c *Client) waitTurn(ctx context.Context) error {
+	if c.MinInterval <= 0 {
+		return nil
+	}
+	for {
+		c.mu.Lock()
+		now := time.Now()
+		wait := c.nextSend.Sub(now)
+		if wait <= 0 {
+			c.nextSend = now.Add(c.MinInterval)
+			c.mu.Unlock()
+			return ctx.Err()
+		}
+		c.mu.Unlock()
+
+		select {
+		case <-time.After(wait):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+// turnDone counts the interval again from the end of a request. The
+// authority counts from when a request reaches it, which this side cannot
+// see: it is not later than the answer.
+func (c *Client) turnDone() {
+	if c.MinInterval <= 0 {
+		return
+	}
+	c.mu.Lock()
+	c.nextSend = time.Now().Add(c.MinInterval)
+	c.mu.Unlock()
 }
 
 // NewClient returns a Client for endpoint, building an *http.Client
@@ -120,7 +170,11 @@ func (c *Client) Timestamp(ctx context.Context, digest []byte) (*Response, error
 			}
 		}
 
+		if err := c.waitTurn(ctx); err != nil {
+			return nil, err
+		}
 		resp, err := c.doOnce(ctx, reqDER)
+		c.turnDone()
 		if err == nil {
 			if verr := validateResponse(resp, digest, nonce); verr != nil {
 				return nil, verr // deterministic: retrying will not fix a wrong nonce or imprint

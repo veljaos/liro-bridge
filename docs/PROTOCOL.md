@@ -380,12 +380,22 @@ GET /v2/health
 ```
 
 ```json
-{ "agentVersion": "1.4.0", "protocolVersion": 2, "minimumClientVersion": "0.0.0" }
+{ "agentVersion": "1.4.0", "protocolVersion": 2, "protocolVersions": [2], "minimumClientVersion": "0.0.0" }
 ```
 
 No authentication, no body, and no `Content-Type` (§2.5). It reveals
 nothing else — not certificates, not pairings, not the name of the person
 at the machine.
+
+**`protocolVersions` is every version of this protocol the agent speaks**, ascending,
+and `protocolVersion` is the newest of them. Pick the highest version on both your
+list and the agent's, and send it on every request as `X-Liro-Protocol: <n>`; an
+agent that does not speak `n` answers `426 PROTOCOL_UNSUPPORTED` with the versions
+it does. A request with no header is version 2, which is what every client written
+before this header existed sends. Refuse an agent only when the two lists share
+nothing — never because the agent's newest version is not yours (F14 §8). An agent
+older than this field sends no `protocolVersions`; read its `protocolVersion` as a
+list of one.
 
 `minimumClientVersion` is the oldest SDK this agent will serve. If your
 version is below it, tell the person to update the agent rather than
@@ -501,9 +511,17 @@ memory: `REQUEST_INVALID` with `details.maxBytes`.
   so any usable certificate produces a valid document; leaving it out means
   the person chooses, exactly as they do when they sign something
   themselves.
-- `level` is `b-b`, `b-t` or `b-lt`. Leaving it out means "whatever this
-  agent is configured to produce", which is the person's own standing
-  answer to the same question.
+- `level` is `b-b`, `b-t` or `b-lt`. **A level you name is a level you
+  get or an error**: a document that cannot reach it fails with
+  `TSA_UNAVAILABLE` or `TSA_REJECTED` (no timestamp) or `LEVEL_NOT_REACHED`
+  (`b-lt` without its revocation evidence), and nothing weaker is handed
+  back. The person is not offered a way to sign it lower either. Leaving
+  `level` out means "whatever this agent is configured to produce", which
+  is the person's own standing answer to the same question. By default
+  that is the best available: B-LT where the certificate's issuer allows
+  it, B-T where it does not, and `achievedLevel` says which. A level the
+  person **chose** in Settings is held to the same rule as one you name
+  (D-476).
 - `stamp` is your answer to how the signature should look: `visible` (a
   boolean, required if `stamp` is present at all) and `position`
   (`bottom-right`, `bottom-left`, `top-right`, `top-left`). Supplying it in
@@ -537,9 +555,9 @@ or check that `content` is present, before you touch it.
 same is true of `/v2/sign`.
 
 `achievedLevel` is the level the document **actually reached**, never the
-one you asked for. A timestamp authority that did not answer produces a
-B-B signature and says so; nothing in this project ever claims a level it
-did not reach.
+one you asked for; nothing in this project ever claims a level it did not
+reach. It can be below the agent's configured level only when you named
+none — see `level` above.
 
 ### 5.3 The batch fingerprint
 
@@ -724,6 +742,13 @@ The person has **120 seconds** to answer. The window shows a countdown in
 the last thirty, and every `awaiting_consent` event carries
 `consentRemainingMs` so you can show your own.
 
+A document you sent with `/v2/sign/pdf` can be opened and read in the
+agent's window before it is approved. While one is open the 120 seconds
+do not run, and when it is closed they start again, so
+`consentRemainingMs` can go up. All together the person has at most
+**15 minutes**. Whatever waits for the answer has to be prepared to wait
+that long, and then for the signing itself.
+
 The request is not refused because nobody is at the machine: the window
 opens and waits. On expiry the job fails `CONSENT_TIMEOUT` (403) and you
 may submit again.
@@ -772,6 +797,7 @@ it was.
 |---|---|---|---|
 | `REQUEST_INVALID` | 400 | Wrong method, a body that is not JSON, a missing or unacceptable field, a body over the limit. `details.field` or `details.maxBytes` says which. | Fix the request. |
 | `ENDPOINT_NOT_FOUND` | 404 | This agent has no such endpoint. `details.path` and `details.method` say which call. | Almost always an agent older than your SDK: check `agentVersion` from §4.1 and update it. See the note below. |
+| `PROTOCOL_UNSUPPORTED` | 426 | The request named a protocol version in `X-Liro-Protocol` that this agent does not speak. `details.protocolVersions` lists the ones it does. | Pick the highest version in both lists (§4.1); if there is none, update whichever side is older. |
 | `NOT_PAIRED` | 401 | No live pairing for this `appId`. | Pair again. |
 | `AUTH_FAILED` | 401 | The request did not authenticate. | See §3.3. |
 | `PAIRING_CODE_INCORRECT` | 401 | Wrong six-digit code; the request is still live. `details.attemptsRemaining`. | Ask the person to read the code again. |
@@ -795,7 +821,7 @@ it was.
 | Code | HTTP | What it means | What to do |
 |---|---|---|---|
 | `CONSENT_DENIED` | 403 | The person pressed Cancel, closed the window, or stopped the batch. | Stop. This is an answer. |
-| `CONSENT_TIMEOUT` | 403 | Nobody answered within 120 seconds. | Submit again when somebody is there. |
+| `CONSENT_TIMEOUT` | 403 | Nobody answered in time (§6.4). | Submit again when somebody is there. |
 | `NO_READER` | 422 | No card reader is attached. | Ask the person to connect one. |
 | `SMART_CARD_SERVICE_DOWN` | 422 | The operating system's smart card service is not running. | A service to start, not hardware to plug in. |
 | `CARD_NOT_PRESENT` | 422 | The certificate's card is not in a reader. | Ask the person to insert it. |
@@ -810,10 +836,12 @@ it was.
 | `PDF_ENCRYPTED` | 422 | A document is password-protected. | Decrypt it first; the agent never will. |
 | `TSA_UNAVAILABLE` | 422 | The timestamp authority did not answer after three attempts. | Retry later, or ask for `b-b`. |
 | `TSA_REJECTED` | 422 | It refused the request. | Check the agent's timestamp settings. |
+| `LEVEL_NOT_REACHED` | 422 | The level you named could not be reached — today, `b-lt` whose revocation evidence was unavailable for some certificate — so nothing was saved. | Ask for the level below, knowingly, or leave `level` out. |
 | `TSA_CLIENT_CERT_UNREADABLE` | 422 | The configured TSA client certificate could not be read. | The person's Settings, not your request. |
 | `TSA_CLIENT_CERT_INVALID` | 422 | It was read and would not open — almost always a wrong password. | The person's Settings. |
 | `STAMP_GLYPH_MISSING` | 422 | The visible stamp needs a character the embedded font does not have. `details.character`, `details.codePoint`. | Change the text. |
 | `SIGN_FAILED` | 422 | The card refused or failed to sign. | Retry once; then stop. |
+| `SESSION_EXPIRED` | 422 | The batch was still being signed 30 minutes after it was approved, or nothing happened in it for 90 seconds. The documents that carry this code were not signed. | Submit those again. |
 | `INPUT_UNREADABLE` | 422 | A document could not be read. Local batches only; you cannot cause this. | — |
 | `OUTPUT_EXISTS`, `OUTPUT_WRITE_FAILED`, `OUTPUT_IN_USE` | 422 | About writing a file. Local batches only — a protocol batch writes nothing. | — |
 | `VERSION_TOO_OLD` | 426 | This client is older than `minimumClientVersion`. | Update. |
@@ -843,7 +871,8 @@ the person what happened and let them decide.
 | A nonce is remembered for | 5 minutes |
 | Nonce length | 128 characters |
 | One `/v2/echo` body | 64 KB |
-| Consent | 120 seconds |
+| Consent | 120 seconds, started again when a document is closed |
+| Consent, all together | 15 minutes |
 | An uncollected result is kept for | 10 minutes |
 
 A refused pairing request is counted too: a limiter that only counts the
@@ -854,7 +883,9 @@ requests it allowed does not limit a caller in a loop.
 ## 9. A whole integration, start to finish
 
 ```
-1. Read %LOCALAPPDATA%\Liro\bridge.json for the port. Never scan.
+1. Read the discovery file for the port (§4: %LOCALAPPDATA%\Liro\bridge.json
+   on Windows, $XDG_RUNTIME_DIR/liro/bridge.json on Linux, ~/Library/
+   Application Support/Liro/bridge.json on macOS). Never scan.
 
 2. GET /v2/health
    -> 200 {"agentVersion":"...","protocolVersion":2,"minimumClientVersion":"0.0.0"}

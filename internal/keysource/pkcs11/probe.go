@@ -10,6 +10,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/veljaos/liro-bridge/internal/childproc"
 )
 
 // ProbeSubcommand is the argument that puts this program's own binary into
@@ -176,6 +178,12 @@ func probeOutOfProcess(ctx context.Context, path string, stderr io.Writer) (prob
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, self, ProbeSubcommand, path)
+
+	// No console window for it (D53). On a machine with three modules
+	// this child is started three times per listing, and each one was a
+	// Windows Terminal window appearing and vanishing on the person's
+	// screen.
+	childproc.HideConsole(cmd)
 
 	// The child inherits nothing it does not need. It gets no standard input:
 	// the one thing that ever travels a pipe into a child of this program is a

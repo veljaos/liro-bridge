@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/veljaos/liro-bridge/internal/errs"
 	"github.com/veljaos/liro-bridge/internal/keysource"
 )
 
@@ -204,5 +205,30 @@ func TestManagerCloseForgetsSession(t *testing.T) {
 	}
 	if !src.session.closed {
 		t.Fatal("underlying session must be closed")
+	}
+}
+
+// A document whose timestamp or revocation list took long is not a machine
+// somebody left, and the limit's error says what it is (D-555).
+func TestWorkOnADocumentIsNotIdleness(t *testing.T) {
+	now := time.Now()
+	s := WrapSessionAt(&fakeKeySession{}, func() time.Time { return now })
+	sign := func() error {
+		_, err := s.SignDigest(context.Background(), keysource.DigestSHA256, make([]byte, 32))
+		return err
+	}
+	if err := sign(); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(2 * time.Minute)
+	s.Touch()
+	now = now.Add(80 * time.Second)
+	if err := sign(); err != nil {
+		t.Fatalf("after two minutes of network and 80 s: %v", err)
+	}
+	now = now.Add(IdleTimeout + time.Second)
+	err := sign()
+	if !errors.Is(err, ErrSessionExpired) || CodeOf(err) != errs.CodeSessionExpired {
+		t.Fatalf("after %s with nothing happening: %v", IdleTimeout, err)
 	}
 }

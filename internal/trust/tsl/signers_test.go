@@ -67,6 +67,22 @@ type testList struct {
 	pointsTo     string // the pointer's address; this list's own when empty
 	signer       testSigner
 	signWith     *rsa.PrivateKey // another key than the certificate's, to forge
+	eu           []testSigner    // who it says signs the EU's lists
+}
+
+func b64(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
+
+// pointer is one OtherTSLPointer. territory is left out when empty, as the
+// Ministry's own pointers may do; the EU's say whose list each is.
+func pointer(at, territory string, signers []testSigner) string {
+	certs := ""
+	for _, a := range signers {
+		certs += "<ServiceDigitalIdentity><DigitalId><X509Certificate>" + b64(a.cert.Raw) + "</X509Certificate></DigitalId></ServiceDigitalIdentity>"
+	}
+	if territory != "" {
+		territory = "<AdditionalInformation><OtherInformation><SchemeTerritory>" + territory + "</SchemeTerritory></OtherInformation></AdditionalInformation>"
+	}
+	return "<OtherTSLPointer><ServiceDigitalIdentities>" + certs + "</ServiceDigitalIdentities><TSLLocation>" + at + "</TSLLocation>" + territory + "</OtherTSLPointer>"
 }
 
 func (l testList) xml(t *testing.T) []byte {
@@ -75,24 +91,32 @@ func (l testList) xml(t *testing.T) []byte {
 	if at == "" {
 		at = DefaultURL
 	}
-	b64 := func(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
 	pointers := ""
 	if len(l.announces) > 0 {
-		certs := ""
-		for _, a := range l.announces {
-			certs += "<ServiceDigitalIdentity><DigitalId><X509Certificate>" + b64(a.cert.Raw) + "</X509Certificate></DigitalId></ServiceDigitalIdentity>"
-		}
-		pointers = "<PointersToOtherTSL><OtherTSLPointer><ServiceDigitalIdentities>" + certs + "</ServiceDigitalIdentities><TSLLocation>" + at + "</TSLLocation></OtherTSLPointer></PointersToOtherTSL>"
+		pointers += pointer(at, "", l.announces)
 	}
+	if len(l.eu) > 0 {
+		pointers += pointer(euSignersFor, "EU", l.eu)
+	}
+	if pointers != "" {
+		pointers = "<PointersToOtherTSL>" + pointers + "</PointersToOtherTSL>"
+	}
+	return signedList(t, l.sequence, pointers, l.issued, l.next, l.signer, l.signWith)
+}
+
+// signedList is a whole list, signed as the real ones are. key is the
+// signer's own unless one is given.
+func signedList(t *testing.T, sequence int, scheme string, issued, nextUpdate time.Time, signer testSigner, key *rsa.PrivateKey) []byte {
+	t.Helper()
 	next := ""
-	if !l.next.IsZero() {
-		next = "<NextUpdate><dateTime>" + l.next.Format(time.RFC3339) + "</dateTime></NextUpdate>"
+	if !nextUpdate.IsZero() {
+		next = "<NextUpdate><dateTime>" + nextUpdate.Format(time.RFC3339) + "</dateTime></NextUpdate>"
 	}
 	doc := fmt.Sprintf(`<TrustServiceStatusList xmlns="http://uri.etsi.org/02231/v2#"><SchemeInformation><TSLSequenceNumber>%d</TSLSequenceNumber>%s<ListIssueDateTime>%s</ListIssueDateTime>%s</SchemeInformation>`+
 		`<ds:Signature xmlns:ds="%s"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm="%s"></ds:CanonicalizationMethod><ds:SignatureMethod Algorithm="%s"></ds:SignatureMethod>`+
 		`<ds:Reference URI=""><ds:Transforms><ds:Transform Algorithm="%s"></ds:Transform><ds:Transform Algorithm="%s"></ds:Transform></ds:Transforms><ds:DigestMethod Algorithm="%s"></ds:DigestMethod><ds:DigestValue>DIGEST</ds:DigestValue></ds:Reference></ds:SignedInfo>`+
 		`<ds:SignatureValue>VALUE</ds:SignatureValue><ds:KeyInfo><ds:X509Data><ds:X509Certificate>%s</ds:X509Certificate></ds:X509Data></ds:KeyInfo></ds:Signature></TrustServiceStatusList>`,
-		l.sequence, pointers, l.issued.Format(time.RFC3339), next, dsigNS, exclusiveC14NAlgorithm, sigAlgoRSASHA512, envelopedSigTransform, exclusiveC14NAlgorithm, digestAlgoSHA512, b64(l.signer.cert.Raw))
+		sequence, scheme, issued.Format(time.RFC3339), next, dsigNS, exclusiveC14NAlgorithm, sigAlgoRSASHA512, envelopedSigTransform, exclusiveC14NAlgorithm, digestAlgoSHA512, b64(signer.cert.Raw))
 
 	parse := func() (root, sig *c14n.Node) {
 		root, err := c14n.Parse(strings.NewReader(doc))
@@ -104,9 +128,8 @@ func (l testList) xml(t *testing.T) []byte {
 	root, sig := parse()
 	doc = strings.Replace(doc, "DIGEST", b64(digest(crypto.SHA512, c14n.Canonicalize(root, func(n *c14n.Node) bool { return n == sig }))), 1)
 	_, sig = parse()
-	key := l.signWith
 	if key == nil {
-		key = l.signer.key
+		key = signer.key
 	}
 	value, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA512, digest(crypto.SHA512, c14n.Canonicalize(child(sig, dsigNS, "SignedInfo"), nil)))
 	if err != nil {
@@ -122,6 +145,11 @@ type signerWorld struct {
 	cache                         string
 	served                        []byte
 	now                           time.Time
+
+	// The EU's side (eulist_test.go): what its address answers, and how
+	// often it was asked. Nothing served there is no answer.
+	euServed []byte
+	euAsked  int
 }
 
 func newSignerWorld(t *testing.T) *signerWorld {
@@ -148,7 +176,16 @@ func (w *signerWorld) first(announces ...testSigner) testList {
 // start is the program starting: a new store over the same files.
 func (w *signerWorld) start(t *testing.T) *FileStore {
 	t.Helper()
-	s, err := NewFileStore(w.cache, DefaultURL, func(context.Context, string) ([]byte, error) { return w.served, nil })
+	s, err := NewFileStore(w.cache, DefaultURL, func(_ context.Context, url string) ([]byte, error) {
+		if url != EUListURL {
+			return w.served, nil
+		}
+		w.euAsked++
+		if w.euServed == nil {
+			return nil, errors.New("no answer")
+		}
+		return w.euServed, nil
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -369,7 +406,7 @@ func TestNothingOnDiskIsBelieved(t *testing.T) {
 // bundled here does not name its own signers. It also proves the EU's
 // signers in it are not taken for them.
 func TestTheRealListsAnnounceNobody(t *testing.T) {
-	list, err := accept(nil, seedXML, time.Time{})
+	list, err := accept(nil, nil, seedXML, time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -16,7 +16,7 @@ import (
 // downloads on github.com — not api.github.com — so the request needs
 // no token, is not rate-limited per user, and carries no query string.
 //
-// SPEC §6.8 allows exactly four kinds of outbound request and this is
+// SPEC §6.8 names every kind of outbound request there is and this is
 // the fourth. What one of these GETs sends is: the method, the path,
 // the User-Agent below, and Accept. No identifier of the machine, no
 // identifier of the user, and not this agent's version — see
@@ -139,11 +139,11 @@ func (c *Checker) withURLs(manifest, sig string) *Checker {
 // as this agent is concerned, and Check returns an error rather than a
 // Result.
 func (c *Checker) Check(ctx context.Context, currentVersion string) (Result, error) {
-	manifestBytes, err := c.fetch(ctx, c.manifest, maxManifestBytes)
+	manifestBytes, err := c.fetch(ctx, c.client, c.manifest, maxManifestBytes)
 	if err != nil {
 		return Result{}, fmt.Errorf("fetching the release manifest: %w", err)
 	}
-	sigBytes, err := c.fetch(ctx, c.sig, maxSignatureBytes)
+	sigBytes, err := c.fetch(ctx, c.client, c.sig, maxSignatureBytes)
 	if err != nil {
 		return Result{}, fmt.Errorf("fetching the release signature: %w", err)
 	}
@@ -183,13 +183,13 @@ func (c *Checker) Check(ctx context.Context, currentVersion string) (Result, err
 // machine.
 var ErrUnexpectedStatus = errors.New("update: unexpected HTTP status")
 
-func (c *Checker) fetch(ctx context.Context, url string, limit int64) ([]byte, error) {
+func (c *Checker) fetch(ctx context.Context, client *http.Client, url string, limit int64) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", checkUserAgent)
-	resp, err := c.client.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +229,11 @@ func (c *Checker) Download(ctx context.Context, m Manifest, a Artefact) ([]byte,
 	if a.Size > maxDownloadBytes {
 		return nil, fmt.Errorf("update: %s is %d bytes, which is more than this agent will download", a.Name, a.Size)
 	}
-	b, err := c.fetch(ctx, c.DownloadURL(m, a), a.Size)
+	// Without the check's own timeout, which covers the whole body and is
+	// meant for a file of a few hundred bytes. ctx is the limit here.
+	client := *c.client
+	client.Timeout = 0
+	b, err := c.fetch(ctx, &client, c.DownloadURL(m, a), a.Size)
 	if err != nil {
 		return nil, err
 	}

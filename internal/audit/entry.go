@@ -152,6 +152,20 @@ type Entry struct {
 	// is better than inventing one for this.
 	Module string
 
+	// TimestampTrust says who the batch's timestamps came from, against
+	// the Trusted List as it stood when they were signed: "qualified",
+	// "not-qualified" or "unchecked", the least of the batch (D61). Empty
+	// when no timestamp was made, and on every entry written before this
+	// field existed.
+	TimestampTrust string
+
+	// DisplayServer is what the consent window was shown on: "wayland" or
+	// "x11", on Linux, and empty everywhere else and on every entry written
+	// before this field existed. Under X11 any program of the same user can
+	// press Approve, so a signature made there can be told apart afterwards
+	// (SPEC §6.5.2, §6.7).
+	DisplayServer string
+
 	Discontinuity *Discontinuity
 
 	// PrevHash is the previous entry's Hash — zero-length for the
@@ -246,6 +260,14 @@ func (e Entry) CanonicalBytes() []byte {
 		buf = appendString(buf, e.Backend)
 		buf = appendString(buf, e.Module)
 	}
+	if e.TimestampTrust != "" {
+		buf = append(buf, timestampTrustMarker)
+		buf = appendString(buf, e.TimestampTrust)
+	}
+	if e.DisplayServer != "" {
+		buf = append(buf, displayServerMarker)
+		buf = appendString(buf, e.DisplayServer)
+	}
 	return buf
 }
 
@@ -262,6 +284,15 @@ const channelMarker byte = 2
 // rather than by any meaning, and each is emitted after the last, so
 // the next optional field is one more marker and nothing else.
 const backendMarker byte = 3
+
+// timestampTrustMarker introduces the optional trailing TimestampTrust
+// field, behind a marker of its own for the reason each of the others has
+// one.
+const timestampTrustMarker byte = 4
+
+// displayServerMarker introduces the optional trailing DisplayServer
+// field, the same way.
+const displayServerMarker byte = 5
 
 // ComputeHash returns SHA-256 of e.CanonicalBytes() — e's own Hash and
 // PrevHash fields are irrelevant to the input except that PrevHash is

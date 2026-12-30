@@ -19,7 +19,8 @@ const (
 	tsaQTSTTypeSuffix = "/Svctype/TSA/QTST"
 )
 
-// ChainTrusted implements F3 §8 point 6 for one certificate: it reports
+// ChainTrusted implements F3 §8 point 6 for a signer's certificate (a
+// timestamp's is TimestampAuthority's question, which is not this one): it reports
 // whether cert's issuer matches a service of the given type
 // (caQCTypeSuffix or tsaQTSTTypeSuffix) that was granted in list at
 // time at. This is deliberately independent of
@@ -58,9 +59,9 @@ func ChainTrusted(cert *x509.Certificate, list *tsl.List, at time.Time, typeSuff
 	return false
 }
 
-// CheckChainTrust runs ChainTrusted for both the signer certificate
-// (against the CA/QC service type) and, if present, the timestamp
-// certificate (against the TSA/QTST service type), setting r's
+// CheckChainTrust runs ChainTrusted for the signer certificate (against
+// the CA/QC service type) and, if there is a timestamp, TimestampAuthority
+// for its token (at the time the token itself gives), setting r's
 // SignerChainTrusted and TimestampChainTrusted fields. It is a separate
 // call, not folded into VerifySignature, so a caller with no Trusted
 // List on hand (every test-key signature this project's own CI
@@ -70,7 +71,11 @@ func CheckChainTrust(r *Result, list *tsl.List, at time.Time) {
 	if r.SignerCertificate != nil {
 		r.SignerChainTrusted = ChainTrusted(r.SignerCertificate, list, at, caQCTypeSuffix)
 	}
-	if r.TimestampCertificate != nil {
-		r.TimestampChainTrusted = ChainTrusted(r.TimestampCertificate, list, at, tsaQTSTTypeSuffix)
+	if r.HasTimestamp {
+		trust, signer, _ := TimestampAuthority(r.timestampToken, list)
+		r.TimestampChainTrusted = trust == TimestampQualified
+		if signer != nil {
+			r.TimestampCertificate = signer
+		}
 	}
 }

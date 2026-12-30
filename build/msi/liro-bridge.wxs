@@ -172,14 +172,17 @@
          internal/platform/signingflag.go). This reads that mark and
          refuses.
 
-         Refusing rather than waiting or asking, for one reason:
-         Windows Installer's own answer to a file in use is Restart
-         Manager, which asks a GUI application to close by posting
-         WM_QUERYENDSESSION to its visible top-level windows. The
-         tray's window is message-only, so there is nothing to ask and
-         the fallback is TerminateProcess — the card session gone
-         mid-batch. A refusal costs the person the seconds their batch
-         has left to run; the alternative costs them the batch.
+         Refusing rather than waiting or asking: a refusal costs the
+         person the seconds their batch has left to run; the alternative
+         costs them the batch.
+
+         What happens to a running agent that is not signing was written
+         here from documentation and was wrong. Measured: Restart Manager
+         reads this program as a console application (type 5), because it
+         is linked as one, tries to close it through a console it has
+         given back, and gives up: "could not be shut down". It
+         terminates nothing. The agent that LaunchAgent starts is what
+         ends the old one.
 
          The mark is cleared by the agent when the batch ends, and by
          the next agent to start if the process that set it died.
@@ -192,6 +195,40 @@
     <Condition Message="Liro Bridge upravo potpisuje dokumente. Sačekajte da završi i pokrenite instalaciju ponovo.&#13;&#10;&#13;&#10;Liro Bridge is signing documents right now. Wait for it to finish and run this installer again.">
       <![CDATA[NOT LIROSIGNING]]>
     </Condition>
+
+    <!-- ================================================================
+         D-558: a package opened by hand while an older version runs.
+
+         Windows asks whether to close it. Up to 0.9.3 the agent has no
+         window that Windows can close, so "OK" brought the same question
+         back without end. With this, OK ends it. Nothing is lost: the
+         condition above has already refused if a batch is being signed.
+    ================================================================ -->
+    <Property Id="MSIRMSHUTDOWN" Value="1" />
+
+    <?if $(var.Scope) = perUser ?>
+    <!-- ================================================================
+         D63: this package is not for a computer where Liro Bridge is
+         installed for everybody.
+
+         Agents up to 0.9.3 give a person the first MSI of a release,
+         which is this one, whatever they were installed from. Windows
+         Installer does not replace across installation contexts, so on a
+         per-machine installation this would put a second copy beside the
+         first. It refuses instead, and changes nothing.
+
+         The value is the one the per-machine package's own
+         InstallFolderCleanup component writes, in every version so far.
+    ================================================================ -->
+    <Property Id="LIROPERMACHINE" Secure="yes">
+      <RegistrySearch Id="LiroPerMachineInstalled" Root="HKLM"
+                      Key="Software\Liro\Bridge" Name="InstalledFolder" Type="raw" Win64="yes" />
+    </Property>
+
+    <Condition Message="Liro Bridge je na ovom računaru instaliran za sve korisnike, a ovaj paket je za jednog korisnika. Ništa nije promenjeno. Novu verziju instalira administrator, paketom koji u imenu ima -per-machine, sa https://github.com/veljaos/liro-bridge/releases. Ako se Liro Bridge zatvorio, pokrenite ga ponovo iz Start menija.&#13;&#10;&#13;&#10;Liro Bridge is installed for all users of this computer, and this package is for one user. Nothing was changed. An administrator installs the new version with the package that has -per-machine in its name, from https://github.com/veljaos/liro-bridge/releases. If Liro Bridge has closed, start it again from the Start menu.">
+      <![CDATA[Installed OR NOT LIROPERMACHINE]]>
+    </Condition>
+    <?endif?>
 
     <!-- What Programs and Features shows. -->
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/veljaos/liro-bridge" />
@@ -314,6 +351,8 @@
         <File Id="GuideImg9" Name="09-upozorenje-izdavac.png" Source="$(var.GuideImagesDir)\09-upozorenje-izdavac.png" />
         <File Id="GuideImg10" Name="10-smartscreen.png"      Source="$(var.GuideImagesDir)\10-smartscreen.png" />
         <File Id="GuideImg11" Name="11-smartscreen-vise-informacija.png" Source="$(var.GuideImagesDir)\11-smartscreen-vise-informacija.png" />
+        <File Id="GuideImg12" Name="12-zahtev-servera.png"   Source="$(var.GuideImagesDir)\12-zahtev-servera.png" />
+        <File Id="GuideImg13" Name="13-pregled.png"          Source="$(var.GuideImagesDir)\13-pregled.png" />
         <RemoveFolder Id="RemoveGuideImagesFolder" Directory="GuideImagesFolder" On="uninstall" />
       </Component>
     </DirectoryRef>
@@ -402,16 +441,22 @@
 
     <?if $(var.Scope) = perUser ?>
     <!--
-      The agent registers these two for itself at every start, from
+      The agent registers these three for itself at every start, from
       os.Executable(), so they always point at whatever binary is
       actually running (F10 §3.1). What the installer does is take them
       away again, which is the half the agent cannot do once its own
       binary has been deleted.
 
-      RemoveRegistryValue and RemoveRegistryKey rather than
-      RegistryValue: creating them here would mean a repair or an
-      upgrade putting back an autostart entry the person had turned off
-      in Settings. Removal has no such failure mode.
+      RemoveRegistryKey rather than RegistryValue: creating them here
+      would mean a repair or an upgrade putting back an entry the person
+      had turned off in Settings.
+
+      The autostart entry is not among them. RemoveRegistryValue acts when
+      its component is installed, not when it is removed, so every
+      installation deleted "start with Windows" and only the agent
+      started afterwards put it back. When that one did not run, which is
+      any silent installation, nothing started at the next sign-in. The
+      uninstall's own custom action removes the entry.
 
       Only in the per-user package. A per-machine deployment installs
       for everybody, and the per-user registrations belong to each
@@ -422,8 +467,8 @@
     <DirectoryRef Id="TARGETDIR">
       <Component Id="RemovePerUserRegistrations" Guid="33CAE9F4-9392-4A08-941F-B781A9116FF5">
         <RegistryValue Root="HKCU" Key="Software\Liro\Bridge" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
-        <RemoveRegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="LiroBridge" />
         <RemoveRegistryKey Root="HKCU" Key="Software\Classes\SystemFileAssociations\.pdf\shell\LiroBridgeSign" Action="removeOnUninstall" />
+        <RemoveRegistryKey Root="HKCU" Key="Software\Classes\liro-bridge" Action="removeOnUninstall" />
       </Component>
     </DirectoryRef>
     <?endif?>
@@ -469,10 +514,16 @@
       Start menu. asyncNoWait because the tray agent does not exit:
       waiting for it would hang the installer for as long as they use
       it.
+
+      With installed: the agent this starts first ends every older one
+      in the session and its windows, because nothing else does. Windows
+      Installer's own attempt cannot reach them (see LIROSIGNING above),
+      so without it the old program ran on from a file already replaced,
+      and in 0.9.4's first build beside the new one.
     -->
     <CustomAction Id="LaunchAgent"
                   FileKey="LiroBridgeExeFile"
-                  ExeCommand="tray"
+                  ExeCommand="tray --installed"
                   Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
 
     <InstallExecuteSequence>

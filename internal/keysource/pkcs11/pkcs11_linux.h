@@ -17,6 +17,13 @@
 #include <stddef.h>
 #include <p11-kit/pkcs11.h>
 
+/* Loads the module at path. On failure *handle is NULL and *why the
+ * loader's own words, for the caller to free, or NULL if it had none.
+ *
+ * One function because dlerror() answers for the thread it is called on,
+ * and Go may continue a goroutine on another thread between two calls into
+ * C: the reason was lost, and with it the sentence a person reads (D51). */
+void liro_load(const char *path, void **handle, char **why);
 CK_RV liro_get_function_list(void *handle, CK_FUNCTION_LIST_PTR *out);
 CK_RV liro_initialize(CK_FUNCTION_LIST_PTR l, CK_BBOOL os_locking);
 CK_RV liro_finalize(CK_FUNCTION_LIST_PTR l);

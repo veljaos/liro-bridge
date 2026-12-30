@@ -288,7 +288,7 @@ func (sf *subsetFont) buildHhea(numGlyphs uint16) []byte {
 // shifted it 78 units right, leaving its ink ending at 260 of its 273
 // advance and crowding whatever followed. Cyrillic О has xMin 60 and
 // was shifted 60 units left, opening a gap before it. Both appear in
-// one word: "ТЕСТОЈЕВИЋ" rendered with a visible gap between О and Ј
+// one ending: "-ОЈЕВИЋ" rendered with a visible gap between О and Ј
 // and none at all between Ј and Е, which is what the owner reported
 // from a signed document.
 //

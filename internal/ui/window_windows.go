@@ -331,7 +331,21 @@ func (w *window) create(t *uiThread, opts Options) error {
 		// thread, which is what closes closedCh (wndProc's wmDestroy
 		// case, below) — no separate call needed here.
 		_, _, _ = procDestroyWindow.Call(hwnd)
+		// This path never reaches WM_CLOSE, which is where the success
+		// path gives the two icons back; without this a window that
+		// failed to open kept six GDI objects (C21, [[D-457]]).
+		destroyWindowIcons(w.iconSmall, w.iconBig)
+		w.iconSmall, w.iconBig = 0, 0
 		return err
+	}
+
+	// Settings is taller than many screens. What does not fit is the
+	// page's to scroll; its buttons have to be on the screen.
+	if r, ok := windowRect(hwnd); ok {
+		if area, ok := workAreaFor(hwnd); ok &&
+			(r.Top < area.Top || r.Bottom > area.Bottom || r.Left < area.Left || r.Right > area.Right) {
+			w.setClientSize(opts.Width, opts.Height)
+		}
 	}
 
 	showAndFocusWindow(hwnd, opts.AlwaysOnTop)
@@ -619,6 +633,45 @@ func wndProc(hwnd uintptr, msg uint32, wparam, lparam uintptr) uintptr {
 		}
 		return 0
 
+	case wmSetFocus, wmActivate:
+		// D55/D-504: put the keyboard inside the page.
+		//
+		// The host window took focus and kept it — showAndFocusWindow
+		// calls SetFocus on the host, a click inside the page focuses
+		// the host too (measured: GetGUIThreadInfo named
+		// LiroBridgeWindow, never Chrome_RenderWidgetHostHWND), and
+		// nothing ever handed focus on. So every key this program's
+		// windows received died in DefWindowProc, and the "Escape
+		// cancels" listener that origin.js, pairing.js, consent.js,
+		// main.js, certificates.js, auditlog.js, place.js and stamp.js
+		// all register — and which F5 §5.6 promises on all of them —
+		// had never once been reached by a person on Windows.
+		//
+		// Both messages, not one: WM_ACTIVATE arrives when the window
+		// comes forward from another application, WM_SETFOCUS when
+		// focus lands on the host from within this one, and D-504
+		// pressed Escape after both.
+		//
+		// On wmActivate, only when the window is being activated rather
+		// than deactivated: wparam is WA_INACTIVE (0) when it is losing
+		// activation, and moving focus into the page then would be
+		// taking focus from whatever is gaining it.
+		if msg == wmActivate && wparam == 0 {
+			return defWindowProc(hwnd, msg, wparam, lparam)
+		}
+		if w.controller != 0 && !w.tearingDown {
+			if err := controllerMoveFocus(w.controller, moveFocusReasonProgrammatic); err != nil {
+				// Not fatal and not silent: a window whose page has no
+				// keyboard still works with the mouse and the X, which
+				// is exactly the state D-504 measured and nobody could
+				// see from a log.
+				slog.Warn("ui: moving focus into the page failed, so keys will not reach it", "error", err)
+			}
+		}
+		// DefWindowProc still runs: the host's own focus bookkeeping is
+		// not this handler's to replace.
+		return defWindowProc(hwnd, msg, wparam, lparam)
+
 	case wmTimer:
 		if wparam == dropWatchTimerID {
 			w.watchDropSurface()
@@ -696,9 +749,14 @@ func wndProc(hwnd uintptr, msg uint32, wparam, lparam uintptr) uintptr {
 		if w.owner != 0 {
 			enableWindow(w.owner, true)
 		}
-		w.closeWebView()
-		// Give the drop registrations back before the apartment holding
-		// them goes away. Harmless when nothing was registered.
+		// Give the drop registrations back while the windows they are on
+		// still exist — before the controller is closed, not after.
+		// ICoreWebView2Controller::Close takes the browser's own windows
+		// away, and four of the five targets are on those; a revoke on a
+		// window that is gone fails, OLE keeps the reference
+		// RegisterDragDrop took, and the target — with this *window its
+		// callback captures — stayed pinned for the life of the process
+		// (C21, [[D-457]]). Harmless when nothing was registered.
 		if w.onFilesDropped != nil {
 			// The watch first: it is the only thing that adds to
 			// dropTargets after creation, and it must not run again
@@ -708,6 +766,7 @@ func wndProc(hwnd uintptr, msg uint32, wparam, lparam uintptr) uintptr {
 			w.dropTargets = nil
 			setDragAcceptFiles(hwnd, false)
 		}
+		w.closeWebView()
 		_, _, _ = procDestroyWindow.Call(hwnd)
 		// The two icons WM_SETICON handed this window are this
 		// package's to free, and only now that the window is gone —
@@ -870,33 +929,36 @@ func (w *window) Navigate(page string) error {
 			return
 		}
 		pumpUntil(func() bool { return w.navHandler.done || w.tearingDown })
+
+		// The browser's own child windows are what a drop lands on, and a
+		// navigation rebuilds that tree — so the registrations made for
+		// the previous page are given back and made again for this one.
+		// Without this, dropping a file worked until the first step of a
+		// flow and never again.
+		//
+		// Here, on the window's own thread, and not after the wait on the
+		// caller's goroutine where it used to be: RegisterDragDrop binds a
+		// target to the calling thread's OLE apartment and fails on a
+		// thread with none, and w.dropTargets is the UI thread's — the
+		// drop watch reads and appends to it there (C21, [[D-457]]).
+		if w.onFilesDropped != nil && !w.tearingDown {
+			revokeDropTargets(w.dropTargets)
+			w.dropTargets = registerDropTargets(w.hwnd, func(paths []string) {
+				w.queueEvent(windowEvent{dropped: paths})
+			})
+			if len(w.dropTargets) == 0 {
+				slog.Error("ui: this window will not accept dropped files after navigating", "page", page)
+			}
+		}
 		result <- nil
 	})
 
 	select {
 	case err := <-result:
-		if err != nil {
-			return err
-		}
+		return err
 	case <-w.closedCh:
 		return ErrWindowClosed
 	}
-
-	// The browser's own child windows are what a drop lands on, and a
-	// navigation rebuilds that tree — so the registrations made for the
-	// previous page are given back and made again for this one.
-	// Without this, dropping a file worked until the first step of a
-	// flow and never again.
-	if w.onFilesDropped != nil {
-		revokeDropTargets(w.dropTargets)
-		w.dropTargets = registerDropTargets(w.hwnd, func(paths []string) {
-			w.queueEvent(windowEvent{dropped: paths})
-		})
-		if len(w.dropTargets) == 0 {
-			slog.Error("ui: this window will not accept dropped files after navigating", "page", page)
-		}
-	}
-	return nil
 }
 
 // Resize implements Window.Resize (window.go).
@@ -913,38 +975,54 @@ func (w *window) Resize(widthPts, heightPts int) error {
 	done := make(chan struct{})
 	w.invoke(func() {
 		defer close(done)
-		w.widthPts, w.heightPts = widthPts, heightPts
-		dpi := getDpiForWindow(w.hwnd)
-		clientW, clientH := scaleForDPI(widthPts, dpi), scaleForDPI(heightPts, dpi)
-
-		r := rect{Left: 0, Top: 0, Right: clientW, Bottom: clientH}
-		style := uintptr(wsPopup | wsCaption | wsSysMenu)
-		_, _, _ = procAdjustWindowRectEx.Call(uintptr(unsafe.Pointer(&r)), style, 0, 0)
-		winW, winH := r.Right-r.Left, r.Bottom-r.Top
-
-		x, y := int32(0), int32(0)
-		if cur, ok := windowRect(w.hwnd); ok {
-			cx := cur.Left + (cur.Right-cur.Left)/2
-			cy := cur.Top + (cur.Bottom-cur.Top)/2
-			x, y = cx-winW/2, cy-winH/2
-		}
-		if area, ok := workAreaFor(w.hwnd); ok {
-			x = clampInt32(x, area.Left, area.Right-winW)
-			y = clampInt32(y, area.Top, area.Bottom-winH)
-		}
-		setWindowPos(w.hwnd, 0, x, y, winW, winH, 0)
-
-		if w.controller != 0 {
-			if err := controllerSetBounds(w.controller, 0, 0, clientW, clientH); err != nil {
-				slog.Warn("ui: resizing WebView2 bounds failed", "error", err)
-			}
-		}
+		w.setClientSize(widthPts, heightPts)
 	})
 	select {
 	case <-done:
 		return nil
 	case <-w.closedCh:
 		return ErrWindowClosed
+	}
+}
+
+// setClientSize is Resize on the window's own thread, and what create uses
+// for a window that would open past the edge of its screen.
+func (w *window) setClientSize(widthPts, heightPts int) {
+	w.widthPts, w.heightPts = widthPts, heightPts
+	dpi := getDpiForWindow(w.hwnd)
+	clientW, clientH := scaleForDPI(widthPts, dpi), scaleForDPI(heightPts, dpi)
+
+	r := rect{Left: 0, Top: 0, Right: clientW, Bottom: clientH}
+	style := uintptr(wsPopup | wsCaption | wsSysMenu)
+	_, _, _ = procAdjustWindowRectEx.Call(uintptr(unsafe.Pointer(&r)), style, 0, 0)
+	winW, winH := r.Right-r.Left, r.Bottom-r.Top
+
+	// No larger than the work area either: past it, what a window
+	// has at its bottom is under the taskbar or off the screen, and
+	// those are its buttons.
+	area, haveArea := workAreaFor(w.hwnd)
+	if haveArea {
+		overW, overH := max(0, winW-(area.Right-area.Left)), max(0, winH-(area.Bottom-area.Top))
+		winW, winH = winW-overW, winH-overH
+		clientW, clientH = clientW-overW, clientH-overH
+	}
+
+	x, y := int32(0), int32(0)
+	if cur, ok := windowRect(w.hwnd); ok {
+		cx := cur.Left + (cur.Right-cur.Left)/2
+		cy := cur.Top + (cur.Bottom-cur.Top)/2
+		x, y = cx-winW/2, cy-winH/2
+	}
+	if haveArea {
+		x = clampInt32(x, area.Left, area.Right-winW)
+		y = clampInt32(y, area.Top, area.Bottom-winH)
+	}
+	setWindowPos(w.hwnd, 0, x, y, winW, winH, 0)
+
+	if w.controller != 0 {
+		if err := controllerSetBounds(w.controller, 0, 0, clientW, clientH); err != nil {
+			slog.Warn("ui: resizing WebView2 bounds failed", "error", err)
+		}
 	}
 }
 

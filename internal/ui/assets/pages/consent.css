@@ -84,6 +84,47 @@ main {
   overflow-wrap: anywhere;
 }
 
+/* Names in the open: never cut and never behind a scroll. What does not
+   fit is counted under them (consent.js). */
+#open-name-list {
+  margin: 0;
+  padding-left: var(--liro-space-4);
+}
+
+#open-name-list li {
+  overflow-wrap: anywhere;
+}
+
+/* A name that opens its document looks like what it is: something to
+   press, and still a name that is read whole. */
+.document-name {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--liro-color-brand-active);
+  text-decoration: underline;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.document-name:hover {
+  color: var(--liro-color-brand);
+}
+
+#documents-note,
+#documents-problem {
+  margin: 0;
+}
+
+#open-name-more {
+  margin: 0;
+  font-weight: var(--liro-font-weight-semibold);
+}
+
 #file-list {
   margin: 0;
   padding-left: var(--liro-space-4);
@@ -93,6 +134,11 @@ main {
 
 #file-list li {
   word-break: break-all;
+}
+
+#pin-stays,
+#other-programs {
+  margin: 0;
 }
 
 .actions {

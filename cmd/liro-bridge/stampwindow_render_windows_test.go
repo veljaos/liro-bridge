@@ -491,13 +491,16 @@ func TestStampWindowFitsBothRolesWithoutScrolling(t *testing.T) {
 					t.Fatalf("PostJSON(role %v, %s, method %s): %v", role, locale, method, err)
 				}
 
-				scrolls := evalBool(t, win,
-					"document.querySelector('.stamp-form').scrollHeight > document.querySelector('.stamp-form').clientHeight + 1")
-				if scrolls {
-					h := evalNumber(t, win, "document.querySelector('.stamp-form').scrollHeight")
-					cH := evalNumber(t, win, "document.querySelector('.stamp-form').clientHeight")
-					t.Errorf("role %v, %s, method %s at %d points scrolls: %v of %v visible",
-						role, locale, method, roleHeight, cH, h)
+				// The form takes whatever height the window has left, so what
+				// a low screen took from the window (CI's is one) is exactly
+				// what the form may be short of. Anything more is the size
+				// constant being too small.
+				h := evalNumber(t, win, "document.querySelector('.stamp-form').scrollHeight")
+				cH := evalNumber(t, win, "document.querySelector('.stamp-form').clientHeight")
+				taken := max(0, float64(roleHeight)-evalNumber(t, win, "window.innerHeight"))
+				if h > cH+taken+1 {
+					t.Errorf("role %v, %s, method %s at %d points scrolls: %v of %v visible, and the screen took %v",
+						role, locale, method, roleHeight, cH, h, taken)
 				}
 				assertNoPageScroll(t, win)
 				bottom := evalNumber(t, win, "document.getElementById('save-btn').getBoundingClientRect().bottom")

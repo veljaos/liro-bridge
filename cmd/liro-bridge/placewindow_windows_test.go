@@ -534,8 +534,7 @@ func TestTwoHundredPagesDoesNotRenderTwoHundredPages(t *testing.T) {
 		t.Fatal(err)
 	}
 	scratch := t.TempDir()
-	s := &placeSession{doc: doc, scratch: scratch, stampW: 190, stampH: 48,
-		notes: map[string]int{}, rendered: map[string]string{}}
+	s := &placeSession{pageImages: newPageImages(doc, scratch), stampW: 190, stampH: 48}
 
 	started := time.Now()
 	if _, err := s.render(100, 1); err != nil {
@@ -569,8 +568,7 @@ func TestChangingTheZoomDiscardsTheCachedImages(t *testing.T) {
 		t.Fatal(err)
 	}
 	scratch := t.TempDir()
-	s := &placeSession{doc: doc, scratch: scratch, stampW: 190, stampH: 48,
-		notes: map[string]int{}, rendered: map[string]string{}}
+	s := &placeSession{pageImages: newPageImages(doc, scratch), stampW: 190, stampH: 48}
 
 	if _, err := s.render(2, 1); err != nil {
 		t.Fatal(err)
@@ -610,8 +608,7 @@ func TestTheSamePageAtTheSameZoomIsDrawnOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	scratch := t.TempDir()
-	s := &placeSession{doc: doc, scratch: scratch, stampW: 190, stampH: 48,
-		notes: map[string]int{}, rendered: map[string]string{}}
+	s := &placeSession{pageImages: newPageImages(doc, scratch), stampW: 190, stampH: 48}
 
 	first, err := s.render(2, 1.5)
 	if err != nil {

@@ -32,7 +32,7 @@ stage=dist/linux/stage
 rm -rf "$stage"
 mkdir -p "$stage" "$out"
 
-commit=$(git rev-parse --short HEAD 2>/dev/null || echo none)
+commit=$(git describe --always --dirty --match= 2>/dev/null || echo none)
 build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 echo "building liro-bridge ($version, $commit)"

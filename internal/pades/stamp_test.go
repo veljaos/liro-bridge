@@ -112,7 +112,7 @@ func newPNORSSession(t *testing.T) *pnorsSession {
 			ExtraNames: []pkix.AttributeTypeAndValue{
 				{Type: oidGivenNameStamp, Value: "МИЉАН"},
 				{Type: oidSurnameStamp, Value: "ТЕСТОЈЕВИЋ"},
-				{Type: oidSerialNumberStamp, Value: "PNORS-0000000001234"},
+				{Type: oidSerialNumberStamp, Value: "PNORS-0000000000000"},
 				{Type: oidSerialNumberStamp, Value: "IDCRS-998877"},
 			},
 		},

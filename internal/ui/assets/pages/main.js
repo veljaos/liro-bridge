@@ -242,6 +242,13 @@
       ul.appendChild(li);
     });
 
+    // D56: the whole row goes, label included, when nothing was signed.
+    // Setting only the value would leave "Sačuvano u" with a blank
+    // beside it, which reads as a field that failed to fill rather than
+    // as a batch that produced nothing.
+    document.getElementById("report-output-row").hidden = payload.outputHidden === true;
+    // A sentence of its own has no label in front of it.
+    document.getElementById("report-output-label").hidden = payload.outputSentence === true;
     window.liroSetText(document.getElementById("report-output"), payload.outputText || "");
     var level = document.getElementById("report-level");
     window.liroSetText(level, payload.levelText || "");
@@ -249,6 +256,13 @@
     var levelNote = document.getElementById("report-level-note");
     window.liroSetText(levelNote, payload.levelNote || "");
     levelNote.hidden = !payload.levelNote;
+    document.getElementById("report-timestamp-row").hidden = !payload.timestampText;
+    var stampedBy = document.getElementById("report-timestamp");
+    window.liroSetText(stampedBy, payload.timestampText || "");
+    stampedBy.className = "liro-text-small" + (payload.timestampIntent ? " report-notice liro-outcome-" + payload.timestampIntent : "");
+    var timestampNote = document.getElementById("report-timestamp-note");
+    window.liroSetText(timestampNote, payload.timestampNote || "");
+    timestampNote.hidden = !payload.timestampNote;
     document.getElementById("report-open-btn").disabled = !payload.canOpenOutput;
     // Signing more means going back to a document list, which a run
     // that brought its own documents does not have.
@@ -263,7 +277,11 @@
     // Asked after the approval, so the flow is past its steps.
     window.liroRenderStep(null);
     if (ask.state === "tsaChoice") {
+      window.liroSetText(document.getElementById("tsa-title"), ask.tsaTitleText || "");
       window.liroSetText(document.getElementById("tsa-reason"), ask.tsaReasonText || "");
+      window.liroSetText(document.getElementById("tsa-explain"), ask.tsaExplainText || "");
+      // Go decides when (offersWithoutTimestamp); absent means not offered.
+      document.getElementById("tsa-without-btn").hidden = ask.offerWithoutTimestamp !== true;
       show("state-tsachoice");
       // Nothing that proceeds is focused first: Cancel gets it, the
       // same rule F5 §5.6 applies to Approve on the certificate step.

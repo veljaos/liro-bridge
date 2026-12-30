@@ -31,8 +31,10 @@ import (
 type settingsFormState struct {
 	Action                string `json:"action"`
 	RevokeAppID           string `json:"revokeAppId"`
+	RemoveOrigin          string `json:"removeOrigin"`
 	Locale                string `json:"locale"`
 	StartWithWindows      bool   `json:"startWithWindows"`
+	TimestampChoice       string `json:"timestampChoice"`
 	TSAURL                string `json:"tsaURL"`
 	TSAUser               string `json:"tsaUser"`
 	TSAPassword           string `json:"tsaPassword"`
@@ -70,12 +72,15 @@ func settingsOnOpening(fallback config.Config, pairings *api.Pairings, secrets p
 var settingsClosedFromOutside = ui.Message{Type: ui.MessageTypeCancel, Trigger: ui.TriggerClosedFromOutside}
 
 // logSettingsMessage is where a message gets to, in the log (D-373), and
-// since D34 how a close came about: Zatvori — the page's only cancel —
-// with what fired it, or the window closed from outside.
+// since D34 how a close came about: Zatvori with what fired it, Escape,
+// which the page sends with no trigger (D-532), or the window closed from
+// outside.
 func logSettingsMessage(msg ui.Message) {
 	switch {
 	case msg.Trigger == ui.TriggerClosedFromOutside:
 		slog.Info("settings: the window was closed from outside the page, not by Zatvori")
+	case msg.Type == ui.MessageTypeCancel && msg.Trigger == "":
+		slog.Info("settings: Escape sent cancel")
 	case msg.Type == ui.MessageTypeCancel:
 		slog.Info("settings: Zatvori sent cancel", "trigger", msg.Trigger)
 	default:
@@ -202,7 +207,7 @@ func handleSettingsAction(win ui.Window, c *i18n.Catalogue, cfg config.Config, p
 		newCfg.ExplorerMenuEnabled = explorerMenuSetting(runtime.GOOS, cfg.ExplorerMenuEnabled, state.ExplorerMenu)
 		newCfg.DocumentSigningEnabled = state.DocumentSigning
 		newCfg.CertificateListingEnabled = state.CertificateListing
-		newCfg.SignatureLevel = state.SignatureLevel
+		applyTimestampAndLevel(&newCfg, state)
 		newCfg.UpdateCheckEnabled = state.CheckUpdatesDaily
 		if err := config.Save(config.DefaultPath(), newCfg); err != nil {
 			slog.Warn("settings: saving config failed", "error", err)
@@ -243,6 +248,19 @@ func handleSettingsAction(win ui.Window, c *i18n.Catalogue, cfg config.Config, p
 		})
 		postWindowStatus(win, text, ui.IntentPositive)
 		return false
+	case "removeCloudOrigin":
+		// F14 §2: the server's next link asks again. A request of its
+		// already on screen is not touched — it was allowed when it came.
+		if err := cloudOrigins().Remove(state.RemoveOrigin); err != nil {
+			slog.Warn("settings: removing an allowed server failed", "error", err)
+			return false
+		}
+		slog.Info("settings: an allowed server was removed", "origin", state.RemoveOrigin)
+		_ = win.PostJSON(map[string]any{
+			"type":         "cloudOrigins",
+			"cloudOrigins": jsCloudOrigins(cloudOrigins()),
+		})
+		return false
 	case "stampSettings":
 		// F6 §6: the stamp window, reachable from Settings as well as
 		// from the main window. Settings stays open behind it, owned by
@@ -273,6 +291,20 @@ func handleSettingsAction(win ui.Window, c *i18n.Catalogue, cfg config.Config, p
 	default:
 		return false
 	}
+}
+
+// applyTimestampAndLevel writes the two answers that are one decision.
+// "No timestamp" is B-B, so choosing it sets the level (DECISION 4,
+// D-519) and the level list, which is hidden then, is not read.
+func applyTimestampAndLevel(cfg *config.Config, state settingsFormState) {
+	cfg.TimestampChoice = state.TimestampChoice
+	cfg.SignatureLevel = state.SignatureLevel
+	if state.TimestampChoice == config.TimestampNone {
+		cfg.SignatureLevel = "b-b"
+	}
+	// A level saved from here was chosen (D-476); only the best
+	// available, the empty value, was not.
+	cfg.SignatureLevelChosen = cfg.SignatureLevel != ""
 }
 
 // startAtLoginKey is the catalogue key for the autostart row's label.
@@ -312,12 +344,18 @@ func buildSettingsInit(c *i18n.Catalogue, cfg config.Config, pairings []api.Pair
 			"settings.language_label":                 c.T("settings.language_label"),
 			"settings.start_with_windows":             c.T(startAtLoginKey(runtime.GOOS)),
 			"settings.tsa_label":                      c.T("settings.tsa_label"),
+			"settings.tsa_not_chosen":                 c.T("settings.tsa_not_chosen"),
+			"settings.tsa_qualified":                  c.T("settings.tsa_qualified"),
+			"settings.tsa_qualified_recipient":        c.T("settings.tsa_qualified_recipient"),
+			"settings.tsa_free":                       c.T("settings.tsa_free"),
+			"settings.tsa_free_recipient":             c.T("settings.tsa_free_recipient"),
+			"settings.tsa_none":                       c.T("settings.tsa_none"),
+			"settings.tsa_none_recipient":             c.T("settings.tsa_none_recipient"),
+			"settings.tsa_other":                      c.T("settings.tsa_other"),
+			"settings.tsa_other_recipient":            c.T("settings.tsa_other_recipient"),
 			"settings.tsa_custom_url_placeholder":     c.T("settings.tsa_custom_url_placeholder"),
-			"settings.tsa_preset_freetsa":             c.T("settings.tsa_preset_freetsa"),
-			"settings.tsa_preset_freetsa_warning":     c.T("settings.tsa_preset_freetsa_warning"),
-			"settings.tsa_preset_rsgov":               c.T("settings.tsa_preset_rsgov"),
-			"settings.tsa_preset_rsgov_note":          c.T("settings.tsa_preset_rsgov_note"),
 			"settings.tsa_url_label":                  c.T("settings.tsa_url_label"),
+			"settings.tsa_url_hint":                   c.T("settings.tsa_url_hint"),
 			"settings.export_choose_folder":           c.T("settings.export_choose_folder"),
 			"settings.tsa_user_label":                 c.T("settings.tsa_user_label"),
 			"settings.tsa_password_label":             c.T("settings.tsa_password_label"),
@@ -334,9 +372,9 @@ func buildSettingsInit(c *i18n.Catalogue, cfg config.Config, pairings []api.Pair
 			"settings.certificate_listing_hint":       c.T("settings.certificate_listing_hint"),
 			"settings.stamp_settings":                 c.T("settings.stamp_settings"),
 			"settings.signature_level_label":          c.T("settings.signature_level_label"),
-			"settings.level_bb":                       c.T("settings.level_bb"),
 			"settings.level_bt":                       c.T("settings.level_bt"),
 			"settings.level_blt":                      c.T("settings.level_blt"),
+			"settings.level_best":                     c.T("settings.level_best"),
 			"settings.export_audit_log":               c.T("settings.export_audit_log"),
 			"settings.check_updates_now":              c.T("settings.check_updates_now"),
 			"settings.check_updates_daily":            c.T("settings.check_updates_daily"),
@@ -348,11 +386,14 @@ func buildSettingsInit(c *i18n.Catalogue, cfg config.Config, pairings []api.Pair
 			"settings.pairings_empty":                 c.T("settings.pairings_empty"),
 			"settings.pairings_revoke":                c.T("settings.pairings_revoke"),
 			"settings.secret_store_label":             c.T("settings.secret_store_label"),
+			"settings.cloud_origins_title":            c.T("settings.cloud_origins_title"),
+			"settings.cloud_origins_empty":            c.T("settings.cloud_origins_empty"),
+			"settings.cloud_origins_remove":           c.T("settings.cloud_origins_remove"),
 		},
 		"model": map[string]any{
-			"tsaPresets":            tsaPresets(),
 			"locale":                cfg.Locale,
 			"startWithWindows":      cfg.StartWithWindows,
+			"timestampChoice":       cfg.ShownTimestampChoice(),
 			"tsaURL":                cfg.TSAURL,
 			"tsaUser":               cfg.TSAUser,
 			"tsaPassword":           cfg.TSAPassword,
@@ -366,46 +407,12 @@ func buildSettingsInit(c *i18n.Catalogue, cfg config.Config, pairings []api.Pair
 			"certificateListing":    cfg.CertificateListingEnabled,
 			"signatureLevel":        cfg.SignatureLevel,
 			"checkUpdatesDaily":     cfg.UpdateCheckEnabled,
-			"version":               version,
+			"version":               markTrialHere(c, version),
 			"secretStoreText":       secretStoreSentence(c, secrets),
 			"secretStoreFallback":   secrets.Mechanism == "" || secrets.Fallback,
 			"pairings":              jsPairings(c, pairings),
+			"cloudOrigins":          jsCloudOrigins(cloudOrigins()),
 		},
-	}
-}
-
-// tsaPresetFreeTSA and tsaPresetRSGOV are Task 1c's two named timestamp
-// authorities. Neither is a default: config.Default's TSAURL is empty
-// and stays empty, and neither radio is preselected — these are
-// shortcuts for filling in the URL field, not a policy about which
-// authority to use (Task 1a).
-//
-// freetsa.org's endpoint was verified directly: one RFC 3161 request
-// over SHA-256 returned HTTP 200, Content-Type
-// application/timestamp-reply, PKIStatus granted.
-//
-// tsa.gov.rs is the RS-GOV TSA of the Office for Information
-// Technologies and eGovernment — the authority that timestamped the
-// real MUP-signed document in testdata/pdfs/local/mup.pdf (signer
-// certificate CN "RS-GOV TSA-3 200103828", TSTInfo policy
-// 1.3.6.1.4.1.55016.1.1.0, exactly SPEC §12.7's OID). The address is
-// the one its operator publishes on the eUprava service page for the
-// service; probing it is recorded in docs/decisions.md, including that
-// it is contract-gated and was returning a maintenance page when
-// probed.
-const (
-	tsaPresetFreeTSA = "https://freetsa.org/tsr"
-	tsaPresetRSGOV   = "https://tsa.gov.rs/"
-)
-
-// tsaPresets is what the settings page renders as its two preset rows.
-// The URL travels to the page so the page never has to know one, and
-// so a preset row and the free-text field can never disagree about
-// what a preset means.
-func tsaPresets() []map[string]string {
-	return []map[string]string{
-		{"id": "freetsa", "url": tsaPresetFreeTSA},
-		{"id": "rsgov", "url": tsaPresetRSGOV},
 	}
 }
 
@@ -435,6 +442,8 @@ func secretStoreSentence(c *i18n.Catalogue, d platform.SecretStoreDescription) s
 		return c.T("settings.secret_store_keyring")
 	case platform.MechanismDPAPI:
 		return c.T("settings.secret_store_dpapi")
+	case platform.MechanismKeychain:
+		return c.T("settings.secret_store_keychain")
 	case platform.MechanismEncryptedFile:
 		if d.Reason != "" {
 			return c.T("settings.secret_store_file") + ": " + d.Reason

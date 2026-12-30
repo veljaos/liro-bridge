@@ -40,7 +40,7 @@ func postConsent(t *testing.T, win ui.Window, c *i18n.Catalogue) {
 	t.Helper()
 	vm := consent.BuildViewModel(consent.ApplicationLocal, [][]byte{{1}}, []string{"ugovor.pdf"},
 		[]classify.Info{stampTestCertificate()})
-	if err := win.PostJSON(buildConsentInit(c, vm, "")); err != nil {
+	if err := win.PostJSON(buildConsentInit(c, vm, "", "")); err != nil {
 		t.Fatalf("PostJSON: %v", err)
 	}
 }
@@ -218,30 +218,28 @@ func TestInteractiveLevelMapsConfiguredLevels(t *testing.T) {
 	}
 }
 
-// TestSettingsOffersThreeLevelsWithBBFirst is Task 3 in the window: the
-// user who does not want a timestamp has something to choose, and it
-// is the first option.
-func TestSettingsOffersThreeLevelsWithBBFirst(t *testing.T) {
+// TestSettingsOffersThreeLevelsAndNoTimestampIsTheFourth: B-B is not in
+// the level list since D-531; it is "no timestamp" in the list above it,
+// so the two cannot contradict each other. The best available is the
+// default, and is saved back empty, not as a level (D-476).
+func TestSettingsOffersThreeLevelsAndNoTimestampIsTheFourth(t *testing.T) {
 	c := i18n.Load("sr-Latn")
-	cfg := populatedSettings() // SignatureLevel "b-b"
-	win, _ := sharedSettingsWindow(t, c, cfg)
+	win, _ := sharedSettingsWindow(t, c, populatedSettings())
 
 	values := evalString(t, win,
 		"Array.prototype.map.call(document.querySelectorAll('input[name=level]'),function(r){return r.value}).join(',')")
-	if want := "b-b,b-t,b-lt"; values != want {
-		t.Errorf("level radios = %q, want %q (B-B first)", values, want)
-	}
-	if got := evalString(t, win, "document.querySelector('input[name=level]:checked').value"); got != "b-b" {
-		t.Errorf("with b-b configured, the checked radio is %q", got)
-	}
-	if got := evalString(t, win, "document.querySelector('[data-i18n=\"settings.level_bb\"]').textContent"); got != c.T("settings.level_bb") {
-		t.Errorf("B-B label = %q, want %q", got, c.T("settings.level_bb"))
+	if want := "b-t,b-lt,"; values != want {
+		t.Errorf("level radios = %q, want %q", values, want)
 	}
 
-	// And the form reports it back — the value that is actually saved.
-	state := collectSettingsState(t, win)
-	if state.SignatureLevel != "b-b" {
-		t.Errorf("__liroCollectState reported level %q, want b-b", state.SignatureLevel)
+	best := populatedSettings()
+	best.SignatureLevel = ""
+	win, _ = sharedSettingsWindow(t, c, best)
+	if got := evalString(t, win, "document.querySelector('input[name=level]:checked').id"); got != "level-best" {
+		t.Errorf("with the best available configured, the checked radio is %q", got)
+	}
+	if state := collectSettingsState(t, win); state.SignatureLevel != "" {
+		t.Errorf("the best available was collected as %q, want empty", state.SignatureLevel)
 	}
 }
 

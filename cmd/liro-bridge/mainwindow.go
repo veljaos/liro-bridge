@@ -142,6 +142,16 @@ type mainWindow struct {
 	// a stamp on and no method to ask about.
 	hashesOnly bool
 
+	// requestedLevel is the level this batch was set to reach, kept so
+	// the report can say when what was reached fell short of it (C26,
+	// D-469). Empty until a batch starts, and for the best available,
+	// which asked for no level (D-476).
+	requestedLevel pades.Level
+
+	// levelRequested is levelIsARequest for this batch, decided when it
+	// starts (D-476).
+	levelRequested bool
+
 	// signedAnything is true once the run has begun, which is what
 	// separates "the person did not approve" from "the batch happened
 	// and this is what came of it". Set at the moment the card session
@@ -215,6 +225,9 @@ type mainWindow struct {
 	// They are indistinguishable, to anyone reading the log later, from
 	// real signing sessions.
 	auditStore func() (*audit.Store, error)
+
+	// now is the clock the card session's limits are counted by.
+	now func() time.Time
 
 	// gather is the certificate enumeration, a field for the same
 	// reason auditStore is one: the states this window now has to be
@@ -316,6 +329,7 @@ func newMainWindow(cfg config.Config, locale string) *mainWindow {
 		cfg:        cfg,
 		method:     stampMethodOf(cfg),
 		auditStore: newAuditStore,
+		now:        time.Now,
 		gather:     interactiveGather,
 		doors:      ownDoors(cfg),
 
@@ -408,7 +422,7 @@ var newNotifier = platform.NewNotifier
 func (m *mainWindow) open(ctx context.Context, inbox *jobs.Inbox, first flowStep) int {
 	width, height := m.sizeOf(first)
 	win, err := newUIWindow(ui.Options{
-		Title:  m.c.T("main.title"),
+		Title:  markTrialHere(m.c, m.c.T("main.title")),
 		Width:  width,
 		Height: height,
 		// A window that begins at the approval is one somebody is
@@ -499,9 +513,13 @@ func (m *mainWindow) open(ctx context.Context, inbox *jobs.Inbox, first flowStep
 		// hundred and twenty seconds, and none of them is spent on
 		// enumerating a smart card or creating a WebView2 instance
 		// (F7 §7.4).
-		m.remote.deadline = time.Now().Add(ConsentTimeout)
+		//
+		// A server's request opens its window before the card has been
+		// read; its clock starts when the certificates are in it (loop).
 		defer m.remote.endCountdown()
-		go m.watchConsentDeadline()
+		if m.listing == nil {
+			m.startConsentClock()
+		}
 	}
 
 	m.loop(ctx)
@@ -659,22 +677,8 @@ func (m *mainWindow) loop(ctx context.Context) {
 			// ever, so clearing the field is what takes this case out
 			// of the select once the one answer has arrived.
 			m.listing = nil
-			select {
-			case <-m.closed:
-				// The window went away while the machine was still
-				// being asked. Nobody was told anything and nobody
-				// refused anything, so the answer is dropped rather
-				// than applied — and, in particular, not posted into a
-				// closed window, which would log an ERROR about a race
-				// that is ordinary. Measured on the runner, where
-				// closing the window the instant it appears is exactly
-				// what the regression test does.
+			if done := m.listingArrived(l); done {
 				return
-			default:
-			}
-			m.applyListing(l)
-			if m.step == stepCertificate && !m.showingReport && !m.failed {
-				m.postCertificateStep()
 			}
 		case paths := <-m.dropped:
 			// Documents are added at the step that is about them.
@@ -732,6 +736,38 @@ func (m *mainWindow) loop(ctx context.Context) {
 	}
 }
 
+// listingArrived puts the certificates into a window that was opened
+// before they were known. It returns true when there is nothing more for
+// the window to do.
+func (m *mainWindow) listingArrived(l certificateListing) (done bool) {
+	select {
+	case <-m.closed:
+		// The window went away while the machine was still being asked.
+		// Nobody was told anything and nobody refused anything, so the
+		// answer is dropped rather than applied — and, in particular, not
+		// posted into a closed window, which would log an ERROR about a
+		// race that is ordinary. Measured on the runner, where closing the
+		// window the instant it appears is exactly what the regression
+		// test does.
+		return true
+	default:
+	}
+	m.applyListing(l)
+	if m.remote != nil {
+		if code, why := m.narrowToRequest(l.err); code != "" {
+			// Nothing to ask about, so the window goes, and the person is
+			// told why by whoever brought them here.
+			m.remote.code, m.remote.notShown = code, why
+			return true
+		}
+		m.startConsentClock()
+	}
+	if m.step == stepCertificate && !m.showingReport && !m.failed {
+		m.postCertificateStep()
+	}
+	return false
+}
+
 // mainAction is what the page recorded before sending its one approve
 // message (D-083: the page->Go surface stays at exactly three types).
 type mainAction struct {
@@ -787,6 +823,8 @@ func (m *mainWindow) handleAction(ctx context.Context) bool {
 		m.back()
 	case "approve":
 		return m.approveCertificate(ctx)
+	case "openDocument":
+		return m.openDocument(ctx, a.Index)
 	case "stop":
 		if m.runner != nil {
 			m.runner.Stop()
@@ -929,7 +967,14 @@ func (m *mainWindow) clearOutputFolder() {
 	m.postFiles()
 }
 
+// saveConfig writes the person's own answers to disk. A request that came from
+// a program or a server has its own copy of them, without the remembered
+// placement and with the caller's level in it, and saving that copy erased the
+// one and replaced the other (A12): what is chosen for it is for it alone.
 func (m *mainWindow) saveConfig() {
+	if m.remote != nil {
+		return
+	}
 	if err := config.Save(config.DefaultPath(), m.cfg); err != nil {
 		slog.Warn("signing window: saving the configuration failed", "error", err)
 	}
@@ -1046,7 +1091,7 @@ func (m *mainWindow) staticStrings() map[string]string {
 		"main.output_label", "main.output_change",
 		"main.output_beside", "main.stop", "main.stopping",
 		"main.report_failures_title", "main.report_output_label",
-		"main.report_level_label", "main.open_output", "main.export_report",
+		"main.report_level_label", "main.report_timestamp_label", "main.open_output", "main.export_report",
 		"main.new_batch", "main.finish", "consent.per_signature_pin_warning",
 		// The tray's own words for them, because they are the same
 		// actions and a second wording for one thing is how two of them
@@ -1056,7 +1101,6 @@ func (m *mainWindow) staticStrings() map[string]string {
 		"tray.quit", "tray.settings", "tray.certificates", "auditwindow.title",
 		// The questions asked between the approval and the first
 		// signature live on this page now, so its static labels do too.
-		"consent.tsa_choice_title", "consent.tsa_choice_explain",
 		"consent.tsa_save_without_timestamp", "consent.tsa_configure",
 		"consent.output_exists_title", "consent.output_exists_explain",
 		"consent.output_exists_path_label", "consent.output_exists_overwrite",
@@ -1110,6 +1154,7 @@ func (m *mainWindow) startSigning(ctx context.Context) bool {
 	m.postPreparingCard()
 
 	level := interactiveLevel(m.cfg)
+	m.levelRequested = levelIsARequest(m.cfg)
 	var tsaClient *tsa.Client
 	allowBB := level == pades.LevelBB
 	if m.hashesOnly {
@@ -1127,7 +1172,7 @@ func (m *mainWindow) startSigning(ctx context.Context) bool {
 		}
 		tsaClient = client
 		if tsaClient == nil {
-			cfg, next, bb, proceed := resolveTSAChoice(m.win, m.messages, m.c, m.cfg, m.locale, consent.TSAReasonNotConfigured)
+			cfg, next, bb, proceed := resolveTSAChoice(m.win, m.messages, m.c, m.cfg, consent.TSAReasonNotConfigured, m.levelAsked(level))
 			if !proceed {
 				m.deny()
 				m.backToStart()
@@ -1190,6 +1235,8 @@ func (m *mainWindow) startSigning(ctx context.Context) bool {
 
 	session, origin, err := openInteractiveSession(ctx, keysource.Thumbprint(m.selected), m.win.Handle(), m.cfg)
 	if err != nil {
+		slog.Warn("signing flow: the card could not be opened, so nothing was signed",
+			"code", string(codeOfInteractive(err)), "documents", m.documentCount(), "error", err)
 		m.failRemote(err)
 		m.fail(err)
 		return false
@@ -1202,6 +1249,12 @@ func (m *mainWindow) startSigning(ctx context.Context) bool {
 	// refusal to.
 	m.signedAnything = true
 
+	m.requestedLevel = level
+	if !m.levelRequested {
+		// The best available asked for no level, so the report has
+		// none to measure what it reached against (D-476).
+		m.requestedLevel = ""
+	}
 	m.runBatch(ctx, consentDecision{
 		approved:   true,
 		thumbprint: m.selected,
@@ -1257,8 +1310,50 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 	m.runner = runner
 	defer func() { m.runner = nil }()
 
-	wrapped := signing.WrapSession(d.session)
-	trustStore := interactiveTrustStore(ctx)
+	// D58: a batch says in the log that it began, and below that it says
+	// what it did. Before this, a batch that signed two documents wrote
+	// **zero bytes** to bridge.log — measured — and a night of 311
+	// signatures in 12 batches produced 1345 lines in which the words
+	// batch, outcome, signed and tsa appear zero times each (D-518).
+	// bridge.log is where anyone looks first, and where diagnosing a
+	// stalled or empty batch starts.
+	//
+	// This is the one function both doors converge on — a person's own
+	// batch and one that arrived over the protocol — so the pair is
+	// written once rather than once per door, which is what D-134's
+	// lesson is about.
+	batchStarted := time.Now()
+	door := "local"
+	if m.remote != nil {
+		door = "protocol"
+	}
+	// No file name and no path: SPEC §18.3 forbids both in any log file,
+	// and D-513 is the cost of that rule, not a reason to break it here.
+	// The thumbprint identifies the certificate without identifying the
+	// person, which is the same choice SPEC §6.7 made for the audit
+	// entry.
+	//
+	// **backend and module answer D58's last clause.** "Which of two
+	// NetSeT modules asked for a PIN" was recorded nowhere (D-507), and
+	// it turns out the answer was already in scope here and never
+	// written down: consentDecision.origin carries the backend and, for
+	// PKCS#11, the module path. auditModule is reused so a path the
+	// person configured themselves is kept to the same extent the audit
+	// entry keeps it, rather than logging more than the audit log is
+	// allowed to.
+	slog.Info("batch: begin",
+		"documents", m.documentCount(),
+		"door", door,
+		"application", m.applicationName(),
+		"level", levelOrDefault(d.level),
+		"levelChosen", m.levelRequested,
+		"thumbprint", d.thumbprint,
+		"backend", d.origin.backend,
+		"module", d.origin.auditModule(),
+	)
+
+	wrapped := signing.WrapSessionAt(d.session, m.now)
+	trustStore, trustedList := interactiveTrustStore(ctx)
 	stampOpts := stampOptionsFor(m.c, m.cfg)
 	// One memory for this batch and no longer (J-10): a revocation
 	// endpoint that did not answer for the first document is not asked
@@ -1283,6 +1378,12 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 	reportCh := make(chan jobs.Report, 1)
 	go func() {
 		sign := func(rctx context.Context, i int, item jobs.Item) (jobs.Outcome, error) {
+			asked := false
+			defer func() {
+				if !asked {
+					wrapped.Touch()
+				}
+			}()
 			if skipAlreadySigned[item.Path] {
 				// The person was asked once, before the card was
 				// touched, and said to leave these alone (J-3). Not a
@@ -1301,13 +1402,16 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 				return jobs.Outcome{}, jobs.ErrSkipDocument
 			}
 			opts := interactiveSignOptions{
-				level:      d.level,
-				trustStore: trustStore,
-				tsaClient:  tsaClient,
-				outPath:    out.path,
-				overwrite:  out.overwrite,
-				allowBB:    allowBB,
-				stamp:      stampOpts,
+				level:       d.level,
+				trustStore:  trustStore,
+				trustedList: trustedList,
+				tsaClient:   tsaClient,
+				outPath:     out.path,
+				overwrite:   out.overwrite,
+				allowBB:     allowBB,
+				stamp:       stampOpts,
+
+				keepBTIfBLTFails: !m.levelRequested,
 
 				revocationMemory: revocationMemory,
 			}
@@ -1330,6 +1434,7 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 				if err == nil || !isTSAFailure(err) {
 					break
 				}
+				asked = true
 				reply := make(chan tsaAnswer, 1)
 				select {
 				case tsaAsk <- reply:
@@ -1350,8 +1455,9 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 				return jobs.Outcome{}, err
 			}
 			return jobs.Outcome{
-				OutputPath:    out.path,
-				AchievedLevel: string(result.AchievedLevel),
+				OutputPath:     out.path,
+				AchievedLevel:  string(result.AchievedLevel),
+				TimestampTrust: timestampTrustOf(result, trustedList),
 				// A remembered position that did not fit this document
 				// as it stood is reported, not hidden (F6b §3).
 				StampAdjusted: result.StampMoved || result.StampPageFellBack,
@@ -1398,10 +1504,10 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 				}
 			}
 		case reply := <-tsaAsk:
-			// The timestamp authority stopped answering. The same three
-			// actions as before signing began, now about an authority
-			// that was actually tried.
-			cfg, client, bb, proceed := resolveTSAChoice(m.win, m.messages, m.c, m.cfg, m.locale, consent.TSAReasonUnreachable)
+			// The timestamp authority stopped answering. The same
+			// question as before signing began, now about an authority
+			// that was actually tried (DECISION 4, D-519).
+			cfg, client, bb, proceed := resolveTSAChoice(m.win, m.messages, m.c, m.cfg, consent.TSAReasonUnreachable, m.levelAsked(d.level))
 			m.cfg = cfg
 			reply <- tsaAnswer{client: client, allowBB: bb, proceed: proceed}
 			if proceed {
@@ -1416,6 +1522,35 @@ func (m *mainWindow) runBatch(ctx context.Context, d consentDecision) {
 			slog.Info("signing window: files dropped during a run are ignored", "count", len(paths))
 		}
 	}
+
+	// D58's other half: what it did, in one line, including the codes of
+	// whatever it refused — D-505 ended a batch with LEVEL_NOT_REACHED
+	// and that appeared in no log line anywhere.
+	outcome := "completed"
+	switch {
+	case report.Aborted:
+		outcome = "aborted"
+	case report.Stopped:
+		outcome = "stopped"
+	case report.Succeeded == 0:
+		outcome = "nothing signed"
+	case report.Failed > 0:
+		outcome = "partly failed"
+	}
+	slog.Info("batch: end",
+		"outcome", outcome,
+		"signed", report.Succeeded,
+		"failed", report.Failed,
+		"skipped", report.Skipped,
+		"achievedLevel", levelOrDefault(report.AchievedLevel),
+		"timestampTrust", levelOrDefault(report.TimestampTrust),
+		"failureCodes", failureCodesOf(report),
+		"abortCode", string(report.AbortCode),
+		"pinPolicy", report.Timing.PINPolicy.String(),
+		"firstSignature", report.Timing.FirstSignature,
+		"medianSubsequent", report.Timing.MedianSubsequent,
+		"elapsed", time.Since(batchStarted),
+	)
 
 	m.report = &report
 	m.settleRemoteOutcomes(report)
@@ -1478,21 +1613,69 @@ func (m *mainWindow) recordAudit(d consentDecision, report jobs.Report) {
 		lastErr = errs.New(report.Failures[len(report.Failures)-1].Code, nil)
 	}
 	discontinuity := recordInteractiveAudit(store, err, auditRecord{
-		thumbprint:  d.thumbprint,
-		application: m.applicationName(),
-		channel:     m.auditChannel(),
-		documents:   m.documentCount(),
-		outcome:     outcome,
-		lastErr:     lastErr,
-		isTestKey:   d.session.Certificate().IsTestKey,
-		level:       report.AchievedLevel,
-		origin:      d.origin,
+		thumbprint:     d.thumbprint,
+		application:    m.applicationName(),
+		channel:        m.auditChannel(),
+		documents:      m.documentCount(),
+		outcome:        outcome,
+		lastErr:        lastErr,
+		isTestKey:      d.session.Certificate().IsTestKey,
+		level:          report.AchievedLevel,
+		timestampTrust: report.TimestampTrust,
+		origin:         d.origin,
 	})
 	// Told once, on the report screen, as a notice rather than an
 	// error: nothing about this batch went wrong, and the entry that
 	// carries the record is the only one that ever will, so the next
 	// signature says nothing.
 	m.auditNotice = auditChainNotice(m.c, store, discontinuity)
+
+	// D58: the one thing bridge.log was silent about that another log on
+	// this machine recorded 312 times. The audit chain is where a batch's
+	// own record goes, and until now nothing in bridge.log mentioned that
+	// it existed — `audit` and `chain` appear zero times across the 1345
+	// lines of 2026-11-16 (D-518). No file name and no personal name: the
+	// outcome and the count are what the entry itself carries.
+	slog.Info("batch: recorded in the audit chain",
+		"outcome", outcome,
+		"documents", m.documentCount(),
+		"achievedLevel", levelOrDefault(report.AchievedLevel),
+		"storeOpenFailed", err != nil,
+		"newChainStarted", discontinuity != nil,
+	)
+}
+
+// levelOrDefault names a PAdES level for a log line, saying "none" for
+// the empty string rather than leaving a blank value. An empty level
+// means no signature was produced at all, which is a fact and should
+// read as one.
+func levelOrDefault[T ~string](l T) string {
+	if l == "" {
+		return "none"
+	}
+	return string(l)
+}
+
+// failureCodesOf collects the distinct error codes a batch refused
+// documents with, in the order they first appeared.
+//
+// D-505 is why this exists: a batch ended with LEVEL_NOT_REACHED and
+// that code appeared in no log line anywhere, so the one fact needed to
+// read an empty batch was only in the HTTP response and the audit entry.
+// Codes and not messages, because SPEC §7 makes the code the stable
+// thing and because a message is where a certificate's subject would
+// eventually turn up.
+func failureCodesOf(r jobs.Report) []string {
+	var out []string
+	seen := map[errs.Code]bool{}
+	for _, f := range r.Failures {
+		if f.Code == "" || seen[f.Code] {
+			continue
+		}
+		seen[f.Code] = true
+		out = append(out, string(f.Code))
+	}
+	return out
 }
 
 // ---- queue and report payloads -------------------------------------
@@ -1619,6 +1802,9 @@ func (m *mainWindow) postReport(r jobs.Report) {
 			Reason: cli.ErrorMessage(errs.New(f.Code, nil), m.c),
 		})
 	}
+	for _, name := range r.NotReached {
+		failures = append(failures, jsFailure{Name: name, Reason: m.c.T("main.report_not_reached")})
+	}
 
 	title := m.c.T("main.report_title")
 	if r.Stopped {
@@ -1631,8 +1817,11 @@ func (m *mainWindow) postReport(r jobs.Report) {
 		abortMessage = m.c.T("main.aborted_card")
 	case r.Aborted && r.AbortCode == errs.CodePINLocked:
 		abortMessage = m.c.T("main.aborted_pin")
+	case r.Aborted && r.AbortCode == errs.CodeSessionExpired:
+		abortMessage = m.c.T("main.aborted_session")
 	}
 
+	returned := false
 	outputText := m.c.T("main.report_output_various")
 	if r.OutputDir != "" {
 		outputText = r.OutputDir
@@ -1642,21 +1831,49 @@ func (m *mainWindow) postReport(r jobs.Report) {
 		// answer to the program that asked. Saying "each document's own
 		// folder" would send the person looking for files that do not
 		// exist.
+		//
+		// A whole sentence, so without the label that stands before a
+		// folder: together they read "Sačuvano u vraćeno aplikaciji".
+		returned = true
 		outputText = m.c.T("main.report_output_returned")
+		if m.remote.req.FromServer {
+			outputText = fmt.Sprintf(m.c.T("main.report_output_returned_server"), m.applicationName())
+		}
 	}
+	// D56: when nothing was signed there is no output, and a row headed
+	// "Sačuvano u" is an assertion that there is. The row was
+	// unconditional on anything having been produced while the level row
+	// immediately below it was conditional, so a refused batch showed
+	// "Sačuvano u — vraćeno aplikaciji koja je tražila" above "Nivo
+	// potpisa — —" under "0 potpisano · 1 neuspešno" (D-505, read off
+	// the screen). The protocol wording was the worse of the two: it
+	// asserted a delivery to a caller that was answered 422 and received
+	// nothing.
+	//
+	// The row is withheld rather than reworded. A sentence saying
+	// nothing was saved would be a second way of saying what "0
+	// potpisano" in the heading already says, and §10.2's rule — a step
+	// that asks nothing is not a step — applies to a row as much as to a
+	// screen.
+	outputHidden := r.Succeeded == 0
 	levelText := r.AchievedLevel
 	if levelText == "" {
 		levelText = "—"
 	}
 
 	payload := map[string]any{
-		"type":          "report",
-		"title":         title,
-		"counts":        m.countsText(r),
-		"failures":      failures,
-		"outputText":    outputText,
-		"levelText":     levelText,
-		"canOpenOutput": r.OutputDir != "",
+		"type":           "report",
+		"title":          title,
+		"counts":         m.countsText(r),
+		"failures":       failures,
+		"outputText":     outputText,
+		"outputHidden":   outputHidden,
+		"outputSentence": returned,
+		"levelText":      levelText,
+		// And nothing to open: offering a folder for a batch that wrote
+		// no file into it sends a person looking for something that is
+		// not there, which is the same defect one control further on.
+		"canOpenOutput": r.OutputDir != "" && !outputHidden,
 		"abortMessage":  abortMessage,
 		// F6b §3: a remembered position reused across a batch of
 		// differently shaped documents is adjusted to fit some of them,
@@ -1683,8 +1900,12 @@ func (m *mainWindow) postReport(r jobs.Report) {
 		// and B-B — a signature with no proof of when it was made —
 		// says so in words rather than being left to read as just
 		// another level.
-		"levelIntent": achievedLevelIntent(r.AchievedLevel),
-		"levelNote":   achievedLevelNote(m.c, r.AchievedLevel),
+		// D61: whose the timestamp is, wherever there is one.
+		"timestampText":   timestampTrustText(m.c, r.TimestampTrust),
+		"timestampIntent": timestampTrustIntent(r.TimestampTrust),
+		"timestampNote":   timestampTrustNote(m.c, r.TimestampTrust),
+		"levelIntent":     achievedLevelIntent(r.AchievedLevel, string(m.requestedLevel)),
+		"levelNote":       achievedLevelNote(m.c, r.AchievedLevel, string(m.requestedLevel)),
 		// Signing more means going back to a document list, which a run
 		// that brought its own documents does not have.
 		"canSignMore": !m.documentsSupplied,
@@ -1809,13 +2030,20 @@ func (m *mainWindow) reportText(r jobs.Report) string {
 	if r.AchievedLevel != "" {
 		fmt.Fprintf(&b, "%s: %s\r\n", m.c.T("main.report_level_label"), r.AchievedLevel)
 	}
-	if r.OutputDir != "" {
+	if text := timestampTrustText(m.c, r.TimestampTrust); text != "" {
+		fmt.Fprintf(&b, "%s: %s\r\n", m.c.T("main.report_timestamp_label"), text)
+	}
+	if r.OutputDir != "" && r.Succeeded > 0 {
+		// As on the screen (D56): nothing signed, nothing saved.
 		fmt.Fprintf(&b, "%s: %s\r\n", m.c.T("main.report_output_label"), r.OutputDir)
 	}
-	if len(r.Failures) > 0 {
+	if len(r.Failures)+len(r.NotReached) > 0 {
 		fmt.Fprintf(&b, "\r\n%s\r\n", m.c.T("main.report_failures_title"))
 		for _, f := range r.Failures {
 			fmt.Fprintf(&b, "  %s — %s\r\n", f.Name, cli.ErrorMessage(errs.New(f.Code, nil), m.c))
+		}
+		for _, name := range r.NotReached {
+			fmt.Fprintf(&b, "  %s — %s\r\n", name, m.c.T("main.report_not_reached"))
 		}
 	}
 	return b.String()
