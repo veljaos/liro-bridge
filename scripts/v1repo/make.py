@@ -57,6 +57,8 @@ def spec(s):
     ):
         assert s.count(old) == 1, old
         s = s.replace(old, new)
+    s = re.sub(r"[│├─ ]*decisions\.md +#[^\n]*\n", "", s, count=1)
+    s = s.replace("`decisions.md`", "the decision record")
     s = s.replace("the owner's", "the maintainer's").replace("the owner", "the maintainer")
     return s
 
